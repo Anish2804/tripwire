@@ -176,8 +176,33 @@ Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif consumed 22280 of 119850 com
 Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif failed: custom program error: 0x1777
 ```
 
+## 8. GATE 3: a real trigger and claim through the app (Phase 5, 2026-12-04, keeper OFF)
+Driver: `npx tsx scripts/gate3_ui.ts ~/keys/ui-test.json 150` against the production build (`next start`).
+It calls exactly what the buttons call: /api/quote → /api/tx/buy → sign (VersionedTransaction.sign, as
+wallet.signTransaction does) → /api/tx/send; Trigger = `POST /api/hermes/update {position}`; Claim =
+/api/tx/claim → sign → /api/tx/send. Wallet: "UI test wallet (project)" 9f4qDyPt…LgaJ. The keeper process was
+stopped from 18:22:48 to 18:54:32 UTC, so every trigger below came from the app route (relayed by the keeper
+WALLET, not the keeper process). Not exercised: the Phantom/Solflare extension UI itself.
+
+| Step | Signature | Result (decoded with scripts/show_tx.ts, all err=null) |
+|---|---|---|
+| Buy 8h Down $62.64, payout 5 | `4cxp2XRxEz5MoC6HfNP3MWaxzCEXUhzWFoSZvM6Fr7pAUzNgDV73vS2m1cmxgm7WhDvasi4rBekznEeAwZe6MgTW` | position 5ZyKti3pZYw5xxFq3DPXpe6wn7hE294x77Jge9gxKBo8 |
+| Buy 1h Down $62.64, payout 5 | `2p6xpEH6w7u7VyW4CrxMz3W2EDFdVyj6vZokXJJ4eWzH4LeVVU5etN8xMPbV7F4Pxi4B3h1M9VxCMCP1EqAs7Aoe` | position 7UPReMQT9rh6xdc9NoCvtwuRKbigsZTCb9JNYwbCkbWW |
+| Buy 1h Up $63.65, payout 5 | `22BWvSBh8ZR1yVVpejbCR4UVKPD9kbyhAsBEqK2pocgzVtWHPeTbWt3xLMVhnJ424aX6essCUJSSQwNMhthd27vA` | position CP54FSwA… (not touched) |
+| Buy 8h Up $63.91 | (none) | refused at simulation: SlippageExceeded, shown in plain English |
+| Trigger button (8h Down) | `27K4adZuRyxre8G7JDZvDiXG7qQQFAi8NSjLZ1XjpqZPNwQBGJWUjsbGWLryxaNCdZHSZHECt8rPzV3MFcY961ow` | PositionTriggered price 6248209261e-8 ($62.48209261 ≤ $62.64), publish_time 1796410429 in (1796408576, 1796436991] |
+| Claim button (8h Down) | `67iBobmYCF94qsPuXr9GghQM11dFvc5osPqWxXtQeFgPnFiwGkcJoRo6hiJUkwGhpXqYecxsLSgUAq8EEHixQDd8` | PayoutClaimed 5000000 |
+| Trigger button (1h Down) | `5BVhMfM2AYsogM576Y9RXFNivC4z1PtdGMSHaQdyJZ3kP4po4SBfn6XnVtsJ6aLngLBZxN9kK4aPRDbLPAFZJtmu` | PositionTriggered price 6231944000e-8 ($62.31944), publish_time 1796410463 in (1796408574, 1796411791] |
+| Claim (1h Down), `scripts/ui_claim.ts` | `3ye2QYRXDn2jSYzFm8Zb5sUHQ91Qsq21wKKskRFQxNeKyCjLa1mxgGUREWTbLaRWj4Ri7jffncaR536vkeqoX7J3` | PayoutClaimed 5000000; wallet TEST USDC 997.304576 → 1002.304576 |
+
+Both triggers ran on the upgraded program (slots 529480211 and 529480296 > upgrade slot 529477988).
+Proof explorer `/api/positions/5ZyKti3p…` afterwards: status Claimed, window inside ✓, touch ✓, confidence ✓,
+buy/claim signed by "UI test wallet (project)", trigger fee-paid by "keeper wallet".
+The second trigger attempt 0.02 s after the first got HTTP 429 TooFast (10 s per-IP cooldown) and succeeded 21 s later.
+
 ## Not yet proven on devnet
-- expire_position has not run on devnet yet (first candidates: 1h positions after expiry + 1 h grace).
+- expire_position has not run on devnet yet (first candidate: farm 1h Up position 4K8GLiek…, grace ends ~19:53 UTC).
+- The Phantom/Solflare extension click path is not exercised by any automated run (Gate 3 signs headlessly).
 - Posting a Hermes update to devnet is untested: Hermes still returns 429 for our key, so the Hermes branch of
   POST /api/hermes/update has only returned "unavailable".
 - Sigma is the fixed fallback (Benchmarks 404). Phoenix is unavailable (D39).

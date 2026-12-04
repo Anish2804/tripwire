@@ -178,3 +178,8 @@ Fixed after the user approved the program change and devnet upgrade (PROOFS §2,
   and in the proof explorer, never "user wallet". The keeper wallet is labelled "keeper wallet".
 Naming: the SPEC calls the table PHI2_TABLE; the code calls it PHI_TABLE (same content: T[i] = 2·Φ(−i/10)).
 Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
+- D62 Gate 3 PASSED (PROOFS §8): 3 buys, 2 triggers via POST /api/hermes/update with the keeper process off,
+  2 claims via /api/tx/claim, on the upgraded program. The extension UI click is the one untested step.
+- D63 Known noise: after a keeper restart its burst (ladder + farm) hits public-RPC 429s; web3.js's confirmation
+  polling rejects outside our handlers, logged as "unhandled" (9 lines, 18:54:52-18:55:10 UTC, then none). No
+  transaction was lost (sendRawAndConfirm re-checks status). A paid RPC (SPEC: OrbitFlare) removes it.
