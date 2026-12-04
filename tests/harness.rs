@@ -41,6 +41,16 @@ pub struct Harness {
     pub usdc_mint: Pubkey,
     /// Every token account the harness created, for the conservation invariant (I4).
     pub tracked_token_accounts: Vec<Pubkey>,
+    /// Every Position bought through `buy` (for I2/I3).
+    pub positions: Vec<Pubkey>,
+    /// Ledger of admin flows through the helpers: vault balance must equal
+    /// funded - withdrawn + sum(premium) - sum(payout of Claimed)  (catches any double payment, I3).
+    pub funded: u64,
+    pub withdrawn: u64,
+    /// Successful claim count per position, as observed by the harness (I3).
+    pub claims: std::collections::HashMap<Pubkey, u32>,
+    /// Off for tests that move vault funds with raw instructions.
+    pub strict_ledger: bool,
 }
 
 pub fn pda(seeds: &[&[u8]]) -> Pubkey {
@@ -60,6 +70,9 @@ pub fn market_pda(symbol: &str) -> Pubkey {
 }
 pub fn series_pda(market: &Pubkey, id: u64) -> Pubkey {
     pda(&[SERIES_SEED, market.as_ref(), &id.to_le_bytes()])
+}
+pub fn position_pda(series: &Pubkey, owner: &Pubkey, nonce: u64) -> Pubkey {
+    pda(&[POSITION_SEED, series.as_ref(), owner.as_ref(), &nonce.to_le_bytes()])
 }
 
 /// Assert a failed transaction carries the named Anchor error.
@@ -94,7 +107,10 @@ impl Harness {
         for k in [&admin, &keeper, &mint_authority] {
             svm.airdrop(&k.pubkey(), 100_000_000_000).unwrap();
         }
-        let mut h = Harness { svm, admin, keeper, mint_authority, usdc_mint: Pubkey::default(), tracked_token_accounts: vec![] };
+        let mut h = Harness {
+            svm, admin, keeper, mint_authority, usdc_mint: Pubkey::default(), tracked_token_accounts: vec![],
+            positions: vec![], funded: 0, withdrawn: 0, claims: Default::default(), strict_ledger: true,
+        };
         // On devnet the deployer is the upgrade authority; LiteSVM leaves it None, so set it.
         let admin_pk = h.admin.pubkey();
         h.set_upgrade_authority(Some(admin_pk));
@@ -219,6 +235,40 @@ impl Harness {
             }
         }
         assert_eq!(total, self.mint_supply(&self.usdc_mint), "I4 violated: USDC not conserved");
+
+        if self.svm.get_account(&vault_pda()).is_none() {
+            return;
+        }
+        let v = self.vault();
+        let (mut locked, mut active, mut premiums, mut fees, mut paid) = (0u64, 0u64, 0u64, 0u64, 0u64);
+        for k in &self.positions {
+            let p: Position = self.fetch(k);
+            premiums += p.premium_paid;
+            fees += p.fee_paid;
+            match p.status {
+                PositionStatus::Active => {
+                    locked += p.payout;
+                    active += 1;
+                }
+                PositionStatus::Triggered => locked += p.payout,
+                PositionStatus::Claimed => paid += p.payout,
+                PositionStatus::Expired => {}
+            }
+            assert!(self.claims.get(k).copied().unwrap_or(0) <= 1, "I3 violated: {k} claimed twice");
+            if p.status == PositionStatus::Claimed {
+                assert_eq!(self.claims.get(k).copied(), Some(1), "I3: claimed status without exactly one claim");
+            }
+        }
+        assert_eq!(v.locked_usdc, locked, "I2 violated: locked != sum(payout of Active+Triggered)");
+        assert_eq!(v.active_count, active, "active_count mismatch");
+        assert_eq!(self.balance(&fee_token_pda()), fees, "fee account != sum(fee_paid)");
+        if self.strict_ledger {
+            assert_eq!(
+                self.balance(&vault_token_pda()) as i128,
+                self.funded as i128 - self.withdrawn as i128 + premiums as i128 - paid as i128,
+                "I3/I4 ledger: vault balance != funded - withdrawn + premiums - claimed payouts"
+            );
+        }
     }
 
     // ------------------------------------------------------------- instruction builders
@@ -321,12 +371,161 @@ impl Harness {
         let ix = self.ix_init_vault(&admin.pubkey(), &self.usdc_mint, &self.keeper.pubkey());
         self.send(&[ix], &admin, &[]).expect("init_vault");
         if fund > 0 {
-            let ix = self.ix_fund(&admin.pubkey(), &admin_token, &self.usdc_mint, fund);
-            self.send(&[ix], &admin, &[]).expect("fund_vault");
+            self.fund(&admin_token, fund).expect("fund_vault");
         }
         let ix = self.ix_upsert_market(&admin.pubkey(), "SOL/USD", SOL_USD_FEED, 8_000, 100);
         self.send(&[ix], &admin, &[]).expect("upsert_market");
         admin_token
+    }
+
+    // ------------------------------------------------------------- ledgered helpers
+
+    pub fn fund(&mut self, admin_token: &Pubkey, amount: u64) -> TxResult {
+        let admin = self.admin.insecure_clone();
+        let ix = self.ix_fund(&admin.pubkey(), admin_token, &self.usdc_mint, amount);
+        let r = self.send(&[ix], &admin, &[]);
+        if r.is_ok() {
+            self.funded += amount;
+        }
+        r
+    }
+
+    pub fn withdraw(&mut self, admin_token: &Pubkey, amount: u64) -> TxResult {
+        let admin = self.admin.insecure_clone();
+        let ix = self.ix_withdraw(&admin.pubkey(), admin_token, amount);
+        let r = self.send(&[ix], &admin, &[]);
+        if r.is_ok() {
+            self.withdrawn += amount;
+        }
+        r
+    }
+
+    /// New funded user: (keypair, test-USDC token account).
+    pub fn user(&mut self, usdc: u64) -> (Keypair, Pubkey) {
+        let k = Keypair::new();
+        self.svm.airdrop(&k.pubkey(), 10_000_000_000).unwrap();
+        let t = self.token_account(&self.usdc_mint.clone(), &k.pubkey(), usdc);
+        (k, t)
+    }
+
+    /// Keeper creates the next series on SOL/USD. Returns the series PDA.
+    pub fn series(&mut self, kind: Kind, strike: u64, expiry_ts: i64) -> Pubkey {
+        let m = market_pda("SOL/USD");
+        let id = self.fetch::<Market>(&m).series_count;
+        let s = series_pda(&m, id);
+        let keeper = self.keeper.insecure_clone();
+        let ix = self.ix_create_series(&keeper.pubkey(), &m, &s, id, kind, strike, expiry_ts);
+        self.send(&[ix], &keeper, &[]).expect("create_series");
+        s
+    }
+
+    /// FORGED test fixture: Full-verified SOL/USD update owned by the receiver, price in 1e6 USD,
+    /// expo -8, confidence 0.05%, published at `publish_time`.
+    pub fn sol_price(&mut self, usd_1e6: u64, publish_time: i64) -> Pubkey {
+        let price = (usd_1e6 as i64) * 100;
+        self.forge_price(pyth_solana_receiver_sdk::ID, VerificationLevel::Full, SOL_USD_FEED, price, (price as u64) / 2_000, -8, publish_time)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn ix_buy(&self, buyer: &Pubkey, buyer_token: &Pubkey, market: &Pubkey, series: &Pubkey, price_update: &Pubkey, mint: &Pubkey, payout: u64, max_cost: u64, nonce: u64) -> Instruction {
+        Instruction::new_with_bytes(
+            tripwire::ID,
+            &tripwire::instruction::BuyShield { payout, max_cost, nonce }.data(),
+            tripwire::accounts::BuyShield {
+                buyer: *buyer,
+                vault_state: vault_pda(),
+                market: *market,
+                series: *series,
+                price_update: *price_update,
+                usdc_mint: *mint,
+                buyer_token: *buyer_token,
+                vault_token: vault_token_pda(),
+                fee_token: fee_token_pda(),
+                position: position_pda(series, buyer, nonce),
+                token_program: spl_token::ID,
+                system_program: system_program::ID,
+            }
+            .to_account_metas(None),
+        )
+    }
+
+    /// buy_shield on SOL/USD with a generous max_cost; records the position on success.
+    #[allow(clippy::too_many_arguments)]
+    pub fn buy(&mut self, buyer: &Keypair, buyer_token: &Pubkey, series: &Pubkey, price_update: &Pubkey, payout: u64, max_cost: u64, nonce: u64) -> TxResult {
+        let ix = self.ix_buy(&buyer.pubkey(), buyer_token, &market_pda("SOL/USD"), series, price_update, &self.usdc_mint, payout, max_cost, nonce);
+        let r = self.send(&[ix], buyer, &[]);
+        if r.is_ok() {
+            self.positions.push(position_pda(series, &buyer.pubkey(), nonce));
+        }
+        r
+    }
+
+    pub fn ix_trigger(&self, market: &Pubkey, series: &Pubkey, position: &Pubkey, price_update: &Pubkey) -> Instruction {
+        Instruction::new_with_bytes(
+            tripwire::ID,
+            &tripwire::instruction::TriggerPosition {}.data(),
+            tripwire::accounts::TriggerPosition {
+                vault_state: vault_pda(),
+                market: *market,
+                series: *series,
+                position: *position,
+                price_update: *price_update,
+            }
+            .to_account_metas(None),
+        )
+    }
+
+    /// Permissionless trigger, sent by a fresh third-party wallet.
+    pub fn trigger(&mut self, series: &Pubkey, position: &Pubkey, price_update: &Pubkey) -> TxResult {
+        let anyone = Keypair::new();
+        self.svm.airdrop(&anyone.pubkey(), 1_000_000_000).unwrap();
+        let ix = self.ix_trigger(&market_pda("SOL/USD"), series, position, price_update);
+        self.send(&[ix], &anyone, &[])
+    }
+
+    pub fn ix_claim(&self, owner: &Pubkey, position: &Pubkey, owner_token: &Pubkey, mint: &Pubkey) -> Instruction {
+        Instruction::new_with_bytes(
+            tripwire::ID,
+            &tripwire::instruction::ClaimPayout {}.data(),
+            tripwire::accounts::ClaimPayout {
+                owner: *owner,
+                vault_state: vault_pda(),
+                position: *position,
+                usdc_mint: *mint,
+                vault_token: vault_token_pda(),
+                owner_token: *owner_token,
+                token_program: spl_token::ID,
+            }
+            .to_account_metas(None),
+        )
+    }
+
+    pub fn claim(&mut self, owner: &Keypair, position: &Pubkey, owner_token: &Pubkey) -> TxResult {
+        let ix = self.ix_claim(&owner.pubkey(), position, owner_token, &self.usdc_mint);
+        let r = self.send(&[ix], owner, &[]);
+        if r.is_ok() {
+            *self.claims.entry(*position).or_default() += 1;
+        }
+        r
+    }
+
+    pub fn ix_expire(&self, series: &Pubkey, position: &Pubkey) -> Instruction {
+        Instruction::new_with_bytes(
+            tripwire::ID,
+            &tripwire::instruction::ExpirePosition {}.data(),
+            tripwire::accounts::ExpirePosition { vault_state: vault_pda(), series: *series, position: *position }.to_account_metas(None),
+        )
+    }
+
+    pub fn expire(&mut self, series: &Pubkey, position: &Pubkey) -> TxResult {
+        let anyone = Keypair::new();
+        self.svm.airdrop(&anyone.pubkey(), 1_000_000_000).unwrap();
+        let ix = self.ix_expire(series, position);
+        self.send(&[ix], &anyone, &[])
+    }
+
+    pub fn position(&self, k: &Pubkey) -> Position {
+        self.fetch(k)
     }
 
     // ------------------------------------------------------------- forged oracle fixtures

@@ -77,4 +77,6 @@ pub enum TripwireError {
     NotAdminOrKeeper,
     #[msg("Oracle price must be positive")]
     NonPositivePrice,
+    #[msg("Position belongs to a different series")]
+    SeriesMismatch,
 }

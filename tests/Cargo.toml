@@ -12,7 +12,6 @@ path = "lib.rs"
 
 [dependencies]
 tripwire = { path = "../programs/tripwire", features = ["no-entrypoint"] }
-pyth_smoke = { path = "../programs/pyth_smoke", features = ["no-entrypoint"] }
 anchor-lang = "=1.2.2"
 anchor-spl = "=1.2.2"
 pyth-solana-receiver-sdk = "=2.0.0"
@@ -26,13 +25,13 @@ solana-clock = "3.2"
 serde_json = "1"
 
 [[test]]
-name = "smoke_pyth"
-path = "smoke_pyth.rs"
-
-[[test]]
 name = "pricing"
 path = "pricing.rs"
 
 [[test]]
 name = "admin"
 path = "admin.rs"
+
+[[test]]
+name = "refusals"
+path = "refusals.rs"

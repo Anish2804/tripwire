@@ -2294,14 +2294,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pyth_smoke"
-version = "0.1.0"
-dependencies = [
- "anchor-lang",
- "pyth-solana-receiver-sdk",
-]
-
-[[package]]
 name = "pythnet-sdk"
 version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5053,7 +5045,6 @@ dependencies = [
  "anchor-spl",
  "litesvm",
  "pyth-solana-receiver-sdk",
- "pyth_smoke",
  "serde_json",
  "solana-account",
  "solana-clock 3.2.1",

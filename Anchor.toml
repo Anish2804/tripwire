@@ -10,7 +10,6 @@ skip-lint = false
 
 [programs.localnet]
 tripwire = "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif"
-pyth_smoke = "3a1Mrm3y4Tz1ff6mXzg235cdDjnFTZdz6XmwYvVD4Bfo"
 
 [provider]
 cluster = "localnet"
@@ -23,4 +22,3 @@ test = "cargo test"
 
 [programs.devnet]
 tripwire = "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif"
-pyth_smoke = "3a1Mrm3y4Tz1ff6mXzg235cdDjnFTZdz6XmwYvVD4Bfo"

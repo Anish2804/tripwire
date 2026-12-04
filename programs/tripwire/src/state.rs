@@ -21,6 +21,10 @@ pub const DEFAULT_MAX_CONF_BPS: u16 = 100;
 pub const MAX_CONF_BPS_LIMIT: u16 = 200;
 pub const MIN_TIME_TO_EXPIRY_SECS: i64 = 600;
 pub const MAX_SYMBOL_LEN: usize = 16;
+pub const MIN_PAYOUT: u64 = 1_000_000; // 1 test USDC
+pub const MAX_PAYOUT: u64 = 1_000_000_000; // 1,000 test USDC
+/// Spot must be at least 0.5% on the safe side of the strike at buy time.
+pub const STRIKE_BUFFER_BPS: u128 = 50;
 
 #[account]
 #[derive(InitSpace)]

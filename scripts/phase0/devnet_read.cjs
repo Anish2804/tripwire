@@ -1,3 +1,4 @@
+// HISTORICAL (Phase 0): targeted the pyth_smoke program, closed on devnet after Phase 2.
 // Phase 0: call pyth_smoke on devnet against a PriceUpdateV2 account. Usage: node devnet_read.cjs <priceUpdatePubkey> [maxAge]
 const { Connection, PublicKey, Keypair, Transaction, TransactionInstruction, sendAndConfirmTransaction } = require("@solana/web3.js");
 const crypto = require("crypto"); const fs = require("fs"); const os = require("os");

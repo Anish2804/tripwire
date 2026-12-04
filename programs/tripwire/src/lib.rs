@@ -1,12 +1,13 @@
 //! Tripwire: fixed-payout touch protection on SOL/USD (devnet, test USDC, unaudited).
 //! Compensates a wick-out with fixed USDC; does not stop liquidation on your perp venue.
 //!
-//! Phase 1 instructions: init_vault, fund_vault, withdraw_free, upsert_market, create_series,
-//! set_paused. buy/trigger/claim/expire arrive in Phase 2.
+//! L0 instructions: init_vault, fund_vault, withdraw_free, upsert_market, create_series,
+//! set_paused, buy_shield, trigger_position, claim_payout, expire_position.
 #![allow(unexpected_cfgs)]
 #![allow(clippy::result_large_err)]
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, TransferChecked};
+use pyth_solana_receiver_sdk::price_update::PriceUpdateV2;
 
 pub mod errors;
 pub mod math;
@@ -167,6 +168,179 @@ pub mod tripwire {
         emit!(PausedSet { paused });
         Ok(())
     }
+
+    /// Buy fixed-payout touch protection. All SPEC buy rules are enforced here.
+    pub fn buy_shield(ctx: Context<BuyShield>, payout: u64, max_cost: u64, nonce: u64) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let v = &ctx.accounts.vault_state;
+        let series = &ctx.accounts.series;
+        let market = &ctx.accounts.market;
+        require!(!v.paused, TripwireError::Paused);
+        let time_left = series.expiry_ts.checked_sub(now).ok_or(TripwireError::MathOverflow)?;
+        require!(time_left >= MIN_TIME_TO_EXPIRY_SECS, TripwireError::TooLateToBuy);
+        require!((MIN_PAYOUT..=MAX_PAYOUT).contains(&payout), TripwireError::PayoutOutOfRange);
+
+        let px = oracle::read_fresh(&ctx.accounts.price_update, market, now, v.buy_max_age_secs)?;
+        // Side and 0.5% buffer, compared exactly in oracle units.
+        let (p, k) = oracle::common_scale(px.price, px.expo, series.strike)?;
+        let ovf = || error!(TripwireError::MathOverflow);
+        let p_bps = p.checked_mul(math::BPS).ok_or_else(ovf)?;
+        match series.kind {
+            Kind::Down => {
+                require!(p > k, TripwireError::WrongSideOfStrike);
+                let min = k.checked_mul(math::BPS + STRIKE_BUFFER_BPS).ok_or_else(ovf)?;
+                require!(p_bps >= min, TripwireError::TooCloseToStrike);
+            }
+            Kind::Up => {
+                require!(p < k, TripwireError::WrongSideOfStrike);
+                let max = k.checked_mul(math::BPS - STRIKE_BUFFER_BPS).ok_or_else(ovf)?;
+                require!(p_bps <= max, TripwireError::TooCloseToStrike);
+            }
+        }
+
+        let q = math::quote(
+            px.usd_1e6,
+            series.strike,
+            market.sigma_bps,
+            time_left as u64,
+            payout,
+            v.locked_usdc,
+            ctx.accounts.vault_token.amount, // balance BEFORE this buy
+            v.max_util_bps,
+            v.fee_bps,
+        )?;
+        let total = q.premium.checked_add(q.fee).ok_or_else(ovf)?;
+        require!(total <= max_cost, TripwireError::SlippageExceeded);
+
+        let a = &ctx.accounts;
+        for (to, amount) in [(&a.vault_token, q.premium), (&a.fee_token, q.fee)] {
+            token::transfer_checked(
+                CpiContext::new(
+                    a.token_program.key(),
+                    TransferChecked {
+                        from: a.buyer_token.to_account_info(),
+                        mint: a.usdc_mint.to_account_info(),
+                        to: to.to_account_info(),
+                        authority: a.buyer.to_account_info(),
+                    },
+                ),
+                amount,
+                USDC_DECIMALS,
+            )?;
+        }
+
+        let v = &mut ctx.accounts.vault_state;
+        v.locked_usdc = v.locked_usdc.checked_add(payout).ok_or_else(ovf)?;
+        v.active_count = v.active_count.checked_add(1).ok_or_else(ovf)?;
+        let pos = &mut ctx.accounts.position;
+        pos.owner = ctx.accounts.buyer.key();
+        pos.series = ctx.accounts.series.key();
+        pos.nonce = nonce;
+        pos.payout = payout;
+        pos.premium_paid = q.premium;
+        pos.fee_paid = q.fee;
+        pos.purchase_ts = now;
+        pos.status = PositionStatus::Active;
+        pos.trigger_price = 0;
+        pos.trigger_publish_ts = 0;
+        pos.bump = ctx.bumps.position;
+        emit!(ShieldBought {
+            position: pos.key(),
+            owner: pos.owner,
+            series: pos.series,
+            payout,
+            premium: q.premium,
+            fee: q.fee,
+            p_1e6: q.p_1e6,
+            spot_1e6: px.usd_1e6,
+            oracle_publish_time: px.publish_time,
+            purchase_ts: now,
+        });
+        Ok(())
+    }
+
+    /// PERMISSIONLESS. Needs a Full-verified update with purchase_ts < publish_time <= expiry_ts
+    /// showing the strike crossed. May be submitted until expiry_ts + grace. Never checks pause.
+    pub fn trigger_position(ctx: Context<TriggerPosition>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let v = &ctx.accounts.vault_state;
+        let series = &ctx.accounts.series;
+        let pos = &ctx.accounts.position;
+        require!(pos.status == PositionStatus::Active, TripwireError::PositionNotActive);
+        let deadline = series.expiry_ts.checked_add(v.grace_secs as i64).ok_or(TripwireError::MathOverflow)?;
+        require!(now <= deadline, TripwireError::GraceElapsed);
+        let px = oracle::read_in_window(&ctx.accounts.price_update, &ctx.accounts.market, pos.purchase_ts, series.expiry_ts)?;
+        let touched = match series.kind {
+            Kind::Down => px.cmp_strike(series.strike)?.is_le(),
+            Kind::Up => px.cmp_strike(series.strike)?.is_ge(),
+        };
+        require!(touched, TripwireError::NotTouched);
+
+        let v = &mut ctx.accounts.vault_state;
+        v.active_count = v.active_count.checked_sub(1).ok_or(TripwireError::MathOverflow)?;
+        let pos = &mut ctx.accounts.position;
+        pos.status = PositionStatus::Triggered;
+        pos.trigger_price = px.usd_1e6;
+        pos.trigger_publish_ts = px.publish_time;
+        emit!(PositionTriggered {
+            position: pos.key(),
+            series: pos.series,
+            price: px.price,
+            conf: px.conf,
+            expo: px.expo,
+            publish_time: px.publish_time,
+            purchase_ts: pos.purchase_ts,
+            expiry_ts: ctx.accounts.series.expiry_ts,
+        });
+        Ok(())
+    }
+
+    /// Owner claims the fixed payout. Reads NO oracle account. Never checks pause.
+    pub fn claim_payout(ctx: Context<ClaimPayout>) -> Result<()> {
+        let pos = &ctx.accounts.position;
+        require!(pos.status == PositionStatus::Triggered, TripwireError::NotTriggered);
+        let payout = pos.payout;
+        let bump = ctx.accounts.vault_state.bump;
+        let seeds: &[&[u8]] = &[VAULT_SEED, &[bump]];
+        token::transfer_checked(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.key(),
+                TransferChecked {
+                    from: ctx.accounts.vault_token.to_account_info(),
+                    mint: ctx.accounts.usdc_mint.to_account_info(),
+                    to: ctx.accounts.owner_token.to_account_info(),
+                    authority: ctx.accounts.vault_state.to_account_info(),
+                },
+                &[seeds],
+            ),
+            payout,
+            USDC_DECIMALS,
+        )?;
+        let v = &mut ctx.accounts.vault_state;
+        v.locked_usdc = v.locked_usdc.checked_sub(payout).ok_or(TripwireError::MathOverflow)?;
+        let pos = &mut ctx.accounts.position;
+        pos.status = PositionStatus::Claimed;
+        emit!(PayoutClaimed { position: pos.key(), owner: pos.owner, payout });
+        Ok(())
+    }
+
+    /// PERMISSIONLESS. After expiry + grace an untouched position releases its locked collateral.
+    pub fn expire_position(ctx: Context<ExpirePosition>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let pos = &ctx.accounts.position;
+        require!(pos.status == PositionStatus::Active, TripwireError::PositionNotActive);
+        let v = &ctx.accounts.vault_state;
+        let deadline = ctx.accounts.series.expiry_ts.checked_add(v.grace_secs as i64).ok_or(TripwireError::MathOverflow)?;
+        require!(now >= deadline, TripwireError::GraceNotElapsed);
+        let payout = pos.payout;
+        let v = &mut ctx.accounts.vault_state;
+        v.locked_usdc = v.locked_usdc.checked_sub(payout).ok_or(TripwireError::MathOverflow)?;
+        v.active_count = v.active_count.checked_sub(1).ok_or(TripwireError::MathOverflow)?;
+        let pos = &mut ctx.accounts.position;
+        pos.status = PositionStatus::Expired;
+        emit!(PositionExpired { position: pos.key(), released: payout });
+        Ok(())
+    }
 }
 
 // ---------------------------------------------------------------- accounts
@@ -265,7 +439,130 @@ pub struct AdminOnly<'info> {
     pub vault_state: Account<'info, VaultState>,
 }
 
+#[derive(Accounts)]
+#[instruction(payout: u64, max_cost: u64, nonce: u64)]
+pub struct BuyShield<'info> {
+    #[account(mut)]
+    pub buyer: Signer<'info>,
+    #[account(mut, seeds = [VAULT_SEED], bump = vault_state.bump)]
+    pub vault_state: Box<Account<'info, VaultState>>,
+    #[account(seeds = [MARKET_SEED, market.symbol.as_bytes()], bump = market.bump)]
+    pub market: Box<Account<'info, Market>>,
+    #[account(seeds = [SERIES_SEED, market.key().as_ref(), &series.series_id.to_le_bytes()], bump = series.bump,
+        constraint = series.market == market.key() @ TripwireError::MarketMismatch)]
+    pub series: Box<Account<'info, Series>>,
+    /// Owner (Pyth receiver program) and discriminator enforced by Account<>.
+    pub price_update: Box<Account<'info, PriceUpdateV2>>,
+    #[account(address = vault_state.usdc_mint @ TripwireError::WrongMint)]
+    pub usdc_mint: Box<Account<'info, Mint>>,
+    #[account(mut,
+        constraint = buyer_token.mint == vault_state.usdc_mint @ TripwireError::WrongMint,
+        constraint = buyer_token.owner == buyer.key() @ TripwireError::NotOwner)]
+    pub buyer_token: Box<Account<'info, TokenAccount>>,
+    #[account(mut, address = vault_state.vault_token)]
+    pub vault_token: Box<Account<'info, TokenAccount>>,
+    #[account(mut, address = vault_state.fee_token)]
+    pub fee_token: Box<Account<'info, TokenAccount>>,
+    #[account(init, payer = buyer, space = 8 + Position::INIT_SPACE,
+        seeds = [POSITION_SEED, series.key().as_ref(), buyer.key().as_ref(), &nonce.to_le_bytes()], bump)]
+    pub position: Box<Account<'info, Position>>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct TriggerPosition<'info> {
+    #[account(mut, seeds = [VAULT_SEED], bump = vault_state.bump)]
+    pub vault_state: Box<Account<'info, VaultState>>,
+    #[account(seeds = [MARKET_SEED, market.symbol.as_bytes()], bump = market.bump)]
+    pub market: Box<Account<'info, Market>>,
+    #[account(seeds = [SERIES_SEED, market.key().as_ref(), &series.series_id.to_le_bytes()], bump = series.bump,
+        constraint = series.market == market.key() @ TripwireError::MarketMismatch)]
+    pub series: Box<Account<'info, Series>>,
+    #[account(mut,
+        seeds = [POSITION_SEED, position.series.as_ref(), position.owner.as_ref(), &position.nonce.to_le_bytes()],
+        bump = position.bump,
+        constraint = position.series == series.key() @ TripwireError::SeriesMismatch)]
+    pub position: Box<Account<'info, Position>>,
+    /// Owner (Pyth receiver program) and discriminator enforced by Account<>.
+    pub price_update: Box<Account<'info, PriceUpdateV2>>,
+}
+
+/// Deliberately contains NO oracle account.
+#[derive(Accounts)]
+pub struct ClaimPayout<'info> {
+    pub owner: Signer<'info>,
+    #[account(mut, seeds = [VAULT_SEED], bump = vault_state.bump)]
+    pub vault_state: Box<Account<'info, VaultState>>,
+    #[account(mut,
+        seeds = [POSITION_SEED, position.series.as_ref(), position.owner.as_ref(), &position.nonce.to_le_bytes()],
+        bump = position.bump,
+        has_one = owner @ TripwireError::NotOwner)]
+    pub position: Box<Account<'info, Position>>,
+    #[account(address = vault_state.usdc_mint @ TripwireError::WrongMint)]
+    pub usdc_mint: Box<Account<'info, Mint>>,
+    #[account(mut, address = vault_state.vault_token)]
+    pub vault_token: Box<Account<'info, TokenAccount>>,
+    #[account(mut,
+        constraint = owner_token.mint == vault_state.usdc_mint @ TripwireError::WrongMint,
+        constraint = owner_token.owner == owner.key() @ TripwireError::NotOwner)]
+    pub owner_token: Box<Account<'info, TokenAccount>>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[derive(Accounts)]
+pub struct ExpirePosition<'info> {
+    #[account(mut, seeds = [VAULT_SEED], bump = vault_state.bump)]
+    pub vault_state: Box<Account<'info, VaultState>>,
+    #[account(seeds = [SERIES_SEED, series.market.as_ref(), &series.series_id.to_le_bytes()], bump = series.bump)]
+    pub series: Box<Account<'info, Series>>,
+    #[account(mut,
+        seeds = [POSITION_SEED, position.series.as_ref(), position.owner.as_ref(), &position.nonce.to_le_bytes()],
+        bump = position.bump,
+        constraint = position.series == series.key() @ TripwireError::SeriesMismatch)]
+    pub position: Box<Account<'info, Position>>,
+}
+
 // ---------------------------------------------------------------- events
+
+#[event]
+pub struct ShieldBought {
+    pub position: Pubkey,
+    pub owner: Pubkey,
+    pub series: Pubkey,
+    pub payout: u64,
+    pub premium: u64,
+    pub fee: u64,
+    pub p_1e6: u64,
+    pub spot_1e6: u64,
+    pub oracle_publish_time: i64,
+    pub purchase_ts: i64,
+}
+
+#[event]
+pub struct PositionTriggered {
+    pub position: Pubkey,
+    pub series: Pubkey,
+    pub price: i64,
+    pub conf: u64,
+    pub expo: i32,
+    pub publish_time: i64,
+    pub purchase_ts: i64,
+    pub expiry_ts: i64,
+}
+
+#[event]
+pub struct PayoutClaimed {
+    pub position: Pubkey,
+    pub owner: Pubkey,
+    pub payout: u64,
+}
+
+#[event]
+pub struct PositionExpired {
+    pub position: Pubkey,
+    pub released: u64,
+}
 
 #[event]
 pub struct VaultInitialized {

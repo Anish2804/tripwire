@@ -1,3 +1,4 @@
+// HISTORICAL (Phase 0): targeted the pyth_smoke program, closed on devnet after Phase 2.
 // Phase 0: post a Hermes update (Full verification, multi-tx) to devnet, have pyth_smoke read it
 // with window_read (no age check) in the SAME builder batch, then close the accounts to reclaim rent.
 // Usage: node post_and_read.cjs <hermes_response.json> <label>

@@ -158,7 +158,10 @@ then `window_read` in the same batch, then closes the accounts and reports the S
 
 CLI wallet left with 1.3877 SOL.
 
-## Devnet resources still open
+## Devnet resources (update)
+- pyth_smoke was closed after Phase 2: 0.226736475 SOL reclaimed. Section 4e stays untested (A9 fallback chosen).
+
+## Devnet resources (Phase 0 state, historical)
 - `pyth_smoke` program `3a1Mrm3y4Tz1ff6mXzg235cdDjnFTZdz6XmwYvVD4Bfo` (0.227 SOL rent). Kept open for test 4e.
   Close with `solana program close 3a1Mrm3y4Tz1ff6mXzg235cdDjnFTZdz6XmwYvVD4Bfo --bypass-warning -u devnet`
   afterwards.

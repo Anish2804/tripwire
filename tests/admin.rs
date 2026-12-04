@@ -76,8 +76,7 @@ fn fund_and_withdraw_free_move_real_tokens() {
     assert_eq!(h.balance(&admin_token), 0);
 
     let admin = h.admin.insecure_clone();
-    let ix = h.ix_withdraw(&admin.pubkey(), &admin_token, 2_500 * USDC);
-    h.send(&[ix], &admin, &[]).expect("withdraw_free");
+    h.withdraw(&admin_token, 2_500 * USDC).expect("withdraw_free");
     h.assert_invariants();
     assert_eq!(h.balance(&vault_token_pda()), 7_500 * USDC);
     assert_eq!(h.balance(&admin_token), 2_500 * USDC);
@@ -302,6 +301,7 @@ fn set_paused_admin_only() {
 #[test]
 fn every_state_change_emits_an_event() {
     let mut h = Harness::new();
+    h.strict_ledger = false; // this test moves vault funds with raw instructions
     let admin = h.admin.insecure_clone();
     let admin_token = h.token_account(&h.usdc_mint.clone(), &admin.pubkey(), 10 * USDC);
     let m = sol_market();

@@ -41,5 +41,27 @@
 - D15 tests/admin.rs added for admin-instruction tests (not in REPO LAYOUT; refusals.rs is reserved for the
   buy/trigger/claim refusals in Phase 2). Partial A14 coverage so far: #29 (fund_vault), #31 (Series/Market seeds),
   #32 (all five admin instructions).
-- OPEN: programs/pyth_smoke is still deployed on devnet (3a1Mrm…, 0.227 SOL) and its LiteSVM tests still run.
-  Remove both once Phase 2's oracle tests replace them.
+- (closed in Phase 2) programs/pyth_smoke: see below.
+
+## Phase 2 (2026-12-04)
+- D16 Oracle checks are written out explicitly in oracle.rs (Full, feed, price > 0, conf, future/age or window)
+  rather than calling the SDK's get_price_no_older_than (same semantics, verified in Phase 0), so each failure has
+  its SPEC name (StaleOracle, WrongFeed, NotFullyVerified...). The wrong owner is refused by Anchor's
+  `Account<PriceUpdateV2>` as AccountOwnedByWrongProgram (3007). That is test 15's named error.
+- D17 Strike crossings (trigger) and the side/0.5% buffer (buy) are compared EXACTLY in oracle units
+  (common_scale), with no 1e6 rounding. Pricing uses spot floored to 1e6.
+- D18 Touch is inclusive: Down triggers at price <= strike, Up at price >= strike. The buy buffer is inclusive at
+  exactly 0.5%.
+- D19 Confidence (<= max_conf_bps of price) is enforced on trigger as well as buy (SPEC touch rule).
+- D20 FutureOracleTimestamp (A12) applies to buys only. A trigger proof is bounded by expiry_ts anyway.
+- D21 Extra error SeriesMismatch (a position presented with a different series). The claim destination token
+  account must be owned by the position owner (NotOwner) and hold the vault mint (WrongMint) (A14 #30).
+- D22 Trigger and expire have no signer requirement beyond the fee payer (permissionless, A4).
+- D23 Test harness ledger: vault balance == funded - withdrawn + sum(premium) - sum(payout of Claimed), and the fee
+  account == sum(fee_paid). Checked after every step together with I1, I2 and I4. A second payment of any position
+  would break the ledger (I3).
+- D24 Mutation check: 6 deliberate program weakenings (no ProofBeforePurchase, no pause check, claim ignoring
+  status, claim not releasing locked, buffer 0.4%, no Full check) were each caught by the suite, then reverted.
+- D25 pyth_smoke closed on devnet (0.226736475 SOL reclaimed) and removed from the workspace. Its LiteSVM
+  coverage is superseded by refusals.rs (t01, t06, t07, t14, t15).
+- OPEN for the next phase: fuzz (A4, 300 sequences), devnet deploy, seed script, first real devnet buy.
