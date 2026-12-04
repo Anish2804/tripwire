@@ -6,5 +6,7 @@ PY=.venv/bin/python; [ -x "$PY" ] || PY=python3
 echo "== pricing reference (scipy) up to date"; $PY scripts/gen_phi_table.py --check
 echo "== anchor build"; anchor build 2>&1 | grep -E '^(error|warning)|Finished' || true
 test -f target/deploy/tripwire.so
-echo "== LiteSVM + unit tests"; cargo test -p tripwire-tests 2>&1 | grep -E 'Running|test result|FAILED|panicked'
+echo "== committed IDL matches build"; cmp target/idl/tripwire.json idl/tripwire.json
+echo "== TypeScript typecheck"; npx tsc -p .
+echo "== LiteSVM, pricing, refusal and fuzz tests"; cargo test -p tripwire-tests 2>&1 | grep -E 'Running|test result|FAILED|panicked'
 cargo test -p tripwire-tests --quiet >/dev/null 2>&1 && echo "VERIFY OK"

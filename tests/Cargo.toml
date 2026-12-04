@@ -35,3 +35,7 @@ path = "admin.rs"
 [[test]]
 name = "refusals"
 path = "refusals.rs"
+
+[[test]]
+name = "fuzz"
+path = "fuzz.rs"

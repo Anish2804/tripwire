@@ -1,7 +1,7 @@
 {
   "name": "tripwire",
   "private": true,
-  "type": "module",
+  "type": "commonjs",
   "scripts": {
     "verify": "bash scripts/verify.sh"
   },
@@ -9,11 +9,17 @@
     "@coral-xyz/anchor": "^0.29.0",
     "@pythnetwork/hermes-client": "^3.1.0",
     "@pythnetwork/pyth-solana-receiver": "^0.17.0",
+    "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.99.0"
   },
   "overrides": {
     "jito-ts": {
       "@solana/web3.js": "$@solana/web3.js"
     }
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
   }
 }

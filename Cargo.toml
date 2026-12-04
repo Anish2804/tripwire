@@ -17,3 +17,7 @@ codegen-units = 1
 opt-level = 3
 incremental = false
 codegen-units = 1
+
+# Test speed: optimise dependencies (LiteSVM/SVM runtime) in dev/test builds; our code stays debug.
+[profile.dev.package."*"]
+opt-level = 2
