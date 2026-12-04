@@ -123,3 +123,32 @@
 - D43 POST /api/hermes/update: permissionless trigger relay paid by the keeper wallet: push-feed evidence first,
   then Hermes if the push feed does not show a touch. 10 s cooldown per position and per IP. The Hermes key is
   read server-side only and never returned or logged.
+
+## Phase 5 (2026-12-04)
+- D44 Wallet flow: the server builds each user transaction (v0), SIMULATES it, and returns it unsigned; the wallet
+  (Phantom / Solflare via @solana/wallet-adapter) only signs; POST /api/tx/send submits and confirms. Reasons:
+  refusals are explained in plain English before the wallet opens; all protocol code stays server-side (one
+  implementation, parity-tested); no browser RPC (public devnet RPC rate limits). /api/tx/send relays only
+  transactions that call Tripwire (plus compute budget / ATA) and are signed.
+- D45 Buy = ONE transaction [compute budget, create TEST USDC ATA if missing, buy_shield]. The Phase 5 prompt asked
+  for "price update + buy_shield in one transaction"; ADDENDUM A18 overrides this: a Full-verified update needs
+  several transactions, so buyers post nothing and buy_shield reads the devnet push-feed account. Stated on /trade.
+- D46 max_cost = quoted total + 2% (ceil). If the price moves more before the buy lands, the program refuses with
+  SlippageExceeded (shown in plain English; observed once during Gate 3).
+- D47 Trigger button = POST /api/hermes/update {position}, relayed by the keeper wallet; works with the keeper
+  process off (Gate 3 ran with the keeper stopped). A17: Hermes is called at most once per 60 s server-wide and
+  backs off 5 min after a 429; `evidence: "push_feed"` skips Hermes.
+- D48 Claim builds claim_payout with NO oracle account (SPEC: claims read zero oracle accounts).
+- D49 Dependency fix: @solana/wallet-adapter-react pulls react-native 0.88 (via the mobile wallet adapter), which
+  hoisted react 19.3.1 and nested @types/react 19 into the tree (react-dom/next 18 then crashed at prerender, and
+  tsc rejected the providers). Fixed with root npm overrides (react, react-dom 18.3.1, @types/react 18.3.32) and
+  by correcting the stale package-lock entries. A tsconfig `paths` workaround was tried and reverted (Next also
+  applies paths at bundle time).
+- D50 Public devnet RPC rejects batched getTransactions (429). Event reads fetch one transaction at a time with
+  back-off and cache decoded events per signature in memory (confirmed transactions never change). The first
+  /api/activity load is slow (~47 s cold), later loads are served from cache.
+- D51 /proof test counts come from app/data/test-results.json, written by scripts/record_tests.sh from a real run
+  (commit and time recorded). Milestones list only signatures already verified in docs/PROOFS.md.
+- D52 Perp scenario table: bigint, MANUAL inputs; liquidation ≈ entry × (1 ∓ 1/leverage), ignoring fees, funding
+  and maintenance margin (stated on screen). Scenario C states plainly when liquidation comes before the strike,
+  in which case the shield pays nothing.

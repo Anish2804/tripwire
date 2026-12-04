@@ -1,0 +1,143 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useWallet } from "@solana/wallet-adapter-react";
+import tests from "../../../data/test-results.json";
+import milestones from "../../../data/milestones.json";
+import { short, solscanAccount, solscanTx } from "@shared/format";
+import { api, Disclaimer, ErrorBox, usePoll } from "@ui/bits";
+
+interface Activity {
+  as_of: string; program: string;
+  rows: { action: string; signature: string; block_time: number | null; signer: string; signer_label: string; position: string | null }[];
+  invariants: { id: string; rule: string; holds: boolean | null; detail: string }[];
+  positions: Record<string, number>;
+}
+
+const REAL = [
+  "The Tripwire program on Solana devnet; every buy, trigger, claim and expiry on this site is a real devnet transaction.",
+  "Prices: the Pyth SOL/USD PriceUpdateV2 account on devnet (Full verification), checked on chain at buy and trigger.",
+  "Quotes: the same integer math as the program (parity-tested against all 1,213 reference vectors).",
+  "Invariants and positions: read live from chain on every load.",
+];
+const NOT_REAL = [
+  "TEST USDC is a devnet token with no value. The vault is funded by the admin.",
+  "Volatility (sigma) is a fixed 80% default: Pyth Benchmarks was unavailable (HTTP 404).",
+  "Perp inputs and the scenario table are MANUAL estimates (no venue connected; Phoenix had no usable mark). They ignore fees, funding and maintenance margin.",
+  "Triggers use the devnet Pyth push-feed account inside the position window (live-window triggering). Posting older Hermes updates is untested: our Hermes key is rate-limited (HTTP 429).",
+  "Tripwire pays on a Pyth SOL/USD touch, not on your venue's liquidation event (basis risk). It does not stop liquidation.",
+  "Rows signed by the \"keeper test wallet\" are the project's own touch-farm bot, not users.",
+  "Unaudited code.",
+];
+
+export default function ProofPage() {
+  const wallet = useWallet();
+  const { data: a, error } = usePoll<Activity>("/api/activity", 30_000);
+  const [addr, setAddr] = useState("");
+  const [faucet, setFaucet] = useState<{ ok: boolean; text: string; sig?: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (wallet.publicKey && !addr) setAddr(wallet.publicKey.toBase58()); }, [wallet.publicKey, addr]);
+
+  async function drip() {
+    setBusy(true); setFaucet(null);
+    const r = await api<{ signature: string; sent: { sol_lamports: string; test_usdc_base_units: string } }>("/api/faucet", { method: "POST", body: JSON.stringify({ wallet: addr.trim() }) });
+    setBusy(false);
+    if (!r.ok) { setFaucet({ ok: false, text: r.error.message }); return; }
+    const parts = [r.data.sent.sol_lamports !== "0" ? "0.02 devnet SOL" : null, r.data.sent.test_usdc_base_units !== "0" ? "1,000 TEST USDC" : null].filter(Boolean);
+    setFaucet({ ok: true, text: `Sent ${parts.join(" and ")}.`, sig: r.data.signature });
+  }
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-bold">Proof</h1>
+      <Disclaimer />
+
+      <section className="card space-y-2">
+        <h2 className="font-bold">Faucet (devnet)</h2>
+        <p className="text-sm text-sub">Sends 0.02 devnet SOL and 1,000 TEST USDC (no value). Refused if the wallet already holds both.</p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input className="input num" placeholder="Wallet address" value={addr} onChange={(e) => setAddr(e.target.value)} />
+          <button className="btn-primary" disabled={busy || addr.trim().length < 32} onClick={drip}>{busy ? "Sending…" : "Get test funds"}</button>
+        </div>
+        {faucet ? <p className={`text-sm ${faucet.ok ? "text-up" : "text-down"}`}>{faucet.text} {faucet.sig ? <a href={solscanTx(faucet.sig)} target="_blank" rel="noreferrer">Transaction</a> : null}</p> : null}
+      </section>
+
+      <section className="card space-y-1 text-sm">
+        <h2 className="font-bold">Program</h2>
+        <p>Program id <a className="num break-all" href={solscanAccount(a?.program ?? "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif")} target="_blank" rel="noreferrer">{a?.program ?? "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif"}</a> (devnet)</p>
+        {a ? <p className="text-sub">Positions on chain: {a.positions.total} ({a.positions.active} active, {a.positions.triggered} triggered, {a.positions.claimed} claimed, {a.positions.expired} expired)</p> : null}
+      </section>
+
+      <section className="card">
+        <h2 className="font-bold">Milestones</h2>
+        <p className="text-xs text-sub">{milestones.note}</p>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-sm">
+            <tbody>
+              {milestones.rows.map((r) => (
+                <tr key={r.signature} className="border-t border-line">
+                  <td className="py-2 pr-2">{r.what}</td>
+                  <td className="pr-2 text-sub">{r.signer}</td>
+                  <td className="pr-2"><a href={solscanTx(r.signature)} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a></td>
+                  <td>{"position" in r && r.position ? <Link href={`/positions/${r.position}`}>proof</Link> : null}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card">
+        <h2 className="font-bold">Latest program transactions (live)</h2>
+        {error && !a ? <ErrorBox error={error} /> : !a ? <p className="text-sm text-sub">Reading devnet…</p> : (
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-sub"><th className="py-1 pr-2">Action</th><th className="pr-2">Signed by</th><th className="pr-2">Time</th><th className="pr-2">Signature</th><th /></tr></thead>
+              <tbody>
+                {a.rows.map((r) => (
+                  <tr key={r.signature + r.action} className="border-t border-line">
+                    <td className="py-2 pr-2 font-mono text-xs">{r.action}</td>
+                    <td className="pr-2">{r.signer_label}{r.signer_label === "user wallet" ? ` ${short(r.signer)}` : ""}</td>
+                    <td className="pr-2 num text-sub">{r.block_time ? new Date(r.block_time * 1000).toLocaleString() : "–"}</td>
+                    <td className="pr-2"><a href={solscanTx(r.signature)} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a></td>
+                    <td>{r.position ? <Link href={`/positions/${r.position}`}>proof</Link> : null}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <h2 className="font-bold">Invariants (checked live against chain)</h2>
+        {!a ? <p className="text-sm text-sub">Reading devnet…</p> : (
+          <ul className="mt-2 space-y-1 text-sm">
+            {a.invariants.map((i) => (
+              <li key={i.id}><b>{i.id}</b> {i.rule}: {i.holds === null ? <span className="text-sub">{i.detail}</span> : i.holds ? <span className="text-up">holds ({i.detail})</span> : <span className="font-semibold text-down">VIOLATED ({i.detail})</span>}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card">
+        <h2 className="font-bold">Tests</h2>
+        <p className="text-xs text-sub">Recorded {tests.recorded_at} at commit {tests.git_head} by <code>{tests.command}</code></p>
+        <table className="mt-2 w-full text-sm">
+          <tbody>
+            {tests.suites.map((s) => (
+              <tr key={s.suite} className="border-t border-line"><td className="py-1 pr-2">{s.label}</td><td className="text-right num">{s.passed} passed, {s.failed} failed</td></tr>
+            ))}
+            <tr className="border-t border-ink font-semibold"><td className="py-1">Total (Rust)</td><td className="text-right num">{tests.total_passed} passed, {tests.total_failed} failed</td></tr>
+          </tbody>
+        </table>
+        <ul className="mt-2 text-xs text-sub">{tests.typescript.map((t) => <li key={t}>{t}</li>)}</ul>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2">
+        <div className="card"><h2 className="font-bold">What&apos;s real</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{REAL.map((t) => <li key={t}>{t}</li>)}</ul></div>
+        <div className="card"><h2 className="font-bold">What&apos;s not (or not yet)</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{NOT_REAL.map((t) => <li key={t}>{t}</li>)}</ul></div>
+      </section>
+    </div>
+  );
+}

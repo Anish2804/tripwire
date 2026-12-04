@@ -1,12 +1,18 @@
-:root { --bg: #ffffff; --fg: #0b1220; --muted: #4a5568; --line: #d5dbe3; --accent: #0b4fd6; }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.banner { background: #0b1220; color: #fff; font-size: 13px; font-weight: 600; letter-spacing: .04em; padding: 6px 16px; }
-main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
-h1 { font-size: 28px; margin: 0 0 4px; }
-.disclaimer { border: 1px solid var(--line); border-left: 4px solid var(--fg); padding: 10px 12px; margin: 16px 0; font-weight: 600; }
-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 14px; }
-.muted { color: var(--muted); font-size: 14px; }
-code { font-size: 13px; }
-a { color: var(--accent); }
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-wash text-ink antialiased; font-variant-numeric: tabular-nums; }
+  a { @apply text-brand underline-offset-2 hover:underline; }
+}
+@layer components {
+  .card { @apply rounded-lg border border-line bg-paper p-4; }
+  .btn { @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-ink text-white hover:bg-black; }
+  .btn-ghost { @apply btn border border-line bg-paper text-ink hover:bg-wash; }
+  .pill { @apply inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold; }
+  .label { @apply text-xs font-semibold uppercase tracking-wide text-sub; }
+  .num { font-variant-numeric: tabular-nums; }
+  .input { @apply w-full rounded-md border border-line bg-paper px-3 py-2 text-ink focus:border-ink focus:outline-none; }
+}

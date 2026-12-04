@@ -3,7 +3,7 @@
 import * as m from "../../../scripts/lib/math";
 import { LADDER, tierOf } from "../../../scripts/lib/ladder";
 import { fmtUsd, pythTo1e6 } from "../../../scripts/lib/client";
-import { explain } from "./errors";
+import { explain } from "../shared/errors";
 import type { Inputs } from "./inputs";
 
 export const DISCLAIMER = "Compensates a wick-out with fixed USDC; does not stop liquidation on your perp venue.";

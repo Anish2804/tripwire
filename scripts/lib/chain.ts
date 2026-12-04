@@ -90,12 +90,18 @@ export async function sendIxs(conn: Connection, ixs: TransactionInstruction[], s
   tx.recentBlockhash = blockhash;
   tx.feePayer = signers[0].publicKey;
   tx.sign(...signers);
+  return sendRawAndConfirm(conn, tx.serialize(), blockhash, lastValidBlockHeight);
+}
+
+/** Submit an already-signed transaction (legacy or v0) with preflight and confirm it (see sendIxs). */
+export async function sendRawAndConfirm(conn: Connection, raw: Uint8Array, blockhash: string, lastValidBlockHeight: number): Promise<string> {
   let sig: string;
   try {
-    sig = await conn.sendRawTransaction(tx.serialize(), { preflightCommitment: "confirmed" });
+    sig = await conn.sendRawTransaction(raw, { preflightCommitment: "confirmed" });
   } catch (e) {
     const logs = e instanceof SendTransactionError ? ((await e.getLogs(conn).catch(() => e.logs)) ?? []) : [];
-    throw new TxFailed((e as Error).message.split("\n")[0], logs, errorName(logs));
+    const first = (e as Error).message.split("\n")[0];
+    throw new TxFailed(first, logs, errorName(logs) ?? (/blockhash not found/i.test(first) ? "BlockhashExpired" : undefined));
   }
   try {
     const r = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");

@@ -1,0 +1,41 @@
+{
+ "recorded_at": "2026-12-04T18:13:17Z",
+ "git_head": "2a1f8fd",
+ "command": "cargo test -p tripwire-tests; npx tsx scripts/test_math.ts; npx tsx scripts/test_ladder.ts",
+ "suites": [
+  {
+   "suite": "admin",
+   "result": "ok",
+   "passed": 19,
+   "failed": 0,
+   "label": "Admin, setup and happy paths (LiteSVM)"
+  },
+  {
+   "suite": "fuzz",
+   "result": "ok",
+   "passed": 1,
+   "failed": 0,
+   "label": "Fuzz: 300 random sequences x 40 steps, invariants after every step"
+  },
+  {
+   "suite": "pricing",
+   "result": "ok",
+   "passed": 11,
+   "failed": 0,
+   "label": "Pricing vs Python/scipy reference"
+  },
+  {
+   "suite": "refusals",
+   "result": "ok",
+   "passed": 27,
+   "failed": 0,
+   "label": "Refusals: each must fail with its named error (LiteSVM)"
+  }
+ ],
+ "total_passed": 58,
+ "total_failed": 0,
+ "typescript": [
+  "TS math parity OK: 1213 vectors + the live devnet buy match exactly",
+  "ladder grouping OK: seed and keeper batches recognised, newest 1h batch = series 24-27"
+ ]
+}

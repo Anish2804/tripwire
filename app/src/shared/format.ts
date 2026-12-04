@@ -1,0 +1,38 @@
+// Browser-safe bigint formatting/parsing. No floating-point money anywhere (CLAUDE.md rule 2).
+export const ONE = 1_000_000n;
+
+/** "12.5" -> 12500000n (6 decimals). Returns null for anything that is not a plain non-negative decimal. */
+export function parseUnits6(input: string): bigint | null {
+  const s = input.trim();
+  const m = s.match(/^(\d{1,12})(?:\.(\d{0,6}))?$/);
+  if (!m) return null;
+  return BigInt(m[1]) * ONE + BigInt((m[2] ?? "").padEnd(6, "0") || "0");
+}
+
+/** 12500000n -> "12.50" (trims to `dp` decimals, rounding half up). */
+export function fmt6(v: bigint, dp = 2): string {
+  const neg = v < 0n; let a = neg ? -v : v;
+  const scale = 10n ** BigInt(6 - dp);
+  a = (a + scale / 2n) / scale;
+  const unit = 10n ** BigInt(dp);
+  const int = (a / unit).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const frac = dp > 0 ? "." + (a % unit).toString().padStart(dp, "0") : "";
+  return `${neg ? "-" : ""}${int}${frac}`;
+}
+export const usd = (v1e6: bigint, dp = 2) => (v1e6 < 0n ? `-$${fmt6(-v1e6, dp)}` : `$${fmt6(v1e6, dp)}`);
+export const tusdc = (v: bigint, dp = 2) => `${fmt6(v, dp)} TEST USDC`;
+export const big = (s: string | number | bigint) => BigInt(s);
+
+export function timeLeft(secs: bigint): string {
+  if (secs <= 0n) return "ended";
+  const d = secs / 86_400n, h = (secs % 86_400n) / 3_600n, m = (secs % 3_600n) / 60n;
+  if (d > 0n) return `${d}d ${h}h`;
+  if (h > 0n) return `${h}h ${m}m`;
+  return `${m}m ${secs % 60n}s`;
+}
+
+export const short = (s: string, n = 4) => (s.length > 2 * n + 1 ? `${s.slice(0, n)}…${s.slice(-n)}` : s);
+export const solscanTx = (sig: string) => `https://solscan.io/tx/${sig}?cluster=devnet`;
+export const solscanAccount = (a: string) => `https://solscan.io/account/${a}?cluster=devnet`;
+export const localTime = (unix: bigint | number) =>
+  new Date(Number(unix) * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });

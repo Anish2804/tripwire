@@ -1,15 +1,24 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { WalletProviders } from "@ui/WalletProviders";
+import { Nav } from "@ui/Nav";
+import { DISCLAIMER } from "@ui/bits";
 
-export const metadata: Metadata = { title: "Tripwire (devnet)", description: "Fixed-payout touch protection on SOL/USD. Devnet, TEST USDC." };
+export const metadata: Metadata = { title: "Tripwire · wick protection (devnet)", description: "Fixed-payout touch protection on SOL/USD. Devnet, TEST USDC, unaudited." };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <div className="banner">DEVNET · TEST USDC (no value)</div>
-        {children}
+        <WalletProviders>
+          <Nav />
+          <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+          <footer className="mx-auto max-w-5xl px-4 pb-10 text-xs text-sub">
+            <p className="font-semibold text-ink">{DISCLAIMER}</p>
+            <p>Pays on a Pyth SOL/USD touch, not on your venue&apos;s liquidation event (basis risk). Devnet only · TEST USDC has no value · admin-funded vault · unaudited.</p>
+          </footer>
+        </WalletProviders>
       </body>
     </html>
   );

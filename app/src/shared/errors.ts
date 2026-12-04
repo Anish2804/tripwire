@@ -50,3 +50,30 @@ export function explain(nameOrCode: string | number | undefined): { error: strin
   const name = typeof nameOrCode === "number" ? BY_CODE.get(nameOrCode) : nameOrCode;
   return name && PLAIN[name] ? { error: name, message: PLAIN[name] } : undefined;
 }
+
+// Non-program failures the UI can hit, in plain English too.
+export const PLAIN_OTHER: Record<string, string> = {
+  UserRejected: "You cancelled the request in your wallet. Nothing was sent.",
+  BlockhashExpired: "The transaction waited too long for your signature and expired. Please try again.",
+  InsufficientSol: "Your wallet needs a little devnet SOL for fees and the position account. Use the faucet on /proof.",
+  InsufficientTestUsdc: "Your wallet does not hold enough TEST USDC for this shield. Use the faucet on /proof.",
+  WalletNotConnected: "Connect Phantom or Solflare first.",
+  WalletCannotSign: "This wallet cannot sign transactions here. Try Phantom or Solflare.",
+  NetworkError: "Could not reach the Tripwire server. Check your connection and try again.",
+  Snapshot: "Devnet could not be reached; showing a saved snapshot. Buying is disabled.",
+};
+
+/** Map any error text (program logs, RPC messages, wallet errors) to a named, plain-English error. */
+export function explainText(text: string): { error: string; message: string } {
+  const named = text.match(/Error Code: (\w+)\./)?.[1];
+  if (named && PLAIN[named]) return { error: named, message: PLAIN[named] };
+  const hex = text.match(/custom program error: 0x([0-9a-f]+)/i)?.[1];
+  if (hex) { const e = explain(parseInt(hex, 16)); if (e) return e; }
+  if (/user rejected|rejected the request|declined/i.test(text)) return { error: "UserRejected", message: PLAIN_OTHER.UserRejected };
+  if (/blockhash not found|block height exceeded|expired/i.test(text)) return { error: "BlockhashExpired", message: PLAIN_OTHER.BlockhashExpired };
+  if (/insufficient lamports|insufficient funds for rent|Attempt to debit an account but found no record of a prior credit/i.test(text))
+    return { error: "InsufficientSol", message: PLAIN_OTHER.InsufficientSol };
+  if (/insufficient funds/i.test(text)) return { error: "InsufficientTestUsdc", message: PLAIN_OTHER.InsufficientTestUsdc };
+  if (/failed to fetch|networkerror/i.test(text)) return { error: "NetworkError", message: PLAIN_OTHER.NetworkError };
+  return { error: "Unknown", message: `Something went wrong: ${text.slice(0, 160)}` };
+}
