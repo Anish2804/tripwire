@@ -242,8 +242,8 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
   transaction reads.
 - The app is on Vercel (https://tripwire-devnet.vercel.app). The keeper runs on one separate machine. Vercel
   cannot read the keeper's heartbeat, so the hosted `/api/health` reports the keeper as
-  `not_visible_from_this_server`, shows the keeper wallet's latest devnet transaction instead, and returns
-  `ok: false`.
+  `active_on_chain` when the keeper wallet has signed a devnet transaction in the last 75 minutes (it must
+  create a new 1h ladder batch every hour), otherwise `no_recent_keeper_tx` with `ok: false` (HTTP 503).
 - On Vercel, the faucet's per-minute and per-hour cooldowns are held in memory per server instance, so they are
   weaker there. The faucet still refuses any wallet that already holds 0.02 SOL and 1,000 TEST USDC (checked on
   chain).

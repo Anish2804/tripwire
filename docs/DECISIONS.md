@@ -244,3 +244,6 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
   `keypairFromEnv`); local runs keep using `*_KEYPAIR_PATH`. `.vercelignore` keeps .env, keys/, keeper state,
   target/ and the Rust sources off the upload. The keeper stays off Vercel (long-running websocket loops).
   Hosted /api/health reports the keeper's latest on-chain transaction rather than claiming a heartbeat.
+- D83 Hosted health counts only transactions SIGNED by the keeper (fee payer), checking up to 8 recent ones, cached
+  30 s. Pass 2 found the old version citing an admin→keeper SOL transfer. `ok` is true when the chain is LIVE and
+  the keeper either has a fresh heartbeat (same machine) or signed a transaction in the last 75 min.

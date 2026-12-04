@@ -19,14 +19,31 @@ async function keeperHeartbeat(): Promise<{ via: "keeper_http" | "heartbeat_file
   catch (e) { return { via: "none", error: (e as Error).message.slice(0, 120) }; }
 }
 
-/** The keeper wallet's newest transaction on devnet (public data). Used where the keeper process is not reachable. */
-async function keeperLastTx(): Promise<Record<string, unknown>> {
+/**
+ * The newest devnet transaction SIGNED by the keeper wallet (fee payer = keeper). Transactions that only mention the
+ * keeper (e.g. a SOL transfer to it) are skipped. Public data; cached 30 s to spare the RPC.
+ */
+const KEEPER_ACTIVE_SECS = 75 * 60; // the 1h ladder tier expires hourly, so a live keeper signs at least about hourly
+let lastSignedCache: { at: number; value: Record<string, unknown> } | undefined;
+async function keeperLastSignedTx(): Promise<Record<string, unknown>> {
+  if (lastSignedCache && Date.now() - lastSignedCache.at < 30_000) return lastSignedCache.value;
+  let value: Record<string, unknown>;
   try {
     const conn = await devnet();
-    const [s] = await conn.getSignaturesForAddress(new PublicKey(deployment.keeper), { limit: 1 });
-    if (!s) return { last_onchain_tx: null };
-    return { last_onchain_tx: { signature: s.signature, block_time: s.blockTime, ok: s.err === null } };
-  } catch (e) { return { last_onchain_tx_error: (e as Error).message.slice(0, 120) }; }
+    const keeper = new PublicKey(deployment.keeper);
+    const sigs = await conn.getSignaturesForAddress(keeper, { limit: 25 });
+    let found: Record<string, unknown> | null = null;
+    for (const s of sigs.slice(0, 8)) {
+      const tx = await conn.getTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
+      if (tx && tx.transaction.message.getAccountKeys().get(0)?.equals(keeper)) {
+        found = { signature: s.signature, block_time: s.blockTime, ok: s.err === null };
+        break;
+      }
+    }
+    value = { last_keeper_signed_tx: found, checked_recent_txs: Math.min(sigs.length, 8) };
+  } catch (e) { value = { last_keeper_signed_tx_error: (e as Error).message.slice(0, 120) }; }
+  lastSignedCache = { at: Date.now(), value };
+  return value;
 }
 
 export async function buildHealth() {
@@ -36,10 +53,13 @@ export async function buildHealth() {
   if ("error" in k) {
     // Hosted app: the keeper runs on another machine, so its heartbeat cannot be read here. Say so, and show the
     // keeper wallet's latest devnet transaction as evidence instead of claiming a status.
-    const last = await keeperLastTx();
+    const last = await keeperLastSignedTx();
+    const t = (last.last_keeper_signed_tx as { block_time?: number | null } | null | undefined)?.block_time;
+    const ageS = typeof t === "number" ? Math.floor(Date.now() / 1000) - t : null;
     keeper = {
-      status: "not_visible_from_this_server", via: "chain",
-      note: "The keeper runs on a separate machine; this server cannot read its heartbeat. Shown: the keeper wallet's latest devnet transaction.",
+      status: ageS !== null && ageS <= KEEPER_ACTIVE_SECS ? "active_on_chain" : "no_recent_keeper_tx",
+      via: "chain", last_signed_tx_age_seconds: ageS,
+      note: "The keeper runs on a separate machine, so this server cannot read its heartbeat. Evidence instead: the newest devnet transaction signed by the keeper wallet (active if under 75 min old; the 1h ladder needs a new batch every hour).",
       ...last,
     };
   }
@@ -57,7 +77,7 @@ export async function buildHealth() {
     mode: inputs.mode,
     as_of: inputs.as_of,
     network: "DEVNET",
-    ok: inputs.mode === "LIVE" && keeper.status === "ok",
+    ok: inputs.mode === "LIVE" && (keeper.status === "ok" || keeper.status === "active_on_chain"),
     chain: {
       reachable: inputs.mode === "LIVE", live_error, program: inputs.program,
       chain_time: inputs.chain_time.toString(), breaker,
