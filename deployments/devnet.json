@@ -329,5 +329,7 @@
       "Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif consumed 13063 of 119850 compute units",
       "Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif failed: custom program error: 0x177c"
     ]
-  }
+  },
+  "app_url": "https://tripwire-devnet.vercel.app",
+  "app_hosting": "Vercel project tripwire-devnet, root directory app/, server-side env secrets only (RPC_URL, WS_URL, PYTH_API_KEY, KEEPER_KEYPAIR_JSON, FAUCET_KEYPAIR_JSON); first production deploy 2026-12-04 21:14 UTC"
 }

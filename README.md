@@ -6,7 +6,8 @@ Compensates a wick-out with fixed USDC; does not stop liquidation on your perp v
 Devnet only. TEST USDC has no value. Unaudited.
 
 Program `TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif` (devnet) · [Solscan](https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet)
-Live app: not deployed yet (runs locally, see [Run it](#run-it)). Keeper: running on the builder's machine.
+Live app: **https://tripwire-devnet.vercel.app** (devnet; connect Phantom or Solflare set to devnet). Keeper: runs on
+the builder's machine, not on Vercel.
 
 ## Problem
 
@@ -239,7 +240,13 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 - Devnet only, SOL/USD only, fixed σ, admin-funded vault.
 - The first load of `/proof` on the public devnet RPC can take about 45 s, because the RPC refuses batched
   transaction reads.
-- Not deployed to Vercel yet. The keeper runs on one machine.
+- The app is on Vercel (https://tripwire-devnet.vercel.app). The keeper runs on one separate machine. Vercel
+  cannot read the keeper's heartbeat, so the hosted `/api/health` reports the keeper as
+  `not_visible_from_this_server`, shows the keeper wallet's latest devnet transaction instead, and returns
+  `ok: false`.
+- On Vercel, the faucet's per-minute and per-hour cooldowns are held in memory per server instance, so they are
+  weaker there. The faucet still refuses any wallet that already holds 0.02 SOL and 1,000 TEST USDC (checked on
+  chain).
 - Accounts are never closed. Each Series keeps 0.00052015 SOL of rent (paid by the keeper) and each Position
   0.00066435 SOL (paid by the buyer, or by the agent for Autopilot), read from devnet accounts. Expired series stay
   on chain; the app and API show only the newest live batch per expiry.

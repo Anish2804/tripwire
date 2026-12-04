@@ -1,0 +1,21 @@
+# Never upload secrets or local state to the host (A17, rule 7)
+.env
+.env.*
+!.env.example
+keys/
+*.keypair.json
+*-keypair.json
+keeper/state/
+keeper/logs/
+# Build output and toolchains the app does not need
+target/
+test-ledger/
+.anchor/
+.venv/
+node_modules/
+app/node_modules/
+app/.next/
+programs/
+tests/*.rs
+tests/Cargo.toml
+*.tsbuildinfo

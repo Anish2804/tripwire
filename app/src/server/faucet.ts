@@ -40,7 +40,7 @@ export async function runFaucet(walletStr: unknown, ip: string): Promise<FaucetR
 async function send(wallet: PublicKey, ip: string): Promise<FaucetResult> {
   c.loadEnv();
   const conn = await devnet(); // throws unless RPC_URL is devnet
-  const faucet = c.loadKeypair(c.requireEnv("FAUCET_KEYPAIR_PATH"));
+  const faucet = c.keypairFromEnv("FAUCET_KEYPAIR");
   const vault = await c.fetchDecoded<c.VaultState>(conn, "VaultState", c.vaultPda());
   if (!vault) return refuse(503, "NotSeeded", "The devnet vault is not initialised.");
   const mint = vault.usdc_mint;

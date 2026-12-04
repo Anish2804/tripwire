@@ -224,6 +224,15 @@ export function loadKeypair(path: string): Keypair {
   const p = path.startsWith("~") ? join(homedir(), path.slice(1)) : path;
   return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(p, "utf8"))));
 }
+/**
+ * Server-side key for a hosted deployment (no key files on disk): `${prefix}_JSON` holds the keypair's JSON byte
+ * array, set as an encrypted server env var (never NEXT_PUBLIC_). Otherwise `${prefix}_PATH` names the key file.
+ */
+export function keypairFromEnv(prefix: "KEEPER_KEYPAIR" | "FAUCET_KEYPAIR"): Keypair {
+  const json = process.env[`${prefix}_JSON`];
+  if (json) return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(json)));
+  return loadKeypair(requireEnv(`${prefix}_PATH`));
+}
 export function requireEnv(name: string): string {
   const v = process.env[name];
   if (!v) throw new Error(`missing env ${name}`);

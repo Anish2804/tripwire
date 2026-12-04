@@ -31,7 +31,7 @@ export async function POST(req: Request) {
 
   c.loadEnv();
   const conn = await devnet();
-  const payer = c.loadKeypair(c.requireEnv("KEEPER_KEYPAIR_PATH"));
+  const payer = c.keypairFromEnv("KEEPER_KEYPAIR");
   const attempts: TriggerResult[] = [];
   const plain = (r: TriggerResult) => ("reason" in r ? { ...r, ...explain(r.reason) } : r);
   try {

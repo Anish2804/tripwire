@@ -209,3 +209,17 @@ What blocks submission as it stands (NO-GO until fixed):
 | H9 / #5 390 px | headless Chromium 390 × 844: /trade overflowed (426 px). Fixed (`min-w-0` on grid sections; the "away" column hidden below `sm`). After: /trade, /positions, /guard, /proof all 390 px wide, no page errors; 1280 px unchanged | Playwright measurement + screenshots | PASS (layout). Wallet-extension clicks still UNVERIFIED |
 | F5 / #6 keeper SOL | `solana airdrop 2` and `solana airdrop 1` to the keeper → "airdrop request failed … rate limit" (2 attempts, stopped) | CLI output | OPEN: needs a manual top-up |
 | #1 public URL, #2/#5 keeper host + RPC | need the owner's accounts (hosting, RPC key) | — | OPEN: owner decision |
+
+### Public app (2026-12-04 21:14–21:25 UTC)
+https://tripwire-devnet.vercel.app (Vercel production). Checked from outside:
+- **Pages:** /trade, /positions, /guard and /proof return HTTP 200.
+- **/api/markets:** LIVE, spot $61.298062, oracle age 18 s.
+- **/api/quote:** works.
+- **/api/health:** `keeper: not_visible_from_this_server`, last keeper tx 4RNRc9w5…, `ok: false` (by design).
+- **Faucet:** returns `AlreadyFunded`, which means the key loaded from the env secret.
+- **Trigger relay:** an untouched position returns `NotTouched` (keeper key from the env secret; nothing sent); Hermes still 429.
+- **/proof:** shows the proof table, ProofBeforePurchase and the push-feed limit.
+- **Secret scan:** no PYTH_API_KEY or key bytes in 12 live client chunks or in the API responses.
+- **Layout:** 390 px with no overflow on all four pages and no page errors.
+
+#1 (no public URL) is closed. Still open: the keeper host, the RPC, the keeper SOL top-up and the wallet-extension clicks.

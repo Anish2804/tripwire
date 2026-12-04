@@ -1,7 +1,9 @@
 // Health: keeper heartbeat (ADDENDUM A6) + chain/oracle state. The keeper is "ok" if its heartbeat is < 30 s old.
 import { readFileSync } from "fs";
 import { join } from "path";
-import { getInputs } from "./cache";
+import { PublicKey } from "@solana/web3.js";
+import { devnet, getInputs } from "./cache";
+import { deployment } from "./wallets";
 import { breakerOf, nowFor } from "./markets";
 
 const KEEPER_URL = `http://127.0.0.1:${process.env.KEEPER_PORT ?? 8787}/health`;
@@ -17,11 +19,30 @@ async function keeperHeartbeat(): Promise<{ via: "keeper_http" | "heartbeat_file
   catch (e) { return { via: "none", error: (e as Error).message.slice(0, 120) }; }
 }
 
+/** The keeper wallet's newest transaction on devnet (public data). Used where the keeper process is not reachable. */
+async function keeperLastTx(): Promise<Record<string, unknown>> {
+  try {
+    const conn = await devnet();
+    const [s] = await conn.getSignaturesForAddress(new PublicKey(deployment.keeper), { limit: 1 });
+    if (!s) return { last_onchain_tx: null };
+    return { last_onchain_tx: { signature: s.signature, block_time: s.blockTime, ok: s.err === null } };
+  } catch (e) { return { last_onchain_tx_error: (e as Error).message.slice(0, 120) }; }
+}
+
 export async function buildHealth() {
   const [{ inputs, live_error }, k] = await Promise.all([getInputs(), keeperHeartbeat()]);
   const now = nowFor(inputs);
   let keeper: Record<string, unknown>;
-  if ("error" in k) keeper = { status: "down", error: k.error };
+  if ("error" in k) {
+    // Hosted app: the keeper runs on another machine, so its heartbeat cannot be read here. Say so, and show the
+    // keeper wallet's latest devnet transaction as evidence instead of claiming a status.
+    const last = await keeperLastTx();
+    keeper = {
+      status: "not_visible_from_this_server", via: "chain",
+      note: "The keeper runs on a separate machine; this server cannot read its heartbeat. Shown: the keeper wallet's latest devnet transaction.",
+      ...last,
+    };
+  }
   else {
     const updated = Date.parse(String(k.hb.updated_at));
     const ageMs = Date.now() - updated;

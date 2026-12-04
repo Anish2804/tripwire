@@ -239,3 +239,8 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
 - D80 No close instructions: adding them needs a program upgrade near the freeze. Rent per account is documented
   instead (Series 0.00052015 SOL, Position 0.00066435 SOL).
 - D81 /api/agent/quotes is not a SPEC route and is not built; no document claims it.
+- D82 Hosting: the Next.js app is on Vercel (project tripwire-devnet, root app/, install `cd .. && npm ci` for the
+  workspace, Node 22). Keys are hosted-only encrypted env secrets (`*_KEYPAIR_JSON`, read by
+  `keypairFromEnv`); local runs keep using `*_KEYPAIR_PATH`. `.vercelignore` keeps .env, keys/, keeper state,
+  target/ and the Rust sources off the upload. The keeper stays off Vercel (long-running websocket loops).
+  Hosted /api/health reports the keeper's latest on-chain transaction rather than claiming a heartbeat.
