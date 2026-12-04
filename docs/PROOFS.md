@@ -6,7 +6,7 @@ are not users.
 
 Tripwire compensates a wick-out with fixed USDC; it does not stop liquidation on your perp venue.
 
-## 1. Tests (`npm run verify`, no keys, no network, about 45 s)
+## 1. Tests (`npm run verify`, no keys, no network; about 75 s since Phase 4 added the app build)
 
 Run on 2026-12-04 at commit `bfc502c` (program source unchanged since):
 
@@ -122,7 +122,39 @@ Balances after the buy: vault_token 50,000.258864 TEST USDC (= 50,000 + premium)
 Vault state read back from chain: locked_usdc 1000000 (= payout), active_count 1, grace 3600 s, paused false;
 market SOL/USD series_count 24, sigma 8000, max conf 100, feed id ef0d8b6f…80b56d.
 
+## 5. Keeper and touch farm (Phase 4, running since 2026-12-04 17:56 UTC)
+Started detached: `setsid nohup npx tsx keeper/index.ts >> keeper/logs/keeper.jsonl`. Heartbeat:
+`keeper/state/heartbeat.json` and `GET http://127.0.0.1:8787/health`.
+
+First full lifecycle on devnet, all by the keeper and the farm ("keeper test wallet" G4qXWxF5…), checked with
+`npx tsx scripts/show_tx.ts <sig>` (all err=null):
+
+| Step | Signature | Decoded event |
+|---|---|---|
+| farm buy, 1h Down 0.6% ($63.52), 1 TEST USDC | `33D57ZycWMa76wbjpPL5F8LcaJ1GeuXcQXthXdpNzyK43qpEwGtETUmKHr8X7JhfNe22KRMzpd3rArd22bBWHYYF` | ShieldBought premium 538486, fee 1616, spot 63.848445, purchase_ts 1796406894 |
+| keeper trigger_position (push-feed evidence) | `2gwnBrKi4nu2LLhQ2bBBZDfbqnvt17pQnLLkTG8HUhP1zVeLkijP9AwtPHLv69LuTajxgdzNWeVoPxDz3Sr7yyms` | PositionTriggered price 6313746810e-8 (= $63.1374681 ≤ $63.52), publish_time 1796407276 in (1796406894, 1796410354] |
+| farm claim_payout | `5Qjf7NtGC9UdezzxuxtNjNdgMJtZtzKPYrRozNHKRjsZDeLik4GNX5AHKsDXhc3MB1sQUU3yzQa4CBFsffhjU5mZ` | PayoutClaimed payout 1000000 |
+| farm buy, 1h Up 0.6% ($64.29), 1 TEST USDC | `3LwPSMEVy7ihFTTM3CLg3ijsMxKhapcRcLhyTPfzBJDdBaNpXjUx9oqtjnqGwgnr9H8EQxwu5VDohbbx4iS9gSsr` | ShieldBought premium 389395, fee 1169 (still Active) |
+
+Position A2prt6oxerVG4ZnxVETBq25m2J3oEx8hZnAigfVAKLBG: detected 18:01:19.530Z, trigger landed 18:01:20 (block time),
+claimed 18:01:32.
+
+## 6. App routes (Next.js production build, `next start`, LIVE against devnet)
+- GET /api/health → 200, mode LIVE, breaker LIVE, keeper ok (heartbeat 0 s old via keeper_http).
+- GET /api/markets → 200, mode LIVE: 4 tiers (1h 4, 8h 6, 24h 8, 7d 6 series), spot, vault, indicative quotes.
+- GET /api/quote?series=9fHy7rrB…&payout=250000000 → 200, p 1.00% (floor), premium 2.500000, fee 0.007500.
+  payout=1.5 → 400; unknown series → 404.
+- POST /api/faucet: admin wallet → 409 AlreadyFunded; vault PDA → 400 NotAWallet; fresh wallet
+  9f4qDyPt8Eo5nWmzdkmBHd2rrhqoFjQL6iUqkwrpLgaj → 200, signature
+  `oMQa8HAHKaAunorEF4t9ZzqVCKESFCw3RWGeMwejbXm5WLgSa3mtMo953G9FoP72T727SGz46CPg2ejmZ1MBHkz`; chain afterwards:
+  0.02 SOL and 1000 TEST USDC; repeat → 429.
+- POST /api/hermes/update: active Up position → push feed NotTouched, Hermes HTTP 429 (status unavailable);
+  claimed position → 409 PositionNotActive; bad address → 400.
+- SNAPSHOT fallback: a second server with RPC_URL=http://127.0.0.1:9 served /api/markets with mode SNAPSHOT
+  (as_of 2026-12-04T18:01:13.277Z), every series buyable=false, and /api/health 503.
+
 ## Not yet proven on devnet
-- trigger_position, claim_payout and expire_position have **not** been executed on devnet yet (LiteSVM only).
-  Real trigger and claim signatures will come from the touch farm (keeper phase).
-- Posting a Hermes update to devnet is untested (Hermes key rate-limited; A9 live-window fallback chosen).
+- expire_position has not run on devnet yet (first candidates: 1h positions after expiry + 1 h grace).
+- Posting a Hermes update to devnet is untested: Hermes still returns 429 for our key, so the Hermes branch of
+  POST /api/hermes/update has only returned "unavailable".
+- Sigma is the fixed fallback (Benchmarks 404). Phoenix is unavailable (D39).

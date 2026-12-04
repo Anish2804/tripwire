@@ -3,14 +3,19 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "verify": "bash scripts/verify.sh"
+    "verify": "bash scripts/verify.sh",
+    "app:dev": "npm run dev -w app",
+    "app:build": "npm run build -w app",
+    "keeper": "tsx keeper/index.ts",
+    "snapshot": "tsx scripts/snapshot.ts"
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.29.0",
     "@pythnetwork/hermes-client": "^3.1.0",
     "@pythnetwork/pyth-solana-receiver": "^0.17.0",
     "@solana/spl-token": "^0.4.15",
-    "@solana/web3.js": "^1.99.0"
+    "@solana/web3.js": "^1.99.0",
+    "bs58": "^6.0.0"
   },
   "overrides": {
     "jito-ts": {
@@ -21,5 +26,8 @@
     "@types/node": "^22.20.7",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
-  }
+  },
+  "workspaces": [
+    "app"
+  ]
 }

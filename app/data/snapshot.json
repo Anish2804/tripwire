@@ -1,0 +1,581 @@
+{
+ "mode": "SNAPSHOT",
+ "as_of": "2026-12-04T18:01:13.277Z",
+ "chain_time": "1796407273",
+ "program": "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif",
+ "vault": {
+  "address": "kgRrjx4HBfZ1rU8pLoGZVfma7Yj9VnWDEMq69K6Tipg",
+  "locked": "3000000",
+  "balance": "50001186745",
+  "fee_balance": "3562",
+  "active_count": "3",
+  "max_util_bps": 8000,
+  "fee_bps": 30,
+  "grace_secs": 3600,
+  "buy_max_age_secs": 60,
+  "paused": false,
+  "usdc_mint": "TESTpCnDEY4EvNj9XfvPeKpn2iWNgywrQPwmAM4UeiF",
+  "keeper": "13Bfg1SxnWabzcVaoVSm6AQ3RGuoaUbFTTshtBuUThYG"
+ },
+ "market": {
+  "address": "XjkzosCBkQjghYNpoYJi1UQcdTkzqmZs9ECW9NYpzoS",
+  "symbol": "SOL/USD",
+  "sigma_bps": 8000,
+  "max_conf_bps": 100,
+  "series_count": "68"
+ },
+ "oracle": {
+  "account": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+  "full": true,
+  "price": "6356612180",
+  "conf": "5462448",
+  "expo": -8,
+  "publish_time": "1796407261"
+ },
+ "series": [
+  {
+   "key": "GMs317arE8QxRpm8FHXT5NNWuYMGzqTzw66U4Xncp8pj",
+   "series_id": "0",
+   "kind": "Down",
+   "strike": "63970000",
+   "created_ts": "1796405761",
+   "expiry_ts": "1796409360"
+  },
+  {
+   "key": "AmonwwmGTVrCxBtWYwNLnps3egRknDEsAAa47X656TCV",
+   "series_id": "1",
+   "kind": "Up",
+   "strike": "64740000",
+   "created_ts": "1796405762",
+   "expiry_ts": "1796409360"
+  },
+  {
+   "key": "6jyfFTTkumrNBSz9vbheQhJTnGYADFm7sqaf9zrZt7NX",
+   "series_id": "2",
+   "kind": "Down",
+   "strike": "63710000",
+   "created_ts": "1796405763",
+   "expiry_ts": "1796409360"
+  },
+  {
+   "key": "8X28dzBTRwdV7qw2bh5z4pXb7aAJpevqNwVrzTRRc4K6",
+   "series_id": "3",
+   "kind": "Up",
+   "strike": "65000000",
+   "created_ts": "1796405768",
+   "expiry_ts": "1796409360"
+  },
+  {
+   "key": "9ANMg8e4YV4GZaxEhxJ33qmgdF6bSKpWfduXhM1npJmm",
+   "series_id": "4",
+   "kind": "Down",
+   "strike": "63710000",
+   "created_ts": "1796405810",
+   "expiry_ts": "1796434604"
+  },
+  {
+   "key": "DmfungcmEVoSSh4oeYRffySrDhHUkUVUKtWVmRzbUnpC",
+   "series_id": "5",
+   "kind": "Up",
+   "strike": "64990000",
+   "created_ts": "1796405812",
+   "expiry_ts": "1796434604"
+  },
+  {
+   "key": "KzJ8zsSh8XnHPXdysmkU2LF6SA2WBgUGdrqiuPWYVbD",
+   "series_id": "6",
+   "kind": "Down",
+   "strike": "62420000",
+   "created_ts": "1796405814",
+   "expiry_ts": "1796434604"
+  },
+  {
+   "key": "CCYyJGpfFynvL3RxzVUPADyWbAGdVsxjcREydbaqme4V",
+   "series_id": "7",
+   "kind": "Up",
+   "strike": "66280000",
+   "created_ts": "1796405817",
+   "expiry_ts": "1796434604"
+  },
+  {
+   "key": "4yzDQaYUFC5TrG3BxPEqTefpHeMaeJqnLfBr12EyDfWg",
+   "series_id": "8",
+   "kind": "Down",
+   "strike": "61130000",
+   "created_ts": "1796405818",
+   "expiry_ts": "1796434604"
+  },
+  {
+   "key": "67SizeQtwGdrzxpY9Z7z1D4CDFukiWECUzTCpkGbhArb",
+   "series_id": "9",
+   "kind": "Up",
+   "strike": "67570000",
+   "created_ts": "1796405821",
+   "expiry_ts": "1796434604"
+  },
+  {
+   "key": "BW3wcmy6qidmdHCadcnDR9qYN8ipkLugggkxGpegJhna",
+   "series_id": "10",
+   "kind": "Down",
+   "strike": "62420000",
+   "created_ts": "1796405823",
+   "expiry_ts": "1796492204"
+  },
+  {
+   "key": "4nS37SckCmTJY2f62Let1RLrE8yKXxdiBw4jzcRbezrR",
+   "series_id": "11",
+   "kind": "Up",
+   "strike": "66280000",
+   "created_ts": "1796405825",
+   "expiry_ts": "1796492204"
+  },
+  {
+   "key": "4ZmBNrHyckDVETThPCoKDNRDKaPk4tBUixQZHJMSDZqG",
+   "series_id": "12",
+   "kind": "Down",
+   "strike": "61130000",
+   "created_ts": "1796405827",
+   "expiry_ts": "1796492204"
+  },
+  {
+   "key": "9JYvhXZuDaBVFGkae4ecpN1HM9dXfVPqKcPC9gtTykN2",
+   "series_id": "13",
+   "kind": "Up",
+   "strike": "67570000",
+   "created_ts": "1796405830",
+   "expiry_ts": "1796492204"
+  },
+  {
+   "key": "BKbjzCzbC3gMibohHEk5ipMuBKXaE2qdQJNggcvwjNg4",
+   "series_id": "14",
+   "kind": "Down",
+   "strike": "58560000",
+   "created_ts": "1796405832",
+   "expiry_ts": "1796492204"
+  },
+  {
+   "key": "7LcwvMzZjVCV8tMHXBiddB88DSBvvMxGumeo49utr1s3",
+   "series_id": "15",
+   "kind": "Up",
+   "strike": "70140000",
+   "created_ts": "1796405834",
+   "expiry_ts": "1796492204"
+  },
+  {
+   "key": "GbmP5mGnrTQ6k38haQ5dhXXn99vvrMdhFmKzsMDKckYS",
+   "series_id": "16",
+   "kind": "Down",
+   "strike": "56630000",
+   "created_ts": "1796405836",
+   "expiry_ts": "1796492204"
+  },
+  {
+   "key": "6fCuG8Qdqf16J4iEahTJCLvD4KFCr4EiPJK1pb5ErW8D",
+   "series_id": "17",
+   "kind": "Up",
+   "strike": "72070000",
+   "created_ts": "1796405838",
+   "expiry_ts": "1796492204"
+  },
+  {
+   "key": "2fxdC81sVWd8TaC8ZxENY9mNfbJRYk2NPpGk9TpsUmGN",
+   "series_id": "18",
+   "kind": "Down",
+   "strike": "61130000",
+   "created_ts": "1796405840",
+   "expiry_ts": "1797010604"
+  },
+  {
+   "key": "4E9L88txNoU6EFrFvssKDLAQJYR6zAw4mQoWJWeJkTqo",
+   "series_id": "19",
+   "kind": "Up",
+   "strike": "67570000",
+   "created_ts": "1796405842",
+   "expiry_ts": "1797010604"
+  },
+  {
+   "key": "4bEVRcYYv2vEkvV7a9eriq9uoXFuZQh2yG6NuWZn6Utr",
+   "series_id": "20",
+   "kind": "Down",
+   "strike": "58560000",
+   "created_ts": "1796405844",
+   "expiry_ts": "1797010604"
+  },
+  {
+   "key": "HW5z8HBxsS1TYv3w2iiEUffFoNPqhFUv4xacebKDDZT6",
+   "series_id": "21",
+   "kind": "Up",
+   "strike": "70140000",
+   "created_ts": "1796405846",
+   "expiry_ts": "1797010604"
+  },
+  {
+   "key": "DDBbTYNjj7Uo7w9KsSfUgeJvxhEtqKRvsoaxwjLSRDHW",
+   "series_id": "22",
+   "kind": "Down",
+   "strike": "56630000",
+   "created_ts": "1796405848",
+   "expiry_ts": "1797010604"
+  },
+  {
+   "key": "EzdsWfe1rfUvXk9BMkuGcmisDURRCpvY9MpDQkbdUmwd",
+   "series_id": "23",
+   "kind": "Up",
+   "strike": "72070000",
+   "created_ts": "1796405850",
+   "expiry_ts": "1797010604"
+  },
+  {
+   "key": "S8b8ZPSvkTsd3JwyQ3YoHT5MBSUqgZWrJ3Z3nBFmX6R",
+   "series_id": "24",
+   "kind": "Down",
+   "strike": "63520000",
+   "created_ts": "1796406754",
+   "expiry_ts": "1796410354"
+  },
+  {
+   "key": "8Av92BdZaEJxfkQxLAGnxBkb6WV6xij7DbVRWGLpVYAJ",
+   "series_id": "25",
+   "kind": "Up",
+   "strike": "64290000",
+   "created_ts": "1796406756",
+   "expiry_ts": "1796410354"
+  },
+  {
+   "key": "DzoYz4hbv7EM6ZKQQJFdJMUg65AexCdK6SshAyszqDCK",
+   "series_id": "26",
+   "kind": "Down",
+   "strike": "63270000",
+   "created_ts": "1796406758",
+   "expiry_ts": "1796410354"
+  },
+  {
+   "key": "Fid4dyAT6QpqHzTPSEco8CCgfMDptLL3x2ZrBohg9DLJ",
+   "series_id": "27",
+   "kind": "Up",
+   "strike": "64550000",
+   "created_ts": "1796406759",
+   "expiry_ts": "1796410354"
+  },
+  {
+   "key": "BTNPBM5UbTjr8ybzxJDDZJXX7WVb3zNtuh8wL1zjnhJB",
+   "series_id": "28",
+   "kind": "Down",
+   "strike": "63270000",
+   "created_ts": "1796406761",
+   "expiry_ts": "1796435554"
+  },
+  {
+   "key": "9zdnwjJuhf9c9zZZHzBHeQ5CJDrzgAxMSU8inVauYYyx",
+   "series_id": "29",
+   "kind": "Up",
+   "strike": "64550000",
+   "created_ts": "1796406763",
+   "expiry_ts": "1796435554"
+  },
+  {
+   "key": "4otzxtHiuVdkZPwhEtiLTbXRxZEgo99ZMMVRB7SAtkmd",
+   "series_id": "30",
+   "kind": "Down",
+   "strike": "61990000",
+   "created_ts": "1796406765",
+   "expiry_ts": "1796435554"
+  },
+  {
+   "key": "HzKvbj79jB2LR1meAB2oCjyiiM1u4aT9AZacbLgsGZEZ",
+   "series_id": "31",
+   "kind": "Up",
+   "strike": "65820000",
+   "created_ts": "1796406767",
+   "expiry_ts": "1796435554"
+  },
+  {
+   "key": "G1WQbzdCrS7RRJtNghQgwzKdTvSk8TNfUEP1fK1M89yx",
+   "series_id": "32",
+   "kind": "Down",
+   "strike": "60710000",
+   "created_ts": "1796406768",
+   "expiry_ts": "1796435554"
+  },
+  {
+   "key": "EPpiwTKBbX74o7h39mS691n8FbcxD3JY3iAUjHSD5yk2",
+   "series_id": "33",
+   "kind": "Up",
+   "strike": "67100000",
+   "created_ts": "1796406770",
+   "expiry_ts": "1796435554"
+  },
+  {
+   "key": "4shLnJQBh9s3iN8EHZPFJui5vChR7AUDnZTPNdcpV8ji",
+   "series_id": "34",
+   "kind": "Down",
+   "strike": "61990000",
+   "created_ts": "1796406772",
+   "expiry_ts": "1796493154"
+  },
+  {
+   "key": "7gDAobon11bPUBUe5BFqXxGyTnt8HdptjGeWfainHYS8",
+   "series_id": "35",
+   "kind": "Up",
+   "strike": "65820000",
+   "created_ts": "1796406774",
+   "expiry_ts": "1796493154"
+  },
+  {
+   "key": "3KGGmM4Kt7oEcKsj3pZsM67Fsqn4TRwteTPYMRCHWRCx",
+   "series_id": "36",
+   "kind": "Down",
+   "strike": "60710000",
+   "created_ts": "1796406776",
+   "expiry_ts": "1796493154"
+  },
+  {
+   "key": "9sf2svFzzUCSsZ3kiEH3LSv8wCjGWU25c4uE2WYvN9YS",
+   "series_id": "37",
+   "kind": "Up",
+   "strike": "67100000",
+   "created_ts": "1796406777",
+   "expiry_ts": "1796493154"
+  },
+  {
+   "key": "HngF23Bkh5W4iPZnc4nX4z3qQuuujf8kZztnsdr2Qwtv",
+   "series_id": "38",
+   "kind": "Down",
+   "strike": "58150000",
+   "created_ts": "1796406779",
+   "expiry_ts": "1796493154"
+  },
+  {
+   "key": "BNsJeG6mm2CTnSNn2kQMvBcmThYo3NcYFLfq82xLeQ3b",
+   "series_id": "39",
+   "kind": "Up",
+   "strike": "69660000",
+   "created_ts": "1796406781",
+   "expiry_ts": "1796493154"
+  },
+  {
+   "key": "EvexDzMGFwrrZWAKFGy9GsxHwJVaTj2q2JaioHD31vu6",
+   "series_id": "40",
+   "kind": "Down",
+   "strike": "56240000",
+   "created_ts": "1796406782",
+   "expiry_ts": "1796493154"
+  },
+  {
+   "key": "FzgqN5iLegwNUjesTA72UNLt2cmGM6wirhJ4rKC6xDh3",
+   "series_id": "41",
+   "kind": "Up",
+   "strike": "71580000",
+   "created_ts": "1796406784",
+   "expiry_ts": "1796493154"
+  },
+  {
+   "key": "HudoB4bk6SjpshfEkuQpTatPMrcexLAVH8aWGVverVKi",
+   "series_id": "42",
+   "kind": "Down",
+   "strike": "60710000",
+   "created_ts": "1796406785",
+   "expiry_ts": "1797011554"
+  },
+  {
+   "key": "EDxvcLYD1QTo7Li6n7Hp7Yu1EvmKWftxLQXeFBBZ4KE4",
+   "series_id": "43",
+   "kind": "Up",
+   "strike": "67100000",
+   "created_ts": "1796406787",
+   "expiry_ts": "1797011554"
+  },
+  {
+   "key": "5pDiiAQLuJ91788dYqN8iHH5F9yNms1ETyAYVTo7cdd5",
+   "series_id": "44",
+   "kind": "Down",
+   "strike": "58150000",
+   "created_ts": "1796406789",
+   "expiry_ts": "1797011554"
+  },
+  {
+   "key": "B8JDDxw4QcYjhxQ35EG98fn9p9qcQf4kHZhBmzDutujg",
+   "series_id": "45",
+   "kind": "Up",
+   "strike": "69660000",
+   "created_ts": "1796406791",
+   "expiry_ts": "1797011554"
+  },
+  {
+   "key": "GtL4GwkY3qfLWDQSE7ffA955hYkwFYfxmGaGZmAwhoiZ",
+   "series_id": "46",
+   "kind": "Down",
+   "strike": "56240000",
+   "created_ts": "1796406792",
+   "expiry_ts": "1797011554"
+  },
+  {
+   "key": "G2meMp1iajz8V2gdYEqKuNU9VibW69AtAoucUwmE77DU",
+   "series_id": "47",
+   "kind": "Up",
+   "strike": "71580000",
+   "created_ts": "1796406794",
+   "expiry_ts": "1797011554"
+  },
+  {
+   "key": "AMXSCLDv2JkfSeyKhm5uuDdGmDHjUNpQMw3DjGBTSCU",
+   "series_id": "48",
+   "kind": "Down",
+   "strike": "63180000",
+   "created_ts": "1796406834",
+   "expiry_ts": "1796435633"
+  },
+  {
+   "key": "458vSTdppnFCxfhhYiSCHZs3GJz3CeTBntA81VBs5PDe",
+   "series_id": "49",
+   "kind": "Up",
+   "strike": "64450000",
+   "created_ts": "1796406835",
+   "expiry_ts": "1796435633"
+  },
+  {
+   "key": "8BxN8sSMCTCKcRmEGw1tM2S4vGCzXgNx3ymgmmZq5nGN",
+   "series_id": "50",
+   "kind": "Down",
+   "strike": "61900000",
+   "created_ts": "1796406837",
+   "expiry_ts": "1796435633"
+  },
+  {
+   "key": "816pr3UJGLytiaSEHwNJGPXQyqv9RY3s8iDBTaZKivTG",
+   "series_id": "51",
+   "kind": "Up",
+   "strike": "65730000",
+   "created_ts": "1796406839",
+   "expiry_ts": "1796435633"
+  },
+  {
+   "key": "4fh9wVyC21EuXKhrEVCfrPuHoU3W9YS5KYrvnNLX8RYD",
+   "series_id": "52",
+   "kind": "Down",
+   "strike": "60620000",
+   "created_ts": "1796406841",
+   "expiry_ts": "1796435633"
+  },
+  {
+   "key": "2n2hLKG6Ntg5GsXvo9FNBefTTxsML5rgRCwNBVGv35ug",
+   "series_id": "53",
+   "kind": "Up",
+   "strike": "67010000",
+   "created_ts": "1796406843",
+   "expiry_ts": "1796435633"
+  },
+  {
+   "key": "CzgZ1DQcqWLRie3NvFUeTAo7CKjpacUy5qVeCCSqChKc",
+   "series_id": "54",
+   "kind": "Down",
+   "strike": "61900000",
+   "created_ts": "1796406845",
+   "expiry_ts": "1796493233"
+  },
+  {
+   "key": "CSU8KoUFoVrfpaJWuH3eXQEGdoMa5wj9WWvVkRK47Eji",
+   "series_id": "55",
+   "kind": "Up",
+   "strike": "65730000",
+   "created_ts": "1796406847",
+   "expiry_ts": "1796493233"
+  },
+  {
+   "key": "j6L49Twaj76MjELZppMC6UrNytArpVZ6k2LFbbHbLnT",
+   "series_id": "56",
+   "kind": "Down",
+   "strike": "60620000",
+   "created_ts": "1796406848",
+   "expiry_ts": "1796493233"
+  },
+  {
+   "key": "DjJsjkL6wcjT6TLzdWmq5wSgvJXiFzGy6jU54xirgTcL",
+   "series_id": "57",
+   "kind": "Up",
+   "strike": "67010000",
+   "created_ts": "1796406850",
+   "expiry_ts": "1796493233"
+  },
+  {
+   "key": "5ed6HwMvEtLG95iubtfqdSgascWzaadoeWeocjCbbJ3e",
+   "series_id": "58",
+   "kind": "Down",
+   "strike": "58070000",
+   "created_ts": "1796406852",
+   "expiry_ts": "1796493233"
+  },
+  {
+   "key": "H5RM45TVtQqmocQWaSm65SHG7Rs7PvfLmvb8g47TTiys",
+   "series_id": "59",
+   "kind": "Up",
+   "strike": "69560000",
+   "created_ts": "1796406854",
+   "expiry_ts": "1796493233"
+  },
+  {
+   "key": "9fHy7rrBJJc39Wvnit6ExiXZsAWRh9Tx6hCBjEM7aXdF",
+   "series_id": "60",
+   "kind": "Down",
+   "strike": "56160000",
+   "created_ts": "1796406856",
+   "expiry_ts": "1796493233"
+  },
+  {
+   "key": "FmhoerWvn9VbqkjpgFGNwxq5bjWiXH99Gs2t59dsgyrG",
+   "series_id": "61",
+   "kind": "Up",
+   "strike": "71470000",
+   "created_ts": "1796406857",
+   "expiry_ts": "1796493233"
+  },
+  {
+   "key": "6hKpjxaDGhjFFSTTz3NfBrdnKWy4kzepVD6iXN4jLczR",
+   "series_id": "62",
+   "kind": "Down",
+   "strike": "60620000",
+   "created_ts": "1796406859",
+   "expiry_ts": "1797011633"
+  },
+  {
+   "key": "AbVZt1PGYFGzRav89c9QyD24waPX1PTjKNWHBVajcHfn",
+   "series_id": "63",
+   "kind": "Up",
+   "strike": "67010000",
+   "created_ts": "1796406861",
+   "expiry_ts": "1797011633"
+  },
+  {
+   "key": "GnMa22yDUonyRVAvDWxRf9eBrSfhbrgtsE5MhupSCndh",
+   "series_id": "64",
+   "kind": "Down",
+   "strike": "58070000",
+   "created_ts": "1796406862",
+   "expiry_ts": "1797011633"
+  },
+  {
+   "key": "Ad4Zph9wMhu9sTL1xeahr4aPzRLkpz8uPYGo1P7bUsge",
+   "series_id": "65",
+   "kind": "Up",
+   "strike": "69560000",
+   "created_ts": "1796406864",
+   "expiry_ts": "1797011633"
+  },
+  {
+   "key": "3p4Q22dMmrbKDLzfaUzjv1irmgPGfvWs1MXh5rCtCP8w",
+   "series_id": "66",
+   "kind": "Down",
+   "strike": "56160000",
+   "created_ts": "1796406866",
+   "expiry_ts": "1797011633"
+  },
+  {
+   "key": "7U61HU6CQLNuNtVsCsepksXxAuaF8mnjyxZm92oYVrhz",
+   "series_id": "67",
+   "kind": "Up",
+   "strike": "71470000",
+   "created_ts": "1796406868",
+   "expiry_ts": "1797011633"
+  }
+ ]
+}

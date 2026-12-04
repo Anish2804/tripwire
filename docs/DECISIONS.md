@@ -84,3 +84,42 @@
   currently points at the public endpoint.
 - D32 The first devnet buy used the 24h Down 5% series with 1 TEST USDC payout and max_cost = payout. The premium
   matched the Python reference exactly.
+
+## Phase 4 (2026-12-04)
+- D33 Keeper = one stateless Node process (`npx tsx keeper/index.ts`); all state is re-read from chain (no DB).
+  Loops: sigma 60 s, ladder 5 min, positions refresh 30 s, watcher 2 s, expire 60 s, farm 60 s, heartbeat 5 s.
+  Price input = WebSocket `onAccountChange` on the devnet Pyth push-feed account (7UVi…), RPC poll fallback if WS
+  is quiet for 45 s. RPC_URL / WS_URL from .env; the keeper refuses to start unless the genesis hash is devnet
+  and the keeper key equals vault.keeper.
+- D34 Trigger evidence (A9 fallback): the push-feed account itself (receiver-owned, Full). The watcher runs the same
+  checks as the program off-chain (touchVerdict: Full, feed, conf, window, exact touch) and only sends when they
+  pass, so refusals cost no fee (preflight). The Hermes post path (scripts/lib/trigger.ts) exists but is
+  [UNVERIFIED] end to end: Hermes still returns 429 for our key.
+- D35 Ladder batches are grouped by (tier, expiry_ts) with ±10 min tolerance on duration. Reason: created_ts is the
+  chain clock at landing, so durations drift (3592–3600 s observed). The first two keeper trial runs used exact
+  duration matching, failed to recognise the seeded tiers and created 44 extra (valid, harmless) series
+  (ids 24–67, ~0.025 SOL keeper rent). Fixed, with a regression test on the real devnet values
+  (scripts/test_ladder.ts, in verify.sh).
+- D36 Refresh rule: a tier is replaced when its newest batch has < (1h: 15 min, 8h: 2 h, 24h: 6 h, 7d: 1 d) left,
+  or when spot drifted by more than half the tier's smallest pct from the batch centre (at most once per 20 min).
+  So a new 1h batch appears about every 45 min, not on the hour.
+- D37 Farm ("keeper test wallet", G4qX…): within 20 min of a new 1h batch it buys 1 TEST USDC on the Down 0.6% and
+  Up 0.6% series (skips any the program would refuse: wrong side / within 0.5%), and claims its own triggered
+  positions. It is never presented as a user.
+- D38 Sigma: Pyth Benchmarks still 404 → fixed 8000 bps. The keeper holds no admin key and cannot change sigma on
+  chain; it reports source and on-chain value in the heartbeat.
+- D39 Phoenix (30-min box, 4 min used): @ellipsis-labs/phoenix-sdk 2.0.3 is Phoenix spot; no perp API. Mainnet
+  SOL/USDC book best bid 60.03 / ask 133.822 (unusable as a mark), devnet book 0 bids. Marked UNAVAILABLE; perp
+  inputs in the app are typed by the user and labelled MANUAL. The SDK was not added to the repo.
+- D40 App = Next.js 14.2.35 App Router in app/ (npm workspace). Shared code is imported from scripts/lib via
+  `experimental.externalDir` (one implementation for keeper, app and tests). The app keeps TypeScript 5.9.3 for
+  Next; the root keeps TS 7. The Pyth CJS packages are loaded with Node's require hidden from webpack (their
+  exports maps put "default" before "types", which webpack rejects).
+- D41 Read routes share one 30 s in-memory cache of protocol inputs. If devnet cannot be read they serve the
+  committed app/data/snapshot.json (written by `npm run snapshot`), labelled SNAPSHOT, with buying disabled.
+  Quotes use the parity-tested bigint port of the on-chain math (scripts/lib/math.ts).
+- D42 Faucet: 0.02 SOL + 1,000 TEST USDC from the faucet wallet; refuses a wallet holding both (409), non-wallet
+  addresses (400), and rate-limits per wallet (1 h) and per IP (1 min) in memory. Sends are serialised.
+- D43 POST /api/hermes/update: permissionless trigger relay paid by the keeper wallet: push-feed evidence first,
+  then Hermes if the push feed does not show a touch. 10 s cooldown per position and per IP. The Hermes key is
+  read server-side only and never returned or logged.

@@ -20,7 +20,8 @@ interface Idl {
   types: IdlTypeDef[];
 }
 
-export const IDL: Idl = JSON.parse(readFileSync(join(__dirname, "../../idl/tripwire.json"), "utf8"));
+import idlJson from "../../idl/tripwire.json";
+export const IDL: Idl = idlJson as unknown as Idl;
 export const PROGRAM_ID = new PublicKey(IDL.address);
 
 // ---------------------------------------------------------------- constants (verified in Phase 0)
@@ -206,7 +207,9 @@ export const fmtUsd = (v1e6: bigint) => {
 
 // ---------------------------------------------------------------- env + keys
 export function loadEnv(): void {
-  try { process.loadEnvFile(join(__dirname, "../../.env")); } catch { /* optional */ }
+  for (const p of [join(process.cwd(), ".env"), join(process.cwd(), "../.env")]) {
+    try { process.loadEnvFile(p); return; } catch { /* try next */ }
+  }
 }
 export function loadKeypair(path: string): Keypair {
   const p = path.startsWith("~") ? join(homedir(), path.slice(1)) : path;
