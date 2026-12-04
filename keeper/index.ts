@@ -1,6 +1,6 @@
 // Tripwire keeper: one stateless Node process (devnet). Reads chain state only; no database.
 //   sigma 60 s · ladder 5 min · watcher 2 s (WebSocket price + 30 s position refresh) · expire 60 s
-//   farm 60 s ("keeper test wallet") · heartbeat file every 5 s + GET http://127.0.0.1:$KEEPER_PORT/health
+//   farm 60 s ("keeper test wallet") · autopilot 2 s (rules re-read every 30 s; L1) · heartbeat file every 5 s + GET http://127.0.0.1:$KEEPER_PORT/health
 // Usage: npx tsx keeper/index.ts
 import { createServer } from "http";
 import { Connection } from "@solana/web3.js";
@@ -8,6 +8,7 @@ import * as c from "../scripts/lib/client";
 import { readState } from "../scripts/lib/chain";
 import { cache, expireTick, ladderTick, oracle, refreshPositions, setPrice, watchTick } from "./crank";
 import { farmTick } from "./farm";
+import { autopilotTick, refreshRules } from "./autopilot";
 import { sigmaTick } from "./sigma";
 import { phoenixTick } from "./phoenix";
 import { errored, flushHeartbeat, hb, heartbeatJson, log } from "./log";
@@ -57,6 +58,9 @@ async function main() {
   every("expire", 60_000, () => expireTick(conn, keeper, grace), false);
   every("farm", 60_000, async () => { await farmTick(conn, farm, mint); await refreshPositions(conn); }, false);
   every("phoenix", 10 * 60_000, () => phoenixTick());
+  // L1 Autopilot: the keeper wallet is the agent users name in their rule
+  every("autopilot_rules", 30_000, () => refreshRules(conn, keeper));
+  every("autopilot", 2_000, () => autopilotTick(conn, keeper, mint), false);
   every("heartbeat", 5_000, async () => {
     if (oracle.px) hb.oracle = { ...hb.oracle!, age_s: Math.floor(Date.now() / 1000) - Number(oracle.px.publishTime) };
     hb.counters.cached_active_positions = cache.positions.length;

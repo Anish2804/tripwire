@@ -292,6 +292,23 @@
       "slot": 529477988,
       "binary_bytes": 430568,
       "binary_sha256": "2f868b9ec93d877d72598b54e4432d6ee28a69e0657f1431930bf71258749e34"
+    },
+    {
+      "reason": "Phase 6 (L1 Autopilot): create_or_update_rule, revoke_rule, auto_buy",
+      "deploy_signature": "4cUyD5anudxEvt9q57ksvff8DjF1jkwvXHdWc5GPUxrP1kUZNgvjwWyCCJv6XFRwDd7YtgGdVYV8uKAQ45YvYWDs",
+      "slot": 529496391,
+      "binary_bytes": 489056,
+      "binary_sha256": "86272b8f6b6bc81e1b65ab885aef16d1402fb864c1de4f18f0c9773bc7b086bd",
+      "extend": "automatic (solana program deploy)"
     }
-  ]
+  ],
+  "authority_pda": "3Sdz6bFpc9TuohccJTFCEmWjQE9BTGYvF1U4TxS4ToUS",
+  "autopilot_demo": {
+    "note": "Rule owned by the project UI test wallet (not a user); agent = keeper wallet. Liquidation price typed manually.",
+    "rule": "4Fs256gAy4YDmpYSXa7fmK8Byn6BSvMdZ4VT1LyLEJYa",
+    "arm_signature": "RbiqUvTGfhpDQ8iTfopjdYQ9xS7jdHgya7XfzsPqXjvX5EawrYJSifcSLpjzdP1MWWYqGbYBpSKK4g64jjCqMu5",
+    "auto_buy_signature": "4X9w5LEUjsRH9aUdg6UPL4NjCZYRKjZVNxqv4GghJtAndrRQYfeFDCaDV8wt13UFvG8GjiHAnBtAciUoKhZSbUZT",
+    "position": "C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp",
+    "revoke_signature": "2XuGun1UViQUokcWiSBX3ReyabT9dR3KFBZVtmoMNRHAqvNhYV7WJc8AKqcAR3dXULW5t3d6iBu9Bir6FB6ecgU6"
+  }
 }

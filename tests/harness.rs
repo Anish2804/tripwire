@@ -51,6 +51,9 @@ pub struct Harness {
     pub claims: std::collections::HashMap<Pubkey, u32>,
     /// Off for tests that move vault funds with raw instructions.
     pub strict_ledger: bool,
+    /// I5 (L1): Autopilot agents and the USDC balance each agent token account must keep.
+    pub agents: Vec<Pubkey>,
+    pub agent_tokens: Vec<(Pubkey, u64)>,
 }
 
 pub fn pda(seeds: &[&[u8]]) -> Pubkey {
@@ -70,6 +73,12 @@ pub fn market_pda(symbol: &str) -> Pubkey {
 }
 pub fn series_pda(market: &Pubkey, id: u64) -> Pubkey {
     pda(&[SERIES_SEED, market.as_ref(), &id.to_le_bytes()])
+}
+pub fn rule_pda(owner: &Pubkey) -> Pubkey {
+    pda(&[RULE_SEED, owner.as_ref()])
+}
+pub fn authority_pda() -> Pubkey {
+    pda(&[AUTHORITY_SEED])
 }
 pub fn position_pda(series: &Pubkey, owner: &Pubkey, nonce: u64) -> Pubkey {
     pda(&[POSITION_SEED, series.as_ref(), owner.as_ref(), &nonce.to_le_bytes()])
@@ -110,6 +119,7 @@ impl Harness {
         let mut h = Harness {
             svm, admin, keeper, mint_authority, usdc_mint: Pubkey::default(), tracked_token_accounts: vec![],
             positions: vec![], funded: 0, withdrawn: 0, claims: Default::default(), strict_ledger: true,
+            agents: vec![], agent_tokens: vec![],
         };
         // On devnet the deployer is the upgrade authority; LiteSVM leaves it None, so set it.
         let admin_pk = h.admin.pubkey();
@@ -235,6 +245,13 @@ impl Harness {
             }
         }
         assert_eq!(total, self.mint_supply(&self.usdc_mint), "I4 violated: USDC not conserved");
+        for (k, start) in &self.agent_tokens {
+            assert_eq!(self.balance(k), *start, "I5 violated: agent USDC changed");
+        }
+        for k in &self.positions {
+            let p: Position = self.fetch(k);
+            assert!(!self.agents.contains(&p.owner), "I5 violated: a Position is owned by the agent");
+        }
 
         if self.svm.get_account(&vault_pda()).is_none() {
             return;
@@ -447,6 +464,102 @@ impl Harness {
             }
             .to_account_metas(None),
         )
+    }
+
+    // ------------------------------------------------------------- L1 Autopilot
+
+    /// A new Autopilot agent wallet with its own USDC account (tracked for I4 and I5).
+    pub fn agent(&mut self, usdc: u64) -> (Keypair, Pubkey) {
+        let (k, t) = self.user(usdc);
+        self.agents.push(k.pubkey());
+        self.agent_tokens.push((t, usdc));
+        (k, t)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn ix_rule(&self, owner: &Pubkey, agent: &Pubkey, perp_is_long: bool, liq_price: u64, trigger_distance_bps: u16, min_horizon_secs: u32, payout: u64, max_total_cost: u64, expiry_ts: i64) -> Instruction {
+        Instruction::new_with_bytes(
+            tripwire::ID,
+            &tripwire::instruction::CreateOrUpdateRule { agent: *agent, perp_is_long, liq_price, trigger_distance_bps, min_horizon_secs, payout, max_total_cost, expiry_ts }.data(),
+            tripwire::accounts::CreateOrUpdateRule { owner: *owner, market: market_pda("SOL/USD"), rule: rule_pda(owner), system_program: system_program::ID }.to_account_metas(None),
+        )
+    }
+
+    pub fn ix_revoke_rule(&self, owner: &Pubkey) -> Instruction {
+        Instruction::new_with_bytes(
+            tripwire::ID,
+            &tripwire::instruction::RevokeRule {}.data(),
+            tripwire::accounts::RevokeRule { owner: *owner, rule: rule_pda(owner) }.to_account_metas(None),
+        )
+    }
+
+    /// SPL ApproveChecked of `amount` to the Authority PDA (what the frontend bundles with the rule).
+    pub fn ix_approve(&self, owner: &Pubkey, owner_token: &Pubkey, amount: u64) -> Instruction {
+        spl_token::instruction::approve_checked(&spl_token::ID, owner_token, &self.usdc_mint, &authority_pda(), owner, &[], amount, 6).unwrap()
+    }
+
+    pub fn ix_spl_revoke(&self, owner: &Pubkey, owner_token: &Pubkey) -> Instruction {
+        spl_token::instruction::revoke(&spl_token::ID, owner_token, owner, &[]).unwrap()
+    }
+
+    /// Arm: create_or_update_rule + ApproveChecked(max_total_cost) in ONE transaction.
+    #[allow(clippy::too_many_arguments)]
+    pub fn arm(&mut self, owner: &Keypair, owner_token: &Pubkey, agent: &Pubkey, perp_is_long: bool, liq_price: u64, payout: u64, max_total_cost: u64, expiry_ts: i64) -> TxResult {
+        let ixs = [
+            self.ix_rule(&owner.pubkey(), agent, perp_is_long, liq_price, DEFAULT_TRIGGER_DISTANCE_BPS, DEFAULT_MIN_HORIZON_SECS, payout, max_total_cost, expiry_ts),
+            self.ix_approve(&owner.pubkey(), owner_token, max_total_cost),
+        ];
+        self.send(&ixs, owner, &[])
+    }
+
+    /// Revoke: revoke_rule + SPL Revoke in ONE transaction.
+    pub fn disarm(&mut self, owner: &Keypair, owner_token: &Pubkey) -> TxResult {
+        let ixs = [self.ix_revoke_rule(&owner.pubkey()), self.ix_spl_revoke(&owner.pubkey(), owner_token)];
+        self.send(&ixs, owner, &[])
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn ix_auto_buy(&self, agent: &Pubkey, rule_owner: &Pubkey, owner_token: &Pubkey, series: &Pubkey, price_update: &Pubkey, nonce: u64) -> Instruction {
+        Instruction::new_with_bytes(
+            tripwire::ID,
+            &tripwire::instruction::AutoBuy { nonce }.data(),
+            tripwire::accounts::AutoBuy {
+                agent: *agent,
+                vault_state: vault_pda(),
+                rule: rule_pda(rule_owner),
+                market: market_pda("SOL/USD"),
+                series: *series,
+                price_update: *price_update,
+                usdc_mint: self.usdc_mint,
+                owner_token: *owner_token,
+                authority: authority_pda(),
+                vault_token: vault_token_pda(),
+                fee_token: fee_token_pda(),
+                position: position_pda(series, rule_owner, nonce),
+                token_program: spl_token::ID,
+                system_program: system_program::ID,
+            }
+            .to_account_metas(None),
+        )
+    }
+
+    /// auto_buy signed by `agent`; records the position on success.
+    pub fn auto_buy(&mut self, agent: &Keypair, rule_owner: &Pubkey, owner_token: &Pubkey, series: &Pubkey, price_update: &Pubkey, nonce: u64) -> TxResult {
+        let ix = self.ix_auto_buy(&agent.pubkey(), rule_owner, owner_token, series, price_update, nonce);
+        let r = self.send(&[ix], agent, &[]);
+        if r.is_ok() {
+            self.positions.push(position_pda(series, rule_owner, nonce));
+        }
+        r
+    }
+
+    pub fn rule(&self, owner: &Pubkey) -> Rule {
+        self.fetch(&rule_pda(owner))
+    }
+
+    pub fn token(&self, k: &Pubkey) -> spl_token::state::Account {
+        use anchor_lang::solana_program::program_pack::Pack;
+        spl_token::state::Account::unpack(&self.svm.get_account(k).unwrap().data).unwrap()
     }
 
     /// buy_shield on SOL/USD with a generous max_cost; records the position on success.

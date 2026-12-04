@@ -145,6 +145,9 @@ export const marketPda = (symbol: string) => pda([Buffer.from("market"), Buffer.
 export const seriesPda = (market: PublicKey, id: bigint) => pda([Buffer.from("series"), market.toBuffer(), le64(id)]);
 export const positionPda = (series: PublicKey, owner: PublicKey, nonce: bigint) =>
   pda([Buffer.from("position"), series.toBuffer(), owner.toBuffer(), le64(nonce)]);
+export const rulePda = (owner: PublicKey) => pda([Buffer.from("rule"), owner.toBuffer()]);
+/** Data-less PDA used as the SPL delegate for Autopilot rules (only the program signs for it). */
+export const authorityPda = () => pda([Buffer.from("authority")]);
 export const programDataPda = () =>
   PublicKey.findProgramAddressSync([PROGRAM_ID.toBuffer()], new PublicKey("BPFLoaderUpgradeab1e11111111111111111111111"))[0];
 
@@ -159,6 +162,12 @@ export interface Series { market: PublicKey; series_id: bigint; kind: "Down" | "
 export interface Position {
   owner: PublicKey; series: PublicKey; nonce: bigint; payout: bigint; premium_paid: bigint; fee_paid: bigint;
   purchase_ts: bigint; status: "Active" | "Triggered" | "Claimed" | "Expired"; trigger_price: bigint; trigger_publish_ts: bigint;
+}
+
+export interface Rule {
+  owner: PublicKey; agent: PublicKey; market: PublicKey; perp_is_long: boolean; liq_price: bigint;
+  trigger_distance_bps: number; min_horizon_secs: number; payout: bigint; max_total_cost: bigint; expiry_ts: bigint;
+  fired: boolean; revoked: boolean; bump: number;
 }
 
 export async function fetchDecoded<T>(conn: Connection, name: string, key: PublicKey): Promise<T | null> {

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 // client-only: the wallet button reads browser wallets
 const WalletMultiButton = dynamic(() => import("@solana/wallet-adapter-react-ui").then((m) => m.WalletMultiButton), { ssr: false });
 
-const LINKS = [["/trade", "Trade"], ["/positions", "Positions"], ["/proof", "Proof"]] as const;
+const LINKS = [["/trade", "Trade"], ["/positions", "Positions"], ["/guard", "Autopilot"], ["/proof", "Proof"]] as const;
 
 export function Nav() {
   const path = usePathname();

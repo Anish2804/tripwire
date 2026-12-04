@@ -8,6 +8,221 @@
   },
   "instructions": [
     {
+      "name": "auto_buy",
+      "docs": [
+        "L1: the rule's agent buys protection for the rule owner, paid via the SPL delegation.",
+        "Check order (SPEC \"L1 AUTOPILOT\"): agent; not revoked; not fired; not expired; market; kind;",
+        "fresh oracle; danger zone; strike bound; horizon; delegation; then every buy_shield rule,",
+        "cost <= max_total_cost and utilisation inside buy::execute_buy."
+      ],
+      "discriminator": [
+        68,
+        76,
+        23,
+        34,
+        133,
+        102,
+        238,
+        91
+      ],
+      "accounts": [
+        {
+          "name": "agent",
+          "docs": [
+            "Pays the Position rent (SOL). Never pays or receives USDC (I5)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "vault_state",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "rule",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  117,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "rule.owner",
+                "account": "Rule"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.symbol",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "Series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "price_update",
+          "docs": [
+            "Owner (Pyth receiver program) and discriminator enforced by Account<>."
+          ]
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "owner_token",
+          "docs": [
+            "The rule owner's token account; the cost is pulled from it via the delegation."
+          ],
+          "writable": true
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_token",
+          "writable": true
+        },
+        {
+          "name": "fee_token",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "docs": [
+            "Position owner is forced to rule.owner (never the agent)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              },
+              {
+                "kind": "account",
+                "path": "rule.owner",
+                "account": "Rule"
+              },
+              {
+                "kind": "arg",
+                "path": "nonce"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "nonce",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "buy_shield",
       "docs": [
         "Buy fixed-payout touch protection. All SPEC buy rules are enforced in buy::execute_buy."
@@ -268,6 +483,112 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "create_or_update_rule",
+      "docs": [
+        "L1: create or replace the caller's Autopilot rule (re-arms it: fired and revoked are cleared).",
+        "The frontend bundles SPL ApproveChecked(amount = max_total_cost) to the Authority PDA in the same tx."
+      ],
+      "discriminator": [
+        205,
+        135,
+        253,
+        147,
+        158,
+        12,
+        138,
+        2
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.symbol",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rule",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  117,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "agent",
+          "type": "pubkey"
+        },
+        {
+          "name": "perp_is_long",
+          "type": "bool"
+        },
+        {
+          "name": "liq_price",
+          "type": "u64"
+        },
+        {
+          "name": "trigger_distance_bps",
+          "type": "u16"
+        },
+        {
+          "name": "min_horizon_secs",
+          "type": "u32"
+        },
+        {
+          "name": "payout",
+          "type": "u64"
+        },
+        {
+          "name": "max_total_cost",
+          "type": "u64"
+        },
+        {
+          "name": "expiry_ts",
+          "type": "i64"
+        }
+      ]
     },
     {
       "name": "create_series",
@@ -656,6 +977,53 @@
       ]
     },
     {
+      "name": "revoke_rule",
+      "docs": [
+        "L1: owner disarms the rule. The frontend bundles SPL Revoke. Needs no keeper and no oracle."
+      ],
+      "discriminator": [
+        41,
+        239,
+        224,
+        254,
+        61,
+        31,
+        56,
+        1
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "rule"
+          ]
+        },
+        {
+          "name": "rule",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  117,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "set_paused",
       "docs": [
         "Pause blocks only buys; trigger/claim/expire never check it."
@@ -1016,6 +1384,19 @@
       ]
     },
     {
+      "name": "Rule",
+      "discriminator": [
+        82,
+        10,
+        53,
+        40,
+        250,
+        61,
+        143,
+        130
+      ]
+    },
+    {
       "name": "Series",
       "discriminator": [
         240,
@@ -1043,6 +1424,19 @@
     }
   ],
   "events": [
+    {
+      "name": "AutoBought",
+      "discriminator": [
+        111,
+        244,
+        159,
+        162,
+        115,
+        106,
+        31,
+        230
+      ]
+    },
     {
       "name": "FreeWithdrawn",
       "discriminator": [
@@ -1119,6 +1513,32 @@
         201,
         196,
         158
+      ]
+    },
+    {
+      "name": "RuleArmed",
+      "discriminator": [
+        243,
+        182,
+        33,
+        140,
+        37,
+        93,
+        173,
+        218
+      ]
+    },
+    {
+      "name": "RuleDisarmed",
+      "discriminator": [
+        65,
+        45,
+        22,
+        197,
+        215,
+        51,
+        10,
+        1
       ]
     },
     {
@@ -1367,6 +1787,42 @@
     }
   ],
   "types": [
+    {
+      "name": "AutoBought",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "rule",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "spot_1e6",
+            "type": "u64"
+          },
+          {
+            "name": "total_cost",
+            "type": "u64"
+          }
+        ]
+      }
+    },
     {
       "name": "FreeWithdrawn",
       "type": {
@@ -1742,6 +2198,145 @@
           {
             "name": "posted_slot",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Rule",
+      "docs": [
+        "L1 Autopilot rule, PDA [\"rule\", owner]. One rule per wallet (an SPL token account has one delegate)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "docs": [
+              "The only key allowed to call auto_buy for this rule."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "perp_is_long",
+            "type": "bool"
+          },
+          {
+            "name": "liq_price",
+            "docs": [
+              "Perp liquidation price, 1e6 USD."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "trigger_distance_bps",
+            "docs": [
+              "Danger zone: long fires when spot <= liq*(1+d); short when spot >= liq*(1-d)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "min_horizon_secs",
+            "type": "u32"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          },
+          {
+            "name": "max_total_cost",
+            "docs": [
+              "Equals the SPL ApproveChecked amount granted to the Authority PDA."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "expiry_ts",
+            "type": "i64"
+          },
+          {
+            "name": "fired",
+            "type": "bool"
+          },
+          {
+            "name": "revoked",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RuleArmed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "rule",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "perp_is_long",
+            "type": "bool"
+          },
+          {
+            "name": "liq_price",
+            "type": "u64"
+          },
+          {
+            "name": "trigger_distance_bps",
+            "type": "u16"
+          },
+          {
+            "name": "min_horizon_secs",
+            "type": "u32"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          },
+          {
+            "name": "max_total_cost",
+            "type": "u64"
+          },
+          {
+            "name": "expiry_ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RuleDisarmed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "rule",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
           }
         ]
       }

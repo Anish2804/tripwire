@@ -3,6 +3,7 @@
 //!
 //! L0 instructions: init_vault, fund_vault, withdraw_free, upsert_market, create_series,
 //! set_paused, buy_shield, trigger_position, claim_payout, expire_position.
+//! L1 Autopilot: create_or_update_rule, revoke_rule, auto_buy.
 #![allow(unexpected_cfgs)]
 #![allow(clippy::result_large_err)]
 use anchor_lang::prelude::*;
@@ -280,6 +281,144 @@ pub mod tripwire {
         emit!(PositionExpired { position: pos.key(), released: payout });
         Ok(())
     }
+    /// L1: create or replace the caller's Autopilot rule (re-arms it: fired and revoked are cleared).
+    /// The frontend bundles SPL ApproveChecked(amount = max_total_cost) to the Authority PDA in the same tx.
+    #[allow(clippy::too_many_arguments)]
+    pub fn create_or_update_rule(
+        ctx: Context<CreateOrUpdateRule>,
+        agent: Pubkey,
+        perp_is_long: bool,
+        liq_price: u64,
+        trigger_distance_bps: u16,
+        min_horizon_secs: u32,
+        payout: u64,
+        max_total_cost: u64,
+        expiry_ts: i64,
+    ) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let owner = ctx.accounts.owner.key();
+        require!(liq_price > 0, TripwireError::InvalidConfig);
+        require!((1..=MAX_TRIGGER_DISTANCE_BPS).contains(&trigger_distance_bps), TripwireError::InvalidConfig);
+        require!(
+            (MIN_TIME_TO_EXPIRY_SECS as u32..=MAX_MIN_HORIZON_SECS).contains(&min_horizon_secs),
+            TripwireError::InvalidConfig
+        );
+        require!((MIN_PAYOUT..=MAX_PAYOUT).contains(&payout), TripwireError::PayoutOutOfRange);
+        require!(max_total_cost > 0 && max_total_cost <= payout, TripwireError::InvalidConfig);
+        require!(expiry_ts > now, TripwireError::RuleExpired);
+        // I5: the agent can never be the owner, so it can never own a Position.
+        require!(agent != owner && agent != Pubkey::default(), TripwireError::InvalidConfig);
+        let r = &mut ctx.accounts.rule;
+        r.owner = owner;
+        r.agent = agent;
+        r.market = ctx.accounts.market.key();
+        r.perp_is_long = perp_is_long;
+        r.liq_price = liq_price;
+        r.trigger_distance_bps = trigger_distance_bps;
+        r.min_horizon_secs = min_horizon_secs;
+        r.payout = payout;
+        r.max_total_cost = max_total_cost;
+        r.expiry_ts = expiry_ts;
+        r.fired = false;
+        r.revoked = false;
+        r.bump = ctx.bumps.rule;
+        emit!(RuleArmed {
+            rule: r.key(),
+            owner,
+            agent,
+            perp_is_long,
+            liq_price,
+            trigger_distance_bps,
+            min_horizon_secs,
+            payout,
+            max_total_cost,
+            expiry_ts,
+        });
+        Ok(())
+    }
+
+    /// L1: owner disarms the rule. The frontend bundles SPL Revoke. Needs no keeper and no oracle.
+    pub fn revoke_rule(ctx: Context<RevokeRule>) -> Result<()> {
+        let r = &mut ctx.accounts.rule;
+        r.revoked = true;
+        emit!(RuleDisarmed { rule: r.key(), owner: r.owner });
+        Ok(())
+    }
+
+    /// L1: the rule's agent buys protection for the rule owner, paid via the SPL delegation.
+    /// Check order (SPEC "L1 AUTOPILOT"): agent; not revoked; not fired; not expired; market; kind;
+    /// fresh oracle; danger zone; strike bound; horizon; delegation; then every buy_shield rule,
+    /// cost <= max_total_cost and utilisation inside buy::execute_buy.
+    pub fn auto_buy(mut ctx: Context<AutoBuy>, nonce: u64) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let position_bump = ctx.bumps.position;
+        let authority_bump = ctx.bumps.authority;
+        let a = &mut ctx.accounts;
+        let rule = (**a.rule).clone();
+        require_keys_eq!(a.agent.key(), rule.agent, TripwireError::UnauthorizedAgent);
+        require!(!rule.revoked, TripwireError::RuleRevoked);
+        require!(!rule.fired, TripwireError::RuleFired);
+        require!(now < rule.expiry_ts, TripwireError::RuleExpired);
+        require_keys_eq!(a.series.market, rule.market, TripwireError::MarketMismatch);
+        let want = if rule.perp_is_long { Kind::Down } else { Kind::Up };
+        require!(a.series.kind == want, TripwireError::KindMismatch);
+
+        let px = oracle::read_fresh(&a.price_update, &a.market, now, a.vault_state.buy_max_age_secs)?;
+        let ovf = || error!(TripwireError::MathOverflow);
+        let spot = (px.usd_1e6 as u128).checked_mul(math::BPS).ok_or_else(ovf)?;
+        let d = rule.trigger_distance_bps as u128;
+        let liq = rule.liq_price as u128;
+        if rule.perp_is_long {
+            // long: spot <= liq * (1 + d)
+            require!(spot <= liq.checked_mul(math::BPS + d).ok_or_else(ovf)?, TripwireError::NotInDangerZone);
+            require!(a.series.strike >= rule.liq_price, TripwireError::StrikeOutsideBound);
+        } else {
+            // short: spot >= liq * (1 - d)   (d <= 30%, so no underflow)
+            require!(spot >= liq.checked_mul(math::BPS - d).ok_or_else(ovf)?, TripwireError::NotInDangerZone);
+            require!(a.series.strike <= rule.liq_price, TripwireError::StrikeOutsideBound);
+        }
+        let min_expiry = now.checked_add(rule.min_horizon_secs as i64).ok_or_else(ovf)?;
+        require!(a.series.expiry_ts >= min_expiry, TripwireError::HorizonTooShort);
+        require!(
+            a.owner_token.delegate == anchor_lang::solana_program::program_option::COption::Some(a.authority.key())
+                && a.owner_token.delegated_amount >= rule.max_total_cost,
+            TripwireError::NoDelegation
+        );
+
+        let bump = [authority_bump];
+        let seeds: [&[u8]; 2] = [AUTHORITY_SEED, &bump];
+        let signer: [&[&[u8]]; 1] = [&seeds];
+        let q = buy::execute_buy(
+            buy::BuyAccounts {
+                vault_state: &mut a.vault_state,
+                market: &a.market,
+                series: &a.series,
+                price_update: &a.price_update,
+                usdc_mint: &a.usdc_mint,
+                payer_token: &a.owner_token,
+                vault_token: &a.vault_token,
+                fee_token: &a.fee_token,
+                transfer_authority: a.authority.to_account_info(),
+                authority_seeds: Some(&signer),
+                token_program: a.token_program.to_account_info(),
+                position: &mut a.position,
+                position_bump,
+            },
+            buy::BuyArgs { payout: rule.payout, max_cost: rule.max_total_cost, nonce, owner: rule.owner },
+            now,
+        )?;
+        a.rule.fired = true;
+        emit!(AutoBought {
+            rule: a.rule.key(),
+            owner: rule.owner,
+            agent: rule.agent,
+            position: a.position.key(),
+            series: a.series.key(),
+            spot_1e6: px.usd_1e6,
+            total_cost: q.premium.checked_add(q.fee).ok_or_else(ovf)?,
+        });
+        Ok(())
+    }
 }
 
 // ---------------------------------------------------------------- accounts
@@ -546,4 +685,94 @@ pub struct SeriesCreated {
 #[event]
 pub struct PausedSet {
     pub paused: bool,
+}
+
+#[derive(Accounts)]
+pub struct CreateOrUpdateRule<'info> {
+    #[account(mut)]
+    pub owner: Signer<'info>,
+    #[account(seeds = [MARKET_SEED, market.symbol.as_bytes()], bump = market.bump)]
+    pub market: Box<Account<'info, Market>>,
+    #[account(init_if_needed, payer = owner, space = 8 + Rule::INIT_SPACE,
+        seeds = [RULE_SEED, owner.key().as_ref()], bump)]
+    pub rule: Box<Account<'info, Rule>>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct RevokeRule<'info> {
+    pub owner: Signer<'info>,
+    #[account(mut, seeds = [RULE_SEED, owner.key().as_ref()], bump = rule.bump,
+        has_one = owner @ TripwireError::NotOwner)]
+    pub rule: Box<Account<'info, Rule>>,
+}
+
+#[derive(Accounts)]
+#[instruction(nonce: u64)]
+pub struct AutoBuy<'info> {
+    /// Pays the Position rent (SOL). Never pays or receives USDC (I5).
+    #[account(mut)]
+    pub agent: Signer<'info>,
+    #[account(mut, seeds = [VAULT_SEED], bump = vault_state.bump)]
+    pub vault_state: Box<Account<'info, VaultState>>,
+    #[account(mut, seeds = [RULE_SEED, rule.owner.as_ref()], bump = rule.bump)]
+    pub rule: Box<Account<'info, Rule>>,
+    #[account(seeds = [MARKET_SEED, market.symbol.as_bytes()], bump = market.bump)]
+    pub market: Box<Account<'info, Market>>,
+    #[account(seeds = [SERIES_SEED, market.key().as_ref(), &series.series_id.to_le_bytes()], bump = series.bump,
+        constraint = series.market == market.key() @ TripwireError::MarketMismatch)]
+    pub series: Box<Account<'info, Series>>,
+    /// Owner (Pyth receiver program) and discriminator enforced by Account<>.
+    pub price_update: Box<Account<'info, PriceUpdateV2>>,
+    #[account(address = vault_state.usdc_mint @ TripwireError::WrongMint)]
+    pub usdc_mint: Box<Account<'info, Mint>>,
+    /// The rule owner's token account; the cost is pulled from it via the delegation.
+    #[account(mut,
+        constraint = owner_token.mint == vault_state.usdc_mint @ TripwireError::WrongMint,
+        constraint = owner_token.owner == rule.owner @ TripwireError::NotOwner)]
+    pub owner_token: Box<Account<'info, TokenAccount>>,
+    /// CHECK: data-less PDA ["authority"], the SPL delegate. Only this program can sign for it.
+    #[account(seeds = [AUTHORITY_SEED], bump)]
+    pub authority: UncheckedAccount<'info>,
+    #[account(mut, address = vault_state.vault_token)]
+    pub vault_token: Box<Account<'info, TokenAccount>>,
+    #[account(mut, address = vault_state.fee_token)]
+    pub fee_token: Box<Account<'info, TokenAccount>>,
+    /// Position owner is forced to rule.owner (never the agent).
+    #[account(init, payer = agent, space = 8 + Position::INIT_SPACE,
+        seeds = [POSITION_SEED, series.key().as_ref(), rule.owner.as_ref(), &nonce.to_le_bytes()], bump)]
+    pub position: Box<Account<'info, Position>>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}
+
+#[event]
+pub struct RuleArmed {
+    pub rule: Pubkey,
+    pub owner: Pubkey,
+    pub agent: Pubkey,
+    pub perp_is_long: bool,
+    pub liq_price: u64,
+    pub trigger_distance_bps: u16,
+    pub min_horizon_secs: u32,
+    pub payout: u64,
+    pub max_total_cost: u64,
+    pub expiry_ts: i64,
+}
+
+#[event]
+pub struct RuleDisarmed {
+    pub rule: Pubkey,
+    pub owner: Pubkey,
+}
+
+#[event]
+pub struct AutoBought {
+    pub rule: Pubkey,
+    pub owner: Pubkey,
+    pub agent: Pubkey,
+    pub position: Pubkey,
+    pub series: Pubkey,
+    pub spot_1e6: u64,
+    pub total_cost: u64,
 }

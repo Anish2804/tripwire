@@ -9,7 +9,7 @@ import { randomBytes } from "crypto";
 import {
   ComputeBudgetProgram, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction,
 } from "@solana/web3.js";
-import { ASSOCIATED_TOKEN_PROGRAM_ID, createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { ASSOCIATED_TOKEN_PROGRAM_ID, createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import * as c from "../../../scripts/lib/client";
 import { errorName, sendRawAndConfirm, TxFailed } from "../../../scripts/lib/chain";
 import { devnet, invalidate } from "./cache";
@@ -18,7 +18,7 @@ import { explain, explainText } from "../shared/errors";
 export interface Built { tx_base64: string; blockhash: string; last_valid_block_height: number; simulated_units: number | null }
 export type Refusal = { error: string; message: string; logs?: string[] };
 
-async function buildAndSimulate(payer: PublicKey, ixs: TransactionInstruction[], cu: number): Promise<Built | Refusal> {
+export async function buildAndSimulate(payer: PublicKey, ixs: TransactionInstruction[], cu: number): Promise<Built | Refusal> {
   const conn = await devnet();
   const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
   const msg = new TransactionMessage({
@@ -88,7 +88,9 @@ export async function buildClaim(body: Record<string, unknown>): Promise<{ statu
   return { status: 200, body: { ...b, position: position.toBase58() } };
 }
 
-const ALLOWED_PROGRAMS = new Set([c.PROGRAM_ID.toBase58(), ComputeBudgetProgram.programId.toBase58(), ASSOCIATED_TOKEN_PROGRAM_ID.toBase58()]);
+const ALLOWED_PROGRAMS = new Set([c.PROGRAM_ID.toBase58(), ComputeBudgetProgram.programId.toBase58(), ASSOCIATED_TOKEN_PROGRAM_ID.toBase58(), TOKEN_PROGRAM_ID.toBase58()]);
+/** SPL Token instructions we relay: only Revoke (5) and ApproveChecked (13), as used by /guard Arm and Revoke. */
+const TOKEN_IX_ALLOWED = new Set([5, 13]);
 
 /** Submit a wallet-signed transaction. Only transactions that call Tripwire (plus compute budget / ATA) are relayed. */
 export async function submitSigned(body: Record<string, unknown>): Promise<{ status: number; body: unknown }> {
@@ -99,6 +101,9 @@ export async function submitSigned(body: Record<string, unknown>): Promise<{ sta
   const programs = tx.message.compiledInstructions.map((ix) => keys[ix.programIdIndex].toBase58());
   if (!programs.includes(c.PROGRAM_ID.toBase58()) || programs.some((p) => !ALLOWED_PROGRAMS.has(p)))
     return { status: 400, body: { error: "NotTripwire", message: "Only Tripwire transactions can be sent through this route." } };
+  const tokenIxOk = tx.message.compiledInstructions.every((ix) =>
+    keys[ix.programIdIndex].toBase58() !== TOKEN_PROGRAM_ID.toBase58() || TOKEN_IX_ALLOWED.has(ix.data[0]));
+  if (!tokenIxOk) return { status: 400, body: { error: "NotTripwire", message: "Only Tripwire transactions can be sent through this route." } };
   if (tx.signatures.every((s) => s.every((b) => b === 0)))
     return { status: 400, body: { error: "NotSigned", message: "The transaction is not signed." } };
   const lvbh = Number(body.last_valid_block_height);

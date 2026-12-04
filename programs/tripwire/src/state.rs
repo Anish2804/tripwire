@@ -10,6 +10,7 @@ pub const SERIES_SEED: &[u8] = b"series";
 pub const POSITION_SEED: &[u8] = b"position";
 /// L1 Autopilot (reserved in Phase 1 of the brief; instructions arrive with L1).
 pub const RULE_SEED: &[u8] = b"rule";
+/// Data-less PDA used only as the SPL delegate for Autopilot rules; only this program can sign for it.
 pub const AUTHORITY_SEED: &[u8] = b"authority";
 
 pub const DEFAULT_MAX_UTIL_BPS: u16 = 8_000;
@@ -31,6 +32,9 @@ pub const STRIKE_BUFFER_BPS: u128 = 50;
 /// L1 defaults (SPEC "L1 AUTOPILOT"): danger zone 6% from the liquidation price, min horizon 8h.
 pub const DEFAULT_TRIGGER_DISTANCE_BPS: u16 = 600;
 pub const DEFAULT_MIN_HORIZON_SECS: u32 = 28_800;
+/// Rule bounds checked by create_or_update_rule.
+pub const MAX_TRIGGER_DISTANCE_BPS: u16 = 3_000;
+pub const MAX_MIN_HORIZON_SECS: u32 = 8 * 86_400;
 
 #[account]
 #[derive(InitSpace)]
@@ -131,12 +135,5 @@ pub struct Rule {
     pub expiry_ts: i64,
     pub fired: bool,
     pub revoked: bool,
-    pub bump: u8,
-}
-
-/// PDA ["authority"]: the SPL delegate for Autopilot rules. Only this program signs with it.
-#[account]
-#[derive(InitSpace)]
-pub struct Authority {
     pub bump: u8,
 }

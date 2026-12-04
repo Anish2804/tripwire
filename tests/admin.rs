@@ -322,12 +322,10 @@ fn every_state_change_emits_an_event() {
 }
 
 #[test]
-fn l1_rule_and_authority_layouts_reserved() {
-    // Phase 1: Rule and Authority accounts exist for L1 with the SPEC "L1 AUTOPILOT" fields.
-    // owner, agent, market (3 x 32) + perp_is_long 1 + liq_price 8 + trigger_distance_bps 2 + min_horizon_secs 4
-    // + payout 8 + max_total_cost 8 + expiry_ts 8 + fired 1 + revoked 1 + bump 1
+fn l1_rule_layout() {
+    // Rule: owner, agent, market (3 x 32) + perp_is_long 1 + liq_price 8 + trigger_distance_bps 2
+    // + min_horizon_secs 4 + payout 8 + max_total_cost 8 + expiry_ts 8 + fired 1 + revoked 1 + bump 1
     assert_eq!(Rule::INIT_SPACE, 96 + 1 + 8 + 2 + 4 + 8 + 8 + 8 + 1 + 1 + 1);
-    assert_eq!(Authority::INIT_SPACE, 1);
     assert_eq!(RULE_SEED, b"rule");
     assert_eq!(AUTHORITY_SEED, b"authority");
     assert_eq!((DEFAULT_TRIGGER_DISTANCE_BPS, DEFAULT_MIN_HORIZON_SECS), (600, 28_800));

@@ -1,6 +1,8 @@
 //! ADDENDUM A4 fuzz: 300 random sequences of buy, trigger, claim, expire, withdraw_free, set_paused,
 //! clock advances (plus spot moves, fund and new series to keep sequences alive), against the real
 //! compiled program in LiteSVM. I1-I4 (+ the vault ledger, see harness) asserted after EVERY step.
+//! L1: ~15% of steps are Autopilot ops (arm = rule + ApproveChecked, revoke, auto_buy by the agent or an
+//! intruder), and I5 (agent USDC unchanged, no Position owned by the agent) is asserted after every step.
 //! Deterministic: FUZZ_SEED (default 0x7419) and FUZZ_SEQUENCES (default 300) env vars.
 use anchor_lang::prelude::Pubkey;
 use pyth_solana_receiver_sdk::price_update::VerificationLevel;
@@ -79,8 +81,16 @@ fn run(seed: u64, stats: &mut Stats) {
     let mut pos: Vec<P> = vec![];
     let mut nonce = 0u64;
     let admin = h.admin.insecure_clone();
+    let (agent, _) = h.agent(10 * USDC);
+    let (intruder, _) = h.agent(0);
+    let mut armed = [false; 3];
 
     for _ in 0..STEPS {
+        if rng.chance(15) {
+            l1_step(&mut h, &mut rng, stats, &users, &agent, &intruder, &series, &mut pos, &mut armed, spot, &mut nonce);
+            h.assert_invariants();
+            continue;
+        }
         match rng.range(0, 99) {
             // clock advance (+ random walk)
             0..=11 => {
@@ -211,6 +221,85 @@ fn run(seed: u64, stats: &mut Stats) {
     h.assert_invariants();
 }
 
+#[allow(clippy::too_many_arguments)]
+fn l1_step(
+    h: &mut Harness, rng: &mut Rng, stats: &mut Stats, users: &[(Kp, Pubkey)], agent: &Kp, intruder: &Kp,
+    series: &[S], pos: &mut Vec<P>, armed: &mut [bool; 3], spot: u64, nonce: &mut u64,
+) {
+    let u = rng.range(0, 2) as usize;
+    let (owner, owner_token) = (users[u].0.insecure_clone(), users[u].1);
+    h.svm.expire_blockhash();
+    match rng.range(0, 9) {
+        // arm: create_or_update_rule + ApproveChecked (sometimes too small, sometimes missing)
+        0..=2 => {
+            let long = rng.chance(50);
+            // mostly plausible rules: liq 0-2% beyond an existing strike of the right kind (as a user whose
+            // perp liquidates just past that strike); the rest anywhere 0-30% from spot
+            let want = if long { Kind::Down } else { Kind::Up };
+            let near: Vec<u64> = series.iter().filter(|s| s.kind == want).map(|s| s.strike).collect();
+            let liq = if !near.is_empty() && rng.chance(80) {
+                let k = rng.pick(&near);
+                let b = rng.range(0, 200);
+                if long { k - k * b / 10_000 } else { k + k * b / 10_000 }
+            } else {
+                let r_bps = rng.range(0, 3_000);
+                if long { spot - spot * r_bps / 10_000 } else { spot + spot * r_bps / 10_000 }
+            };
+            let payout = rng.range(1, 200) * USDC;
+            let max_cost = if rng.chance(75) { payout } else { rng.range(1, payout) };
+            let now = h.now();
+            let expiry = now + rng.range(600, 2 * 86_400) as i64;
+            let horizon = rng.pick(&[600u32, 600, 600, 3_600, 28_800]);
+            let d = rng.pick(&[300u16, 600, 1_200]);
+            let mut ixs = vec![h.ix_rule(&owner.pubkey(), &agent.pubkey(), long, liq, d, horizon, payout, max_cost, expiry)];
+            match rng.range(0, 9) {
+                0 => {}
+                1 => ixs.push(h.ix_approve(&owner.pubkey(), &owner_token, max_cost - 1)),
+                _ => ixs.push(h.ix_approve(&owner.pubkey(), &owner_token, max_cost)),
+            }
+            let r = h.send(&ixs, &owner, &[]);
+            if r.is_ok() {
+                armed[u] = true;
+            }
+            stats.rec("arm", &r);
+        }
+        // revoke: rule + SPL Revoke, or the rule alone
+        3 if armed[u] => {
+            let r = if rng.chance(70) {
+                h.disarm(&owner, &owner_token)
+            } else {
+                let ix = h.ix_revoke_rule(&owner.pubkey());
+                h.send(&[ix], &owner, &[])
+            };
+            stats.rec("revoke", &r);
+        }
+        // auto_buy (mostly by the agent, sometimes an intruder; sometimes a stale price)
+        _ if armed[u] => {
+            // 75%: pick like the keeper (matching kind, strike inside the rule bound); else any series
+            let rule = h.rule(&owner.pubkey());
+            let fits: Vec<usize> = (0..series.len())
+                .filter(|&i| {
+                    let s = series[i];
+                    if rule.perp_is_long { s.kind == Kind::Down && s.strike >= rule.liq_price } else { s.kind == Kind::Up && s.strike <= rule.liq_price }
+                })
+                .collect();
+            let si = if !fits.is_empty() && rng.chance(75) { rng.pick(&fits) } else { rng.range(0, series.len() as u64 - 1) as usize };
+            let age = if rng.chance(10) { rng.range(61, 600) as i64 } else { rng.range(0, 60) as i64 };
+            let now = h.now();
+            let price = h.sol_price(spot, now - age);
+            let signer = if rng.chance(10) { intruder } else { agent };
+            let r = h.auto_buy(signer, &owner.pubkey(), &owner_token, &series[si].key, &price, *nonce);
+            if r.is_ok() {
+                assert_eq!(h.position(&position_pda(&series[si].key, &owner.pubkey(), *nonce)).owner, owner.pubkey());
+                pos.push(P { key: position_pda(&series[si].key, &owner.pubkey(), *nonce), series: si, owner: u });
+            }
+            *nonce += 1;
+            stats.rec("auto_buy", &r);
+        }
+        _ => {}
+    }
+}
+
 #[test]
 fn fuzz_sequences_hold_invariants() {
     let seed: u64 = std::env::var("FUZZ_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(0x7419);
@@ -228,7 +317,7 @@ fn fuzz_sequences_hold_invariants() {
         println!("  {op:<14} ok {ok:>6}   refused {err:>6}");
     }
     // the fuzz must actually exercise the happy paths, not only refusals
-    for op in ["buy", "trigger", "claim", "expire", "withdraw_free", "set_paused"] {
+    for op in ["buy", "trigger", "claim", "expire", "withdraw_free", "set_paused", "arm", "revoke", "auto_buy"] {
         assert!(stats.0.get(op).map(|x| x.0).unwrap_or(0) > 0, "{op} never succeeded");
     }
 }

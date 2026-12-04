@@ -18,6 +18,7 @@ const REAL = [
   "The Tripwire program on Solana devnet; every buy, trigger, claim and expiry on this site is a real devnet transaction.",
   "Prices: the Pyth SOL/USD PriceUpdateV2 account on devnet (Full verification), checked on chain at buy and trigger.",
   "Quotes: the same integer math as the program (parity-tested against all 1,213 reference vectors).",
+  "Autopilot: rules, the SPL approval, auto_buy and revoke are real devnet transactions; the program forces the shield's owner to be the rule owner.",
   "Invariants and positions: read live from chain on every load.",
 ];
 const NOT_REAL = [
@@ -27,6 +28,7 @@ const NOT_REAL = [
   "Triggers use the devnet Pyth push-feed account inside the position window (live-window triggering). Posting older Hermes updates is untested: our Hermes key is rate-limited (HTTP 429).",
   "Tripwire pays on a Pyth SOL/USD touch, not on your venue's liquidation event (basis risk). It does not stop liquidation.",
   "Rows signed by the \"keeper test wallet\" are the project's own touch-farm bot, not users.",
+  "Autopilot liquidation prices are typed by the user (MANUAL); Tripwire cannot read any perp venue. The devnet Autopilot demo rule belongs to the project's UI test wallet, not a user.",
   "Unaudited code.",
 ];
 

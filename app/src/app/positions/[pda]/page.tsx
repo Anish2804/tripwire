@@ -17,6 +17,7 @@ interface Proof {
     confidence: { max_bps: number; holds: boolean };
   };
   transactions: Record<"buy" | "trigger" | "claim" | "expire", TxRef | undefined>;
+  autopilot: null | { rule: string; agent: string; agent_label: string; total_cost: string };
 }
 
 const Check = ({ ok }: { ok: boolean | null }) =>
@@ -36,7 +37,7 @@ export default function ProofExplorer({ params }: { params: { pda: string } }) {
   if (loading && !p) return <p className="text-sub">Reading the position from devnet…</p>;
   if (!p) return <ErrorBox error={error ?? { message: "Position not found." }} />;
   const e = p.evidence;
-  const txs = [["Buy (buy_shield)", p.transactions.buy], ["Trigger (trigger_position)", p.transactions.trigger], ["Claim (claim_payout, no oracle account)", p.transactions.claim], ["Expire (expire_position)", p.transactions.expire]] as const;
+  const txs = [[p.autopilot ? "Buy (auto_buy by Autopilot)" : "Buy (buy_shield)", p.transactions.buy], ["Trigger (trigger_position)", p.transactions.trigger], ["Claim (claim_payout, no oracle account)", p.transactions.claim], ["Expire (expire_position)", p.transactions.expire]] as const;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline gap-3">
@@ -56,6 +57,7 @@ export default function ProofExplorer({ params }: { params: { pda: string } }) {
           <Row k="purchase_ts">{p.position.purchase_ts} ({localTime(BigInt(p.position.purchase_ts))})</Row>
           <Row k="expiry_ts">{p.series.expiry_ts} ({localTime(BigInt(p.series.expiry_ts))}) · trigger accepted until expiry + {p.grace_secs / 60} min with an in-window price</Row>
           <Row k="Status">{p.position.status}</Row>
+          {p.autopilot ? <Row k="Bought by Autopilot">rule <a href={solscanAccount(p.autopilot.rule)} target="_blank" rel="noreferrer">{short(p.autopilot.rule, 6)}</a> · agent {p.autopilot.agent_label} · cost pulled from the owner via their approval; the agent never owns the position</Row> : null}
         </dl>
       </section>
 

@@ -27,6 +27,15 @@ export async function listPositions(conn: Connection, status?: keyof typeof STAT
   return res.map((r) => ({ key: r.pubkey, ...c.decodeAccount<c.Position>("Position", r.account.data) }));
 }
 
+export interface RuleRow extends c.Rule { key: PublicKey }
+/** Rule accounts, optionally only those whose agent is `agent` (Rule.agent is at offset 8 + 32). */
+export async function listRules(conn: Connection, agent?: PublicKey): Promise<RuleRow[]> {
+  const filters: { memcmp: { offset: number; bytes: string } }[] = [{ memcmp: { offset: 0, bytes: disc("Rule") } }];
+  if (agent) filters.push({ memcmp: { offset: 40, bytes: agent.toBase58() } });
+  const res = await conn.getProgramAccounts(c.PROGRAM_ID, { commitment: "confirmed", filters });
+  return res.map((r) => ({ key: r.pubkey, ...c.decodeAccount<c.Rule>("Rule", r.account.data) }));
+}
+
 export interface ProtocolState {
   vault: c.VaultState; market: c.Market; vaultBalance: bigint; feeBalance: bigint;
   price: c.PythPrice; spot1e6: bigint; chainTime: bigint;

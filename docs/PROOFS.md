@@ -200,8 +200,34 @@ Proof explorer `/api/positions/5ZyKti3p…` afterwards: status Claimed, window i
 buy/claim signed by "UI test wallet (project)", trigger fee-paid by "keeper wallet".
 The second trigger attempt 0.02 s after the first got HTTP 429 TooFast (10 s per-IP cooldown) and succeeded 21 s later.
 
+## 9. L1 AUTOPILOT on devnet (Phase 6, 2026-12-04)
+**Upgrade 2**: `solana program deploy --buffer … --upgrade-authority admin` (the CLI extended ProgramData itself):
+signature `4cUyD5anudxEvt9q57ksvff8DjF1jkwvXHdWc5GPUxrP1kUZNgvjwWyCCJv6XFRwDd7YtgGdVYV8uKAQ45YvYWDs`, slot 529496391.
+Binary 489,056 bytes, sha256 `86272b8f6b6bc81e1b65ab885aef16d1402fb864c1de4f18f0c9773bc7b086bd`, identical for the local
+build and `solana program dump`. Buffer closed. Authority PDA ["authority"] = `3Sdz6bFpc9TuohccJTFCEmWjQE9BTGYvF1U4TxS4ToUS`.
+
+Demo rule (owner: "UI test wallet (project)" 9f4q…, NOT a user; agent: keeper wallet 13Bf…). Inputs typed by us
+(MANUAL): long perp, liquidation $60.00, danger distance 6% (fires at spot <= $63.60), min horizon 8 h, payout
+5 TEST USDC, max total cost 5 TEST USDC, rule lifetime 24 h. SOL was $61.42, so the rule was already in its danger zone.
+/guard estimate just before arming: 24h Down $60.55 (series ABpwbQ58…), about 3.654887 TEST USDC.
+
+| Step | Signature | Decoded (scripts/show_tx.ts, err=null) |
+|---|---|---|
+| Arm (`scripts/ui_arm.ts`: /api/tx/rule → sign → /api/tx/send) | `RbiqUvTGfhpDQ8iTfopjdYQ9xS7jdHgya7XfzsPqXjvX5EawrYJSifcSLpjzdP1MWWYqGbYBpSKK4g64jjCqMu5` | RuleArmed (rule 4Fs256gA…, max_total_cost 5000000) + ApproveChecked 5.000000 to the Authority PDA |
+| auto_buy by the keeper (26 s later, first rule refresh) | `4X9w5LEUjsRH9aUdg6UPL4NjCZYRKjZVNxqv4GghJtAndrRQYfeFDCaDV8wt13UFvG8GjiHAnBtAciUoKhZSbUZT` | ShieldBought owner 9f4q… (the rule owner), series ABpwbQ58… strike $60.55, premium 3670520, fee 11012, spot $61.39692; AutoBought total_cost 3681532 |
+| Revoke (`scripts/revoke_direct.ts`: same tx as the browser button, sent to api.devnet.solana.com) | `2XuGun1UViQUokcWiSBX3ReyabT9dR3KFBZVtmoMNRHAqvNhYV7WJc8AKqcAR3dXULW5t3d6iBu9Bir6FB6ecgU6` | RuleDisarmed; SPL delegate removed |
+
+Checks read from chain afterwards: owner TEST USDC 1002.304576 → 998.623044 (−3.681532 = the cost exactly);
+delegated amount 5.000000 → 1.318468 after the buy, then none after Revoke; rule state Fired → Revoked; position
+C3ccd8fS… Active, owner "UI test wallet (project)"; the agent (keeper wallet) has no TEST USDC token account (I5).
+The Phantom/Solflare click path for Arm/Revoke is not exercised (headless signing, as in Gate 3).
+
+## 10. First expire_position on devnet (keeper, 2026-12-04 19:53:32 UTC)
+`3cnyP2txwHWSD1guihnoE3qXedJdH2962V8YZvbZGQHgnQJC5Btn5c9qj4BTSuL3hRXC66Aa82f94rNWCfTFrpxg` (slot 529495061, err=null):
+PositionExpired position 4K8GLiek… (farm 1h Up, "keeper test wallet"), released 1000000 of locked collateral.
+Sent by the keeper's expire loop once expiry + grace (1 h) had passed with no touch.
+
 ## Not yet proven on devnet
-- expire_position has not run on devnet yet (first candidate: farm 1h Up position 4K8GLiek…, grace ends ~19:53 UTC).
 - The Phantom/Solflare extension click path is not exercised by any automated run (Gate 3 signs headlessly).
 - Posting a Hermes update to devnet is untested: Hermes still returns 429 for our key, so the Hermes branch of
   POST /api/hermes/update has only returned "unavailable".

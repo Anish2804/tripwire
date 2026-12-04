@@ -97,6 +97,7 @@ export async function proofFor(pdaStr: string) {
   ]);
   const own = (e: Ev) => String(e.data.position) === pda.toBase58();
   const bought = events.find((e) => e.name === "ShieldBought" && own(e));
+  const auto = events.find((e) => e.name === "AutoBought" && own(e));
   const trig = events.find((e) => e.name === "PositionTriggered" && own(e));
   const claim = events.find((e) => e.name === "PayoutClaimed" && own(e));
   const expire = events.find((e) => e.name === "PositionExpired" && own(e));
@@ -133,6 +134,8 @@ export async function proofFor(pdaStr: string) {
       evidence,
       transactions: { buy: tx(bought), trigger: tx(trig), claim: tx(claim), expire: tx(expire) },
       buy_event: bought?.data ?? null,
+      // bought by an L1 Autopilot rule (auto_buy, signed by the rule's agent) rather than by the owner
+      autopilot: auto ? { rule: String(auto.data.rule), agent: String(auto.data.agent), agent_label: label(String(auto.data.agent)), total_cost: String(auto.data.total_cost) } : null,
     },
   };
 }

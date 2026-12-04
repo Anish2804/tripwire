@@ -1,7 +1,7 @@
 {
- "recorded_at": "2026-12-04T18:47:03Z",
- "git_head": "968c8b2",
- "command": "cargo test -p tripwire-tests; npx tsx scripts/test_math.ts; npx tsx scripts/test_ladder.ts",
+ "recorded_at": "2026-12-04T20:09:36Z",
+ "git_head": "c075391",
+ "command": "cargo test -p tripwire-tests; npx tsx scripts/test_math.ts; npx tsx scripts/test_ladder.ts; npx tsx scripts/test_autopilot.ts",
  "suites": [
   {
    "suite": "admin",
@@ -11,11 +11,18 @@
    "label": "Admin, setup and happy paths (LiteSVM)"
   },
   {
+   "suite": "autopilot",
+   "result": "ok",
+   "passed": 12,
+   "failed": 0,
+   "label": "L1 Autopilot: the 8 SPEC tests + the other auto_buy checks, I1-I5 after every step (LiteSVM)"
+  },
+  {
    "suite": "fuzz",
    "result": "ok",
    "passed": 1,
    "failed": 0,
-   "label": "Fuzz: 300 random sequences x 40 steps, invariants after every step"
+   "label": "Fuzz: 300 random sequences x 40 steps incl. Autopilot ops, invariants I1-I5 after every step"
   },
   {
    "suite": "pricing",
@@ -32,10 +39,11 @@
    "label": "Refusals: each must fail with its named error (LiteSVM)"
   }
  ],
- "total_passed": 60,
+ "total_passed": 72,
  "total_failed": 0,
  "typescript": [
   "TS math parity OK: 1213 vectors + the live devnet buy match exactly",
-  "ladder grouping OK: seed and keeper batches recognised, newest 1h batch = series 24-27"
+  "ladder grouping OK: seed and keeper batches recognised, newest 1h batch = series 24-27",
+  "autopilot logic OK: danger-zone and strike-bound boundaries match the program; eligibility and cheapest-first hold"
  ]
 }

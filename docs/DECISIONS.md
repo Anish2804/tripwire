@@ -183,3 +183,29 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
 - D63 Known noise: after a keeper restart its burst (ladder + farm) hits public-RPC 429s; web3.js's confirmation
   polling rejects outside our handlers, logged as "unhandled" (9 lines, 18:54:52-18:55:10 UTC, then none). No
   transaction was lost (sendRawAndConfirm re-checks status). A paid RPC (SPEC: OrbitFlare) removes it.
+
+## Phase 6 (L1 Autopilot)
+- D64 Authority is a data-less PDA ["authority"]: an SPL delegate only needs an address the program can sign
+  for, so no account (and no rent) exists. The empty `Authority` struct added in the audit was removed.
+- D65 auto_buy check order: agent, revoked, fired, expired, market, kind, fresh oracle, danger zone, strike bound,
+  horizon, then NoDelegation (delegate == Authority PDA and delegated_amount >= max_total_cost), then every
+  buy_shield rule via buy::execute_buy. Inside execute_buy the utilisation cap is enforced by the quote before the
+  cost cap; SPEC lists cost then utilisation. Both refuse; only which error is reported differs.
+- D66 The agent pays the Position rent in SOL (it is the fee payer). I5 is about USDC: the agent never pays or
+  receives USDC and never owns a Position (agent != owner is enforced when a rule is set).
+- D67 One rule per wallet; create_or_update_rule replaces the rule and re-arms it (clears fired/revoked). Bounds:
+  distance 0.01-30%, horizon 10 min-8 days, payout 1-1,000, 0 < max_total_cost <= payout, expiry in the future.
+- D68 auto_buy uses the vault's buy age limit (60 s on devnet, D4 / A18), like buy_shield, not SPEC's 10 s.
+- D69 Arm goes through the app (server builds + simulates, wallet signs). Revoke is built in the browser and sent
+  by the wallet to the public devnet RPC, so it works with our servers off. /api/tx/send now relays the SPL Token
+  program, but only its Revoke (5) and ApproveChecked (13) instructions, and only alongside a Tripwire instruction.
+- D70 keeper/autopilot.ts: rules (agent = keeper) re-read every 30 s; every 2 s each armed rule is checked against
+  the cached push-feed price; in the zone it re-reads vault/market, picks the cheapest series the program will
+  accept (scripts/lib/autopilot.ts, shared with /guard and unit-tested against the Rust boundaries), sends
+  auto_buy, and backs off 60 s after a refusal or when no series fits.
+- D71 Fuzz L1 ops: ~15% of steps (arm, revoke, auto_buy by the agent or an intruder). Rule parameters are biased
+  toward plausible ones (liquidation 0-2% beyond an existing strike; cost cap = payout 75% of the time) and the
+  agent picks a fitting series 75% of the time, else any series. Run with base seed 0x7419: arm ok 561,
+  revoke ok 55, auto_buy ok 17 / refused 233; I1-I5 asserted after every step.
+- D72 Autopilot liquidation prices are MANUAL (typed by the user); the danger zone is measured on the Pyth SOL/USD
+  price, not on the venue's mark, so the basis-risk disclosure applies to Autopilot too.

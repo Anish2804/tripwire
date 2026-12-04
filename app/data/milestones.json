@@ -28,6 +28,28 @@
    "what": "Refused buy_shield landed on devnet: WrongSideOfStrike (6007), log in PROOFS \u00a77",
    "signature": "39XggPCVnTzXTNQqkYcBnai8zhtFMZzWLHhaHuo8eLFCsmqpfWVSk6FpSVeCx1rKPxXAg16uV9UmfsBxFE9hejME",
    "signer": "keeper test wallet"
+  },
+  {
+   "what": "Autopilot armed: create_or_update_rule + SPL ApproveChecked in one transaction (via the /guard Arm route)",
+   "signature": "RbiqUvTGfhpDQ8iTfopjdYQ9xS7jdHgya7XfzsPqXjvX5EawrYJSifcSLpjzdP1MWWYqGbYBpSKK4g64jjCqMu5",
+   "signer": "UI test wallet (project)"
+  },
+  {
+   "what": "auto_buy by the keeper agent: shield owned by the rule owner, cost pulled via the approval",
+   "signature": "4X9w5LEUjsRH9aUdg6UPL4NjCZYRKjZVNxqv4GghJtAndrRQYfeFDCaDV8wt13UFvG8GjiHAnBtAciUoKhZSbUZT",
+   "signer": "keeper wallet",
+   "position": "C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp"
+  },
+  {
+   "what": "Autopilot revoked: revoke_rule + SPL Revoke sent straight to the public devnet RPC (no Tripwire server)",
+   "signature": "2XuGun1UViQUokcWiSBX3ReyabT9dR3KFBZVtmoMNRHAqvNhYV7WJc8AKqcAR3dXULW5t3d6iBu9Bir6FB6ecgU6",
+   "signer": "UI test wallet (project)"
+  },
+  {
+   "what": "First expire_position: untouched farm shield expired after expiry + 1 h grace; collateral released",
+   "signature": "3cnyP2txwHWSD1guihnoE3qXedJdH2962V8YZvbZGQHgnQJC5Btn5c9qj4BTSuL3hRXC66Aa82f94rNWCfTFrpxg",
+   "signer": "keeper wallet",
+   "position": "4K8GLiekCtMw53K1Y9Yw74GJ5qov3QpMaqsEkXWsBDtW"
   }
  ]
 }
