@@ -49,6 +49,18 @@ buffer 0.4% instead of 0.5%, no Full-verification check (refusal suite); withdra
 
 Explorer: https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet
 
+**Upgrade 1 (2026-12-04 ~18:44 UTC, approved by the user)**: Rule + Authority accounts reserved for L1 and the buy
+path moved into `buy::execute_buy` (same checks in the same order; all 60 Rust tests pass on it).
+- `solana program extend … 10240` (the new binary, 430,568 bytes, did not fit the 427,328-byte ProgramData; the
+  loader's minimum extension is 10,240 bytes).
+- `solana program deploy --buffer ~/keys/upgrade-buffer.json --upgrade-authority admin`: signature
+  `oeQrrHGw9TTYFRjgXVKgMS2Y8unXAn4TzSghj3wWiggrysZcvvQ7KJkz3EjGLSKhxvjrMWtGKAWr8XkkE8nRMxR`, slot 529477988.
+- Binary sha256 `2f868b9ec93d877d72598b54e4432d6ee28a69e0657f1431930bf71258749e34`: identical for the local build and
+  the first 430,568 bytes of `solana program dump` (the rest of the extended ProgramData is zero). Buffer closed,
+  rent refunded to admin.
+- Post-upgrade check: `/api/tx/buy` simulation of buy_shield against the live program succeeded (36,629 CU).
+Earlier signatures in this file were produced by the previous binary (sha256 `0ceed161…9eb7`).
+
 ## 3. Seed (`scripts/seed_devnet.ts`)
 
 | Step | Signature |

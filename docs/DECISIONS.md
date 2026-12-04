@@ -166,10 +166,15 @@ Checked every phase prompt against code, tests and docs. Fixed:
 - D57 /positions distance display now uses bigint formatting (no float, even for percentages of money).
 - D58 docs/FEASIBILITY.md rows 4c-4e, 5 and 6e updated to the current facts (Hermes still 429; Phoenix
   unavailable; smoke crate superseded).
-Not fixed (need a program change, so a devnet redeploy: ADDENDUM A16 says ask first):
-- D59 Phase 1: state.rs does not yet contain the Rule and Authority accounts "left for L1".
-- D60 Phase 2: buy_shield's pricing/transfer/lock logic is inline, not a reusable helper for auto_buy.
-  Both belong with Phase 6 (L1), which adds auto_buy and redeploys anyway; doing them now would leave the
-  deployed binary (sha256 in PROOFS §2) out of step with the source.
+Fixed after the user approved the program change and devnet upgrade (PROOFS §2, Upgrade 1):
+- D59 Phase 1: state.rs now has Rule (PDA ["rule", owner], every SPEC L1 field) and Authority (PDA ["authority"])
+  plus L1 defaults (600 bps, 8 h); layout test tests/admin.rs l1_rule_and_authority_layouts_reserved. They enter
+  the IDL once an L1 instruction uses them.
+- D60 Phase 2: buy logic moved into programs/tripwire/src/buy.rs `execute_buy` (checks in the SPEC order, quote,
+  transfers, lock, Position, ShieldBought). The transfer signer (buyer, or the Authority PDA with seeds) and the
+  Position owner are parameters, so auto_buy can reuse it with owner = rule.owner. Behaviour unchanged: all 60
+  Rust tests pass and the live program simulates buy_shield correctly after the upgrade.
+- D61 The Gate 3 / faucet-test wallet 9f4q… is project-controlled: labelled "UI test wallet (project)" on /proof
+  and in the proof explorer, never "user wallet". The keeper wallet is labelled "keeper wallet".
 Naming: the SPEC calls the table PHI2_TABLE; the code calls it PHI_TABLE (same content: T[i] = 2·Φ(−i/10)).
 Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).

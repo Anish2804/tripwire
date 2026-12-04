@@ -1,12 +1,12 @@
 {
- "recorded_at": "2026-12-04T18:35:00Z",
- "git_head": "1431235",
+ "recorded_at": "2026-12-04T18:47:03Z",
+ "git_head": "968c8b2",
  "command": "cargo test -p tripwire-tests; npx tsx scripts/test_math.ts; npx tsx scripts/test_ladder.ts",
  "suites": [
   {
    "suite": "admin",
    "result": "ok",
-   "passed": 19,
+   "passed": 20,
    "failed": 0,
    "label": "Admin, setup and happy paths (LiteSVM)"
   },
@@ -32,7 +32,7 @@
    "label": "Refusals: each must fail with its named error (LiteSVM)"
   }
  ],
- "total_passed": 59,
+ "total_passed": 60,
  "total_failed": 0,
  "typescript": [
   "TS math parity OK: 1213 vectors + the live devnet buy match exactly",

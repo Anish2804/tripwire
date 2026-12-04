@@ -281,5 +281,17 @@
       "Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif consumed 22280 of 119850 compute units",
       "Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif failed: custom program error: 0x1777"
     ]
-  }
+  },
+  "ui_test_wallet": "9f4qDyPt8Eo5nWmzdkmBHd2rrhqoFjQL6iUqkwrpLgaj",
+  "ui_test_wallet_note": "Project-controlled wallet used for the faucet test and Gate 3 (app routes, signed like a wallet). Not a user.",
+  "upgrades": [
+    {
+      "reason": "Phase 1/2 audit: Rule + Authority accounts reserved for L1; buy path moved into buy::execute_buy (no behaviour change)",
+      "extend_bytes": 10240,
+      "deploy_signature": "oeQrrHGw9TTYFRjgXVKgMS2Y8unXAn4TzSghj3wWiggrysZcvvQ7KJkz3EjGLSKhxvjrMWtGKAWr8XkkE8nRMxR",
+      "slot": 529477988,
+      "binary_bytes": 430568,
+      "binary_sha256": "2f868b9ec93d877d72598b54e4432d6ee28a69e0657f1431930bf71258749e34"
+    }
+  ]
 }

@@ -9,6 +9,7 @@ use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, TransferChecked};
 use pyth_solana_receiver_sdk::price_update::PriceUpdateV2;
 
+pub mod buy;
 pub mod errors;
 pub mod math;
 pub mod oracle;
@@ -169,93 +170,31 @@ pub mod tripwire {
         Ok(())
     }
 
-    /// Buy fixed-payout touch protection. All SPEC buy rules are enforced here.
-    pub fn buy_shield(ctx: Context<BuyShield>, payout: u64, max_cost: u64, nonce: u64) -> Result<()> {
+    /// Buy fixed-payout touch protection. All SPEC buy rules are enforced in buy::execute_buy.
+    pub fn buy_shield(mut ctx: Context<BuyShield>, payout: u64, max_cost: u64, nonce: u64) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
-        let v = &ctx.accounts.vault_state;
-        let series = &ctx.accounts.series;
-        let market = &ctx.accounts.market;
-        require!(!v.paused, TripwireError::Paused);
-        let time_left = series.expiry_ts.checked_sub(now).ok_or(TripwireError::MathOverflow)?;
-        require!(time_left >= MIN_TIME_TO_EXPIRY_SECS, TripwireError::TooLateToBuy);
-        require!((MIN_PAYOUT..=MAX_PAYOUT).contains(&payout), TripwireError::PayoutOutOfRange);
-
-        let px = oracle::read_fresh(&ctx.accounts.price_update, market, now, v.buy_max_age_secs)?;
-        // Side and 0.5% buffer, compared exactly in oracle units.
-        let (p, k) = oracle::common_scale(px.price, px.expo, series.strike)?;
-        let ovf = || error!(TripwireError::MathOverflow);
-        let p_bps = p.checked_mul(math::BPS).ok_or_else(ovf)?;
-        match series.kind {
-            Kind::Down => {
-                require!(p > k, TripwireError::WrongSideOfStrike);
-                let min = k.checked_mul(math::BPS + STRIKE_BUFFER_BPS).ok_or_else(ovf)?;
-                require!(p_bps >= min, TripwireError::TooCloseToStrike);
-            }
-            Kind::Up => {
-                require!(p < k, TripwireError::WrongSideOfStrike);
-                let max = k.checked_mul(math::BPS - STRIKE_BUFFER_BPS).ok_or_else(ovf)?;
-                require!(p_bps <= max, TripwireError::TooCloseToStrike);
-            }
-        }
-
-        let q = math::quote(
-            px.usd_1e6,
-            series.strike,
-            market.sigma_bps,
-            time_left as u64,
-            payout,
-            v.locked_usdc,
-            ctx.accounts.vault_token.amount, // balance BEFORE this buy
-            v.max_util_bps,
-            v.fee_bps,
+        let position_bump = ctx.bumps.position;
+        let a = &mut ctx.accounts;
+        let owner = a.buyer.key();
+        buy::execute_buy(
+            buy::BuyAccounts {
+                vault_state: &mut a.vault_state,
+                market: &a.market,
+                series: &a.series,
+                price_update: &a.price_update,
+                usdc_mint: &a.usdc_mint,
+                payer_token: &a.buyer_token,
+                vault_token: &a.vault_token,
+                fee_token: &a.fee_token,
+                transfer_authority: a.buyer.to_account_info(),
+                authority_seeds: None,
+                token_program: a.token_program.to_account_info(),
+                position: &mut a.position,
+                position_bump,
+            },
+            buy::BuyArgs { payout, max_cost, nonce, owner },
+            now,
         )?;
-        let total = q.premium.checked_add(q.fee).ok_or_else(ovf)?;
-        require!(total <= max_cost, TripwireError::SlippageExceeded);
-
-        let a = &ctx.accounts;
-        for (to, amount) in [(&a.vault_token, q.premium), (&a.fee_token, q.fee)] {
-            token::transfer_checked(
-                CpiContext::new(
-                    a.token_program.key(),
-                    TransferChecked {
-                        from: a.buyer_token.to_account_info(),
-                        mint: a.usdc_mint.to_account_info(),
-                        to: to.to_account_info(),
-                        authority: a.buyer.to_account_info(),
-                    },
-                ),
-                amount,
-                USDC_DECIMALS,
-            )?;
-        }
-
-        let v = &mut ctx.accounts.vault_state;
-        v.locked_usdc = v.locked_usdc.checked_add(payout).ok_or_else(ovf)?;
-        v.active_count = v.active_count.checked_add(1).ok_or_else(ovf)?;
-        let pos = &mut ctx.accounts.position;
-        pos.owner = ctx.accounts.buyer.key();
-        pos.series = ctx.accounts.series.key();
-        pos.nonce = nonce;
-        pos.payout = payout;
-        pos.premium_paid = q.premium;
-        pos.fee_paid = q.fee;
-        pos.purchase_ts = now;
-        pos.status = PositionStatus::Active;
-        pos.trigger_price = 0;
-        pos.trigger_publish_ts = 0;
-        pos.bump = ctx.bumps.position;
-        emit!(ShieldBought {
-            position: pos.key(),
-            owner: pos.owner,
-            series: pos.series,
-            payout,
-            premium: q.premium,
-            fee: q.fee,
-            p_1e6: q.p_1e6,
-            spot_1e6: px.usd_1e6,
-            oracle_publish_time: px.publish_time,
-            purchase_ts: now,
-        });
         Ok(())
     }
 

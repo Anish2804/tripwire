@@ -1,9 +1,33 @@
 {
  "note": "Real devnet transactions recorded in docs/PROOFS.md (checked with scripts/show_tx.ts).",
  "rows": [
-  {"what": "First buy_shield against the live Pyth feed (24h Down 5%)", "signature": "5FrFLNHDqGHDxxpTeFPFKeTdnkvwparwbAjkV5qDkEZrXt9rQbzXf2N6HDcfrTL5ER3BCG3WZ9nBN48UBE32AxiJ", "signer": "keeper test wallet"},
-  {"what": "Touch farm buy, 1h Down 0.6% ($63.52)", "signature": "33D57ZycWMa76wbjpPL5F8LcaJ1GeuXcQXthXdpNzyK43qpEwGtETUmKHr8X7JhfNe22KRMzpd3rArd22bBWHYYF", "signer": "keeper test wallet", "position": "A2prt6oxerVG4ZnxVETBq25m2J3oEx8hZnAigfVAKLBG"},
-  {"what": "trigger_position: Pyth $63.1374681 <= $63.52, in window", "signature": "2gwnBrKi4nu2LLhQ2bBBZDfbqnvt17pQnLLkTG8HUhP1zVeLkijP9AwtPHLv69LuTajxgdzNWeVoPxDz3Sr7yyms", "signer": "keeper wallet (relayer)", "position": "A2prt6oxerVG4ZnxVETBq25m2J3oEx8hZnAigfVAKLBG"},
-  {"what": "claim_payout: 1 TEST USDC, no oracle account", "signature": "5Qjf7NtGC9UdezzxuxtNjNdgMJtZtzKPYrRozNHKRjsZDeLik4GNX5AHKsDXhc3MB1sQUU3yzQa4CBFsffhjU5mZ", "signer": "keeper test wallet", "position": "A2prt6oxerVG4ZnxVETBq25m2J3oEx8hZnAigfVAKLBG"}
+  {
+   "what": "First buy_shield against the live Pyth feed (24h Down 5%)",
+   "signature": "5FrFLNHDqGHDxxpTeFPFKeTdnkvwparwbAjkV5qDkEZrXt9rQbzXf2N6HDcfrTL5ER3BCG3WZ9nBN48UBE32AxiJ",
+   "signer": "keeper test wallet"
+  },
+  {
+   "what": "Touch farm buy, 1h Down 0.6% ($63.52)",
+   "signature": "33D57ZycWMa76wbjpPL5F8LcaJ1GeuXcQXthXdpNzyK43qpEwGtETUmKHr8X7JhfNe22KRMzpd3rArd22bBWHYYF",
+   "signer": "keeper test wallet",
+   "position": "A2prt6oxerVG4ZnxVETBq25m2J3oEx8hZnAigfVAKLBG"
+  },
+  {
+   "what": "trigger_position: Pyth $63.1374681 <= $63.52, in window",
+   "signature": "2gwnBrKi4nu2LLhQ2bBBZDfbqnvt17pQnLLkTG8HUhP1zVeLkijP9AwtPHLv69LuTajxgdzNWeVoPxDz3Sr7yyms",
+   "signer": "keeper wallet",
+   "position": "A2prt6oxerVG4ZnxVETBq25m2J3oEx8hZnAigfVAKLBG"
+  },
+  {
+   "what": "claim_payout: 1 TEST USDC, no oracle account",
+   "signature": "5Qjf7NtGC9UdezzxuxtNjNdgMJtZtzKPYrRozNHKRjsZDeLik4GNX5AHKsDXhc3MB1sQUU3yzQa4CBFsffhjU5mZ",
+   "signer": "keeper test wallet",
+   "position": "A2prt6oxerVG4ZnxVETBq25m2J3oEx8hZnAigfVAKLBG"
+  },
+  {
+   "what": "Refused buy_shield landed on devnet: WrongSideOfStrike (6007), log in PROOFS \u00a77",
+   "signature": "39XggPCVnTzXTNQqkYcBnai8zhtFMZzWLHhaHuo8eLFCsmqpfWVSk6FpSVeCx1rKPxXAg16uV9UmfsBxFE9hejME",
+   "signer": "keeper test wallet"
+  }
  ]
 }

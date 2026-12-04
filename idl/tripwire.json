@@ -10,7 +10,7 @@
     {
       "name": "buy_shield",
       "docs": [
-        "Buy fixed-payout touch protection. All SPEC buy rules are enforced here."
+        "Buy fixed-payout touch protection. All SPEC buy rules are enforced in buy::execute_buy."
       ],
       "discriminator": [
         126,
