@@ -229,3 +229,13 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
   owned by the Pyth receiver. It fails if any claim touched one, or if a result differs from the expected one.
 - D77 The README states only facts from runs in this repo. Not claimed: a live Vercel app (not deployed),
   withdraw_free/set_paused on devnet (tests only), the wallet-extension click path, Hermes posting.
+
+## Verification fixes (after docs/VERIFICATION_REPORT.md)
+- D78 A18 clamp: no instruction sets buy_max_age_secs, so `MAX_BUY_MAX_AGE_SECS` is enforced by a compile-time
+  assert on the same source line (adding lines shifted embedded line numbers and changed the binary; the
+  single-line form keeps sha256 86272b8f…, identical to the deployed program, so no redeploy).
+- D79 Trigger coverage is stated plainly: with Hermes at HTTP 429, only wicks caught by a push-feed update
+  (about 31 s cadence) are provable.
+- D80 No close instructions: adding them needs a program upgrade near the freeze. Rent per account is documented
+  instead (Series 0.00052015 SOL, Position 0.00066435 SOL).
+- D81 /api/agent/quotes is not a SPEC route and is not built; no document claims it.

@@ -105,7 +105,11 @@ I1, I2 and I5 are also checked live against devnet on `/proof`.
   published in `(purchase_ts, expiry_ts]`, touch the strike and have confidence ≤ 1%. It has no age-versus-now
   check: the window is the rule.
 - Triggers in this build use the push-feed account, while its current update lies inside the position's window.
-  Posting older Hermes updates is coded but unverified, because our Hermes key returns HTTP 429.
+  Posting older Hermes updates is coded but unverified, because our Hermes key returns HTTP 429 (last checked
+  2026-12-04 20:50 UTC).
+- **What this means:** a wick can be proven only if a push-feed update (about every 31 s on devnet) is published
+  while the price is past the strike. A wick that starts and ends between two push updates leaves no on-chain
+  proof in this build, and that position cannot be triggered.
 
 ## Autopilot (L1, shipped)
 
@@ -169,6 +173,15 @@ lets `scripts/gen_phi_table.py --check` re-derive the pricing reference. Without
 says so.
 
 <!-- VERIFY TIMING START -->
+Measured runs of `npm run verify` on the author's laptop (WSL2):
+
+| Run | Time | Where the time goes |
+|---|---:|---|
+| Warm (build cache present), 2026-12-04 20:55 UTC | **102 s** | Next.js build 48 s, Rust tests 43 s (fuzz 17 s) |
+| Fresh `git clone` from GitHub, no `target/`, no `.venv` | **931 s** (+40 s `npm ci`) | first Anchor build 410 s, first Rust test compile 400 s |
+
+The SPEC's "about 2 minutes" holds only for warm runs. A fresh clone spends most of its time compiling the program
+and LiteSVM once. `VERIFY_SKIP_APP=1 npm run verify` skips the Next.js build.
 <!-- VERIFY TIMING END -->
 
 Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`):
@@ -207,7 +220,8 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 - Positions are PDAs, not transferable tokens. There are no LP shares.
 - Phoenix: not done. The time-boxed check found no usable perp mark, so perp inputs are manual.
 - Trigger examples come from keeper test wallets and the project's UI test wallet, not independent users.
-- Hermes update posting is untested (HTTP 429).
+- Hermes update posting is untested (HTTP 429). So only wicks that a push-feed update (about every 31 s) catches
+  can be proven; shorter wicks cannot.
 - Not audited. No guarantee of any outcome.
 
 ## Trust assumptions
@@ -226,8 +240,14 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 - The first load of `/proof` on the public devnet RPC can take about 45 s, because the RPC refuses batched
   transaction reads.
 - Not deployed to Vercel yet. The keeper runs on one machine.
+- Accounts are never closed. Each Series keeps 0.00052015 SOL of rent (paid by the keeper) and each Position
+  0.00066435 SOL (paid by the buyer, or by the agent for Autopilot), read from devnet accounts. Expired series stay
+  on chain; the app and API show only the newest live batch per expiry.
+- `buy_max_age_secs` is fixed at 60 s: no instruction changes it. A18's ≤ 120 s clamp is checked at compile time.
 - The Phantom/Solflare click path has not been exercised by an automated run. The same transactions were signed
   headlessly through the app's routes.
+- Mobile layout: /trade, /positions, /guard and /proof were rendered in headless Chromium at 390 × 844 px with
+  no horizontal overflow and no page errors (wallet not connected).
 
 ## Run it
 

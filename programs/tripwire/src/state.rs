@@ -18,7 +18,7 @@ pub const DEFAULT_FEE_BPS: u16 = 30;
 pub const DEFAULT_GRACE_SECS: u32 = 3_600;
 /// A18: buy reads the devnet push feed (~31 s cadence measured in Phase 0).
 pub const DEFAULT_BUY_MAX_AGE_SECS: u32 = 60;
-pub const MAX_BUY_MAX_AGE_SECS: u32 = 120;
+pub const MAX_BUY_MAX_AGE_SECS: u32 = 120; const _: () = assert!(DEFAULT_BUY_MAX_AGE_SECS <= MAX_BUY_MAX_AGE_SECS); // A18 clamp: no setter exists, so it is checked at compile time
 pub const MIN_SIGMA_BPS: u32 = 3_000;
 pub const MAX_SIGMA_BPS: u32 = 20_000;
 pub const DEFAULT_MAX_CONF_BPS: u16 = 100;

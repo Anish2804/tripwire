@@ -28,7 +28,8 @@ live from the screen, never typed into the narration in advance.
 - Proof explorer: price, confidence, publish time inside the purchase-to-expiry window, all marked ✓.
 - Point at the claim row: "Oracle accts 0".
 > "Anyone can trigger, even with our keeper off. The claim reads no oracle at all: once triggered, the payout is
-> fixed."
+> fixed. One limit: in this build a wick is provable only if a Pyth push update, about every 31 seconds, lands
+> inside it."
 
 **1:30–1:50 Scenario table, Autopilot arm and revoke** (`/trade` scenario table → `/guard`)
 - Scenario table with the MANUAL badge.

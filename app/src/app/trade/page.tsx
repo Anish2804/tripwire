@@ -97,7 +97,7 @@ export default function TradePage() {
 
       <div className="grid gap-4 md:grid-cols-5">
         {/* selection */}
-        <section className="card space-y-4 md:col-span-3">
+        <section className="card min-w-0 space-y-4 md:col-span-3">
           <div>
             <div className="label mb-1">Protect a</div>
             <div className="grid grid-cols-2 gap-2">
@@ -125,11 +125,11 @@ export default function TradePage() {
               <ul className="divide-y divide-line rounded-md border border-line">
                 {ladder.map((s) => (
                   <li key={s.address}>
-                    <button onClick={() => setSel(s.address)} className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm ${sel === s.address ? "bg-wash font-semibold" : ""}`}>
-                      <span className="w-20 num">{s.strike.display.replace(/(\.\d{2})\d+$/, "$1")}</span>
-                      <span className="w-16 num text-sub">{s.ladder_pct}</span>
-                      <span className="w-24 num text-sub">{s.distance_from_spot} away</span>
-                      <span className="flex-1 text-right num">
+                    <button onClick={() => setSel(s.address)} className={`flex w-full items-center gap-2 px-3 py-2 sm:gap-3 text-left text-sm ${sel === s.address ? "bg-wash font-semibold" : ""}`}>
+                      <span className="w-16 shrink-0 num sm:w-20">{s.strike.display.replace(/(\.\d{2})\d+$/, "$1")}</span>
+                      <span className="w-14 shrink-0 num text-sub sm:w-16">{s.ladder_pct}</span>
+                      <span className="hidden w-24 shrink-0 num text-sub sm:inline">{s.distance_from_spot} away</span>
+                      <span className="min-w-0 flex-1 text-right num">
                         {s.indicative.buyable && s.indicative.quote ? `${s.indicative.quote.total.display.replace(" TEST USDC", "")} · ${s.indicative.quote.touch_probability}` : <span className="text-xs text-warn">{s.indicative.refusal?.error === "Snapshot" ? "snapshot" : s.indicative.refusal?.message}</span>}
                       </span>
                     </button>
@@ -146,7 +146,7 @@ export default function TradePage() {
         </section>
 
         {/* ticket */}
-        <section className="card space-y-3 md:col-span-2">
+        <section className="card min-w-0 space-y-3 md:col-span-2">
           <h2 className="font-bold">Ticket</h2>
           {!selected ? <p className="text-sm text-sub">Pick a strike.</p> : qErr ? <ErrorBox error={qErr} /> : !quote ? <p className="text-sm text-sub">Pricing…</p> : (
             <>
