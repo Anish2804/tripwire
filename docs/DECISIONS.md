@@ -64,4 +64,23 @@
   status, claim not releasing locked, buffer 0.4%, no Full check) were each caught by the suite, then reverted.
 - D25 pyth_smoke closed on devnet (0.226736475 SOL reclaimed) and removed from the workspace. Its LiteSVM
   coverage is superseded by refusals.rs (t01, t06, t07, t14, t15).
-- OPEN for the next phase: fuzz (A4, 300 sequences), devnet deploy, seed script, first real devnet buy.
+
+## Phase 3 (2026-12-04)
+- D26 Fuzz: SplitMix64, deterministic (FUZZ_SEED, FUZZ_SEQUENCES env). 300 × 40 steps; ops per A4 plus spot moves,
+  fund and new series so sequences stay alive. Every sequence ends by settling all positions (locked must reach 0)
+  and withdrawing all free funds. The test asserts that each happy path succeeded at least once.
+- D27 `[profile.dev.package."*"] opt-level = 2`: dependencies (LiteSVM/SVM runtime) are optimised in test builds.
+  Fuzz went from 222 s to 17 s; our own crates stay debug (overflow checks on).
+- D28 TS client = IDL-driven Borsh coder (scripts/lib/client.ts) over the committed idl/tripwire.json
+  (verify.sh checks it equals the build). Reason: @coral-xyz/anchor 0.29 (pinned by the Pyth SDK) cannot read
+  Anchor 1.x IDLs. All amounts are bigint. package.json is now "type": "commonjs" (Phase 0: the Pyth SDK only
+  loads via require).
+- D29 TEST USDC mint has a vanity address starting with `TEST` (TESTpCnDEY4E…) so it is labelled in any explorer.
+  Mint authority = admin. Minted: admin 100k, faucet 1M, farm 1k.
+- D30 Program upgrade authority = admin wallet (required by init_vault's upgrade-authority check).
+- D31 Public devnet RPC returns 429 under bursts. The seed throttles (1.2 s/tx), persists progress after every step
+  and supports --resume-from. A 429 during confirmation does NOT mean the transaction failed (series 3 landed
+  anyway). The keeper must re-read chain state before retrying. SPEC suggests the OrbitFlare free RPC; RPC_URL
+  currently points at the public endpoint.
+- D32 The first devnet buy used the 24h Down 5% series with 1 TEST USDC payout and max_cost = payout. The premium
+  matched the Python reference exactly.

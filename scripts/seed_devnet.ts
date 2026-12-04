@@ -2,7 +2,9 @@
 // and the strike ladder from SPEC "PRODUCT RULES". Idempotent for mint/vault/market; every run creates
 // a fresh ladder (the keeper will maintain it later). Writes deployments/devnet.json (public data only).
 //
-// Usage: npx tsx scripts/seed_devnet.ts
+// Usage: npx tsx scripts/seed_devnet.ts [--resume-from <series_id>]
+//   --resume-from: continue an interrupted ladder whose first series id was <series_id>; series that already
+//   exist on chain are adopted (in ladder order) instead of re-created.
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 import {
@@ -19,6 +21,8 @@ c.loadEnv();
 const RPC = process.env.RPC_URL ?? "https://api.devnet.solana.com";
 const GENESIS_DEVNET = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
 const OUT = join(__dirname, "../deployments/devnet.json");
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const TX_GAP_MS = 1_200; // public devnet RPC rate limits (429) bursts
 
 const VAULT_FUND = 50_000n * c.USDC; // TEST USDC
 const ADMIN_MINT = 100_000n * c.USDC;
@@ -42,6 +46,8 @@ async function send(conn: Connection, label: string, ixs: TransactionInstruction
     const sig = await sendAndConfirmTransaction(conn, new Transaction().add(...ixs), signers, { commitment: "confirmed" });
     console.log(`  ${label}: ${sig}`);
     rec.signatures[label] = sig;
+    writeFileSync(OUT, JSON.stringify(rec, null, 2) + "\n"); // persist progress
+    await pause(TX_GAP_MS);
     return sig;
   } catch (e) {
     if (e instanceof SendTransactionError) console.error(`  ${label} FAILED`, await e.getLogs(conn).catch(() => e.logs));
@@ -142,21 +148,37 @@ async function main() {
   rec.ladder_spot_1e6 = spot.toString();
   rec.ladder_spot_publish_time = px.publishTime.toString();
   const CENT = 10_000n;
+  const onChainCount = (await c.fetchDecoded<c.Market>(conn, "Market", market))!.series_count;
+  const ri = process.argv.indexOf("--resume-from");
+  const start = ri > 0 ? BigInt(process.argv[ri + 1]) : onChainCount;
+  if (start > onChainCount) throw new Error(`--resume-from ${start} > series_count ${onChainCount}`);
+  rec.ladder_start_id = start.toString();
+  let id = start;
   for (const tier of LADDER) {
     const expiry = now + BigInt(tier.secs);
     for (const bps of tier.pcts) {
       for (const kind of ["Down", "Up"] as const) {
-        const raw = kind === "Down" ? spot * (10_000n - BigInt(bps)) / 10_000n : spot * (10_000n + BigInt(bps)) / 10_000n;
-        const strike = ((raw + CENT / 2n) / CENT) * CENT; // nearest cent
-        const m = (await c.fetchDecoded<c.Market>(conn, "Market", market))!;
-        const id = m.series_count;
-        const series = c.seriesPda(market, id);
         const label = `${tier.label} ${kind} ${(bps / 100).toFixed(1)}%`;
-        const sig = await send(conn, `create_series ${label}`, [c.ix("create_series", {
-          authority: keeper.publicKey, vault_state: c.vaultPda(), market, series,
-        }, { series_id: id, kind, strike, expiry_ts: expiry })], [keeper], rec);
-        delete rec.signatures[`create_series ${label}`];
-        rec.series.push({ label, id: id.toString(), series: series.toBase58(), kind, strike_1e6: strike.toString(), expiry_ts: expiry.toString(), signature: sig });
+        const series = c.seriesPda(market, id);
+        if (id < onChainCount) {
+          // adopt a series created by the interrupted run (same ladder order)
+          const s = (await c.fetchDecoded<c.Series>(conn, "Series", series))!;
+          if (s.kind !== kind) throw new Error(`resume mismatch at id ${id}: on-chain ${s.kind}, ladder ${kind}`);
+          const sigs = await conn.getSignaturesForAddress(series, { limit: 1 });
+          console.log(`  adopted ${label}: series ${id} strike ${c.fmtUsd(s.strike)} (created ${sigs[0]?.signature})`);
+          rec.series.push({ label, id: id.toString(), series: series.toBase58(), kind, strike_1e6: s.strike.toString(), expiry_ts: s.expiry_ts.toString(), signature: sigs[0]?.signature, adopted_on_resume: true });
+          await pause(TX_GAP_MS);
+        } else {
+          const raw = kind === "Down" ? spot * (10_000n - BigInt(bps)) / 10_000n : spot * (10_000n + BigInt(bps)) / 10_000n;
+          const strike = ((raw + CENT / 2n) / CENT) * CENT; // nearest cent
+          const sig = await send(conn, `create_series ${label}`, [c.ix("create_series", {
+            authority: keeper.publicKey, vault_state: c.vaultPda(), market, series,
+          }, { series_id: id, kind, strike, expiry_ts: expiry })], [keeper], rec);
+          delete rec.signatures[`create_series ${label}`];
+          rec.series.push({ label, id: id.toString(), series: series.toBase58(), kind, strike_1e6: strike.toString(), expiry_ts: expiry.toString(), signature: sig });
+          writeFileSync(OUT, JSON.stringify(rec, null, 2) + "\n");
+        }
+        id += 1n;
       }
     }
   }

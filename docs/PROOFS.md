@@ -1,0 +1,128 @@
+# Tripwire: proofs (devnet, TEST USDC, unaudited)
+
+Every line here comes from a command that was actually run. Devnet only. **TEST USDC is a token we minted
+ourselves on devnet. It is not real USDC and has no value.** Wallets marked "keeper test wallet" are ours and
+are not users.
+
+Tripwire compensates a wick-out with fixed USDC; it does not stop liquidation on your perp venue.
+
+## 1. Tests (`npm run verify`, no keys, no network, about 45 s)
+
+Run on 2026-12-04 at commit `bfc502c` (program source unchanged since):
+
+| Suite | Result | What it covers |
+|---|---|---|
+| `tests/pricing.rs` | **11 passed, 0 failed** | Φ table == scipy; 1,170 vectors identical to the Python integer reference; ln error 4.4e-6 vs `math.log`; monotone in distance and time; clamps; rounding; utilisation cap exact |
+| `tests/admin.rs` | **19 passed, 0 failed** | init/fund/withdraw/market/series/pause; A14 #29 (fund), #31 (series/market seeds), #32 (all admin instructions) |
+| `tests/refusals.rs` | **27 passed, 0 failed** | SPEC tests 1-20, A14 #29-31, FutureOracleTimestamp, TooLateToBuy, PayoutOutOfRange, NotOwner, full lifecycle |
+| `tests/fuzz.rs` | **1 passed (300 sequences × 40 steps)** | A4: I1-I4 and the vault ledger asserted after every step, then full settlement to locked = 0 |
+| **Total** | **58 tests, 0 failed** | |
+
+Fuzz run (base seed `0x7419`, deterministic). Successful and refused operations across 300 sequences:
+
+```
+advance        ok   1460   refused      0
+buy            ok   1165   refused   1771
+claim          ok    117   refused   1061
+expire         ok     82   refused    669
+fund           ok    190   refused      0
+set_paused     ok    492   refused      0
+trigger        ok    295   refused   1435
+withdraw_free  ok    539   refused    150
+```
+
+Mutation checks (each deliberate weakening was caught, then reverted; the deployed binary comes from unmutated
+source): no ProofBeforePurchase, no pause check on buy, claim ignoring status, claim not releasing locked,
+buffer 0.4% instead of 0.5%, no Full-verification check (refusal suite); withdraw_free ignoring locked
+(fuzz: "I1 violated" at sequence 2); no admin check on set_paused, no upgrade-authority check on init_vault
+(admin suite).
+
+## 2. Program on devnet
+
+| | |
+|---|---|
+| Program id | **`TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif`** |
+| Deploy signature | `2PyEWRjDHzfi5Yo8NGiMbsRU2p73ksHmdnVxAgrPgwfTyu4cRgV1og97JHas44kGAesQj2zbs6rCsCeNjprHDmon` |
+| Upgrade authority | `26veNMBPeh54dvbAgNajRfsMSv1ifQtZbp2oVDqCdqT8` (admin) |
+| ProgramData | `8CiDXGveTJPwWxhAYwdXgbtNxcr3uqG9Y3eNPF2WhVwc`, 427,328 bytes, slot 529460562 |
+| Binary sha256 | `0ceed161055a5e077359a05d604107c8dc0c72d1981c5523394f0edf28d29eb7`, identical for the local build and `solana program dump` of the deployed program |
+
+Explorer: https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet
+
+## 3. Seed (`scripts/seed_devnet.ts`)
+
+| Step | Signature |
+|---|---|
+| Create TEST USDC mint `TESTpCnDEY4EvNj9XfvPeKpn2iWNgywrQPwmAM4UeiF` (6 decimals, authority = admin) | `2QMoLQWv4ECQGXQi7KpWmTxBATCfYAZJdoscivUUZnQe7yJvvHyVoSaFwpG9TgAXtLH2WPKPRvcYkZdou4tuWBdJ` |
+| init_vault (keeper = `13Bfg1SxnWabzcVaoVSm6AQ3RGuoaUbFTTshtBuUThYG`) | `36YbPQLq95EJQQ6XDhSYpt4D4cCF7m9dNuPB3iS8xg71Erwo8F1Q2reJMv4Whd4uJPkdTpB9spMvLYL1xZ9Y47B6` |
+| fund_vault 50,000 TEST USDC | `kfSrKiGFJUvsY6ax6di5Gfqyw75eLPprSeqfj8ZXYJR6d25t8PenMCdxRW1msYom4UuDGKZdR8Md6tUs7YEfoXX` |
+| upsert_market SOL/USD (sigma 8000 bps fixed default, max conf 100 bps) | `b9o9WiCdUJLnaesgGpmwpQkhrEJsSsxxqBf1p543UR6KGkpKPJKxwmhQUHd6wwm77AFhVbzuS5XdAmNwb2kvXCw` |
+| upsert_market (re-run, same values) | `53EV1F6dMA1byFgYtGXNN3Loh71XozxdJRTR1PuwuT6DT9gVLJbWzkR96EyrKAm2YxqThqAJT6DmoeqGcp7TTyiq` |
+
+TEST USDC minted: admin 100,000 · faucet 1,000,000 · farm (keeper test wallet) 1,000.
+Vault state `kgRrjx4HBfZ1rU8pLoGZVfma7Yj9VnWDEMq69K6Tipg`: vault_token `CR7M2Eo2mL7MWc9Lq1aqENwzqMCMesstAvnKsfAYDL4o`,
+fee_token `J2PcVqMaD7hszEMmvNspNv5RNRZGXvWJQBkECtJP2VLL`, fee 30 bps, max utilisation 8000 bps,
+buy max age 60 s, grace 3600 s.
+
+**Strike ladder** (SPEC "PRODUCT RULES"), created by the keeper wallet. Strikes are rounded to the cent around
+the live Pyth spot from the devnet push feed. The first run read $64.358211; the resumed run (series 4-23)
+read $64.348817. Per-series signatures are in `deployments/devnet.json`. The first run hit public-RPC 429s
+after 4 series; `--resume-from 0` adopted those 4 instead of duplicating them.
+
+| Label | id | Kind | Strike | expiry_ts | Series |
+|---|---|---|---|---|---|
+| 1h Down 0.6% | 0 | Down | $63.97 | 1796409360 | `GMs317arE8QxRpm8FHXT5NNWuYMGzqTzw66U4Xncp8pj` |
+| 1h Up 0.6% | 1 | Up | $64.74 | 1796409360 | `AmonwwmGTVrCxBtWYwNLnps3egRknDEsAAa47X656TCV` |
+| 1h Down 1.0% | 2 | Down | $63.71 | 1796409360 | `6jyfFTTkumrNBSz9vbheQhJTnGYADFm7sqaf9zrZt7NX` |
+| 1h Up 1.0% | 3 | Up | $65.00 | 1796409360 | `8X28dzBTRwdV7qw2bh5z4pXb7aAJpevqNwVrzTRRc4K6` |
+| 8h Down 1.0% | 4 | Down | $63.71 | 1796434604 | `9ANMg8e4YV4GZaxEhxJ33qmgdF6bSKpWfduXhM1npJmm` |
+| 8h Up 1.0% | 5 | Up | $64.99 | 1796434604 | `DmfungcmEVoSSh4oeYRffySrDhHUkUVUKtWVmRzbUnpC` |
+| 8h Down 3.0% | 6 | Down | $62.42 | 1796434604 | `KzJ8zsSh8XnHPXdysmkU2LF6SA2WBgUGdrqiuPWYVbD` |
+| 8h Up 3.0% | 7 | Up | $66.28 | 1796434604 | `CCYyJGpfFynvL3RxzVUPADyWbAGdVsxjcREydbaqme4V` |
+| 8h Down 5.0% | 8 | Down | $61.13 | 1796434604 | `4yzDQaYUFC5TrG3BxPEqTefpHeMaeJqnLfBr12EyDfWg` |
+| 8h Up 5.0% | 9 | Up | $67.57 | 1796434604 | `67SizeQtwGdrzxpY9Z7z1D4CDFukiWECUzTCpkGbhArb` |
+| 24h Down 3.0% | 10 | Down | $62.42 | 1796492204 | `BW3wcmy6qidmdHCadcnDR9qYN8ipkLugggkxGpegJhna` |
+| 24h Up 3.0% | 11 | Up | $66.28 | 1796492204 | `4nS37SckCmTJY2f62Let1RLrE8yKXxdiBw4jzcRbezrR` |
+| 24h Down 5.0% | 12 | Down | $61.13 | 1796492204 | `4ZmBNrHyckDVETThPCoKDNRDKaPk4tBUixQZHJMSDZqG` |
+| 24h Up 5.0% | 13 | Up | $67.57 | 1796492204 | `9JYvhXZuDaBVFGkae4ecpN1HM9dXfVPqKcPC9gtTykN2` |
+| 24h Down 9.0% | 14 | Down | $58.56 | 1796492204 | `BKbjzCzbC3gMibohHEk5ipMuBKXaE2qdQJNggcvwjNg4` |
+| 24h Up 9.0% | 15 | Up | $70.14 | 1796492204 | `7LcwvMzZjVCV8tMHXBiddB88DSBvvMxGumeo49utr1s3` |
+| 24h Down 12.0% | 16 | Down | $56.63 | 1796492204 | `GbmP5mGnrTQ6k38haQ5dhXXn99vvrMdhFmKzsMDKckYS` |
+| 24h Up 12.0% | 17 | Up | $72.07 | 1796492204 | `6fCuG8Qdqf16J4iEahTJCLvD4KFCr4EiPJK1pb5ErW8D` |
+| 7d Down 5.0% | 18 | Down | $61.13 | 1797010604 | `2fxdC81sVWd8TaC8ZxENY9mNfbJRYk2NPpGk9TpsUmGN` |
+| 7d Up 5.0% | 19 | Up | $67.57 | 1797010604 | `4E9L88txNoU6EFrFvssKDLAQJYR6zAw4mQoWJWeJkTqo` |
+| 7d Down 9.0% | 20 | Down | $58.56 | 1797010604 | `4bEVRcYYv2vEkvV7a9eriq9uoXFuZQh2yG6NuWZn6Utr` |
+| 7d Up 9.0% | 21 | Up | $70.14 | 1797010604 | `HW5z8HBxsS1TYv3w2iiEUffFoNPqhFUv4xacebKDDZT6` |
+| 7d Down 12.0% | 22 | Down | $56.63 | 1797010604 | `DDBbTYNjj7Uo7w9KsSfUgeJvxhEtqKRvsoaxwjLSRDHW` |
+| 7d Up 12.0% | 23 | Up | $72.07 | 1797010604 | `EzdsWfe1rfUvXk9BMkuGcmisDURRCpvY9MpDQkbdUmwd` |
+
+## 4. First real buy_shield against the live Pyth feed
+
+Buyer: farm wallet `G4qXWxF5HSaAo5JErGnzkB4v6xbLF2KWixtB8zK3CuvG`, **keeper test wallet, not a user**.
+
+| | |
+|---|---|
+| **Signature** | **`5FrFLNHDqGHDxxpTeFPFKeTdnkvwparwbAjkV5qDkEZrXt9rQbzXf2N6HDcfrTL5ER3BCG3WZ9nBN48UBE32AxiJ`** |
+| Explorer | https://solscan.io/tx/5FrFLNHDqGHDxxpTeFPFKeTdnkvwparwbAjkV5qDkEZrXt9rQbzXf2N6HDcfrTL5ER3BCG3WZ9nBN48UBE32AxiJ?cluster=devnet |
+| Series | 24h Down 5.0%, strike $61.13 (`4ZmBNrHyckDVETThPCoKDNRDKaPk4tBUixQZHJMSDZqG`) |
+| Oracle account | Pyth devnet push feed `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE` (owner = Pyth receiver, Full) |
+| Oracle reading (from the on-chain ShieldBought event) | spot $64.091251, publish_time 1796405876 |
+| purchase_ts | 1796405885 (oracle age 9 s at purchase) |
+| Position | `5MHh7HaPxiKit8F93zdRSJ6KzXqDCC3N8NEQFr17nhde`, status Active |
+| Payout / premium / fee | 1.000000 / **0.258864** / 0.000777 TEST USDC |
+| p (1e6) | 258864 (25.89%) |
+| Compute units | 30,850 |
+
+**Independent check:** `scripts/gen_phi_table.py` (Python integer reference) with the same inputs (spot $64.091251,
+strike $61.13, tau 86,319 s, sigma 8000 bps, empty vault) gives **p = 258864, premium = 258864, fee = 777**, identical
+to the on-chain result. The exact continuous model gives p = 0.258378, so the on-chain price is 0.19% above it
+(vault-favouring by design).
+
+Balances after the buy: vault_token 50,000.258864 TEST USDC (= 50,000 + premium), fee_token 0.000777 (= fee).
+Vault state read back from chain: locked_usdc 1000000 (= payout), active_count 1, grace 3600 s, paused false;
+market SOL/USD series_count 24, sigma 8000, max conf 100, feed id ef0d8b6f…80b56d.
+
+## Not yet proven on devnet
+- trigger_position, claim_payout and expire_position have **not** been executed on devnet yet (LiteSVM only).
+  Real trigger and claim signatures will come from the touch farm (keeper phase).
+- Posting a Hermes update to devnet is untested (Hermes key rate-limited; A9 live-window fallback chosen).

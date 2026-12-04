@@ -1,0 +1,266 @@
+{
+  "signatures": {
+    "create_test_usdc_mint": "2QMoLQWv4ECQGXQi7KpWmTxBATCfYAZJdoscivUUZnQe7yJvvHyVoSaFwpG9TgAXtLH2WPKPRvcYkZdou4tuWBdJ",
+    "init_vault": "36YbPQLq95EJQQ6XDhSYpt4D4cCF7m9dNuPB3iS8xg71Erwo8F1Q2reJMv4Whd4uJPkdTpB9spMvLYL1xZ9Y47B6",
+    "fund_vault": "kfSrKiGFJUvsY6ax6di5Gfqyw75eLPprSeqfj8ZXYJR6d25t8PenMCdxRW1msYom4UuDGKZdR8Md6tUs7YEfoXX",
+    "upsert_market_first": "b9o9WiCdUJLnaesgGpmwpQkhrEJsSsxxqBf1p543UR6KGkpKPJKxwmhQUHd6wwm77AFhVbzuS5XdAmNwb2kvXCw",
+    "upsert_market": "53EV1F6dMA1byFgYtGXNN3Loh71XozxdJRTR1PuwuT6DT9gVLJbWzkR96EyrKAm2YxqThqAJT6DmoeqGcp7TTyiq"
+  },
+  "series": [
+    {
+      "label": "1h Down 0.6%",
+      "id": "0",
+      "series": "GMs317arE8QxRpm8FHXT5NNWuYMGzqTzw66U4Xncp8pj",
+      "kind": "Down",
+      "strike_1e6": "63970000",
+      "expiry_ts": "1796409360",
+      "signature": "3zbBBLxD7GvJiQrdman7Q3b8DsGg3tMbW8ohxdZPeeyYDSBYT6nfhcYT3YaodFW7GXDUzAbgg29C7wxrV2ZEYYSY",
+      "adopted_on_resume": true
+    },
+    {
+      "label": "1h Up 0.6%",
+      "id": "1",
+      "series": "AmonwwmGTVrCxBtWYwNLnps3egRknDEsAAa47X656TCV",
+      "kind": "Up",
+      "strike_1e6": "64740000",
+      "expiry_ts": "1796409360",
+      "signature": "YNf5KkaaoYPrfnGvnTcwC84WRZ5KkR1RU1rC76oNSCoRQ1y7WWhyuPwtRe9hqo6jM4rYZ2utY99U89TaDpiumZG",
+      "adopted_on_resume": true
+    },
+    {
+      "label": "1h Down 1.0%",
+      "id": "2",
+      "series": "6jyfFTTkumrNBSz9vbheQhJTnGYADFm7sqaf9zrZt7NX",
+      "kind": "Down",
+      "strike_1e6": "63710000",
+      "expiry_ts": "1796409360",
+      "signature": "4HiCTibh1nRA1m6byNuXsFStt2KKDFsYZnBAKJXUJEmA6V37KyDNevpddZ2TEvFpq8ARhFFiedwYRDAm5rL6AeNz",
+      "adopted_on_resume": true
+    },
+    {
+      "label": "1h Up 1.0%",
+      "id": "3",
+      "series": "8X28dzBTRwdV7qw2bh5z4pXb7aAJpevqNwVrzTRRc4K6",
+      "kind": "Up",
+      "strike_1e6": "65000000",
+      "expiry_ts": "1796409360",
+      "signature": "yDvWe7tYwNpawW7NzwLveUjBs7fkSVD7tjwehXJc2DgbVctaCjpfgCwKuqakAgPTB5SWH1ZaaADMjRTJiFJbg42",
+      "adopted_on_resume": true
+    },
+    {
+      "label": "8h Down 1.0%",
+      "id": "4",
+      "series": "9ANMg8e4YV4GZaxEhxJ33qmgdF6bSKpWfduXhM1npJmm",
+      "kind": "Down",
+      "strike_1e6": "63710000",
+      "expiry_ts": "1796434604",
+      "signature": "3kqzLEeGCYftZdfoBP8rr1VXTy8mqyUzk58VT85A7NsMB6XvcxELa49uXknM1MPLERMW1F6fG23Ljd8kW1wWJfXg"
+    },
+    {
+      "label": "8h Up 1.0%",
+      "id": "5",
+      "series": "DmfungcmEVoSSh4oeYRffySrDhHUkUVUKtWVmRzbUnpC",
+      "kind": "Up",
+      "strike_1e6": "64990000",
+      "expiry_ts": "1796434604",
+      "signature": "RJ4KyXXZm7qSuG5qsb24ifqT66hAziRT6S3qUJt34YumL2W72QStyLDKCGxoNpNdAjVVh4KJRfTG9MabSLWqfw1"
+    },
+    {
+      "label": "8h Down 3.0%",
+      "id": "6",
+      "series": "KzJ8zsSh8XnHPXdysmkU2LF6SA2WBgUGdrqiuPWYVbD",
+      "kind": "Down",
+      "strike_1e6": "62420000",
+      "expiry_ts": "1796434604",
+      "signature": "2YvWPPwArrS59vA9za71gbHGGDTzCrmXfBYs3c7231wJAqsTTe5jCXKj5VFz8boMHvz2pUCfWR2SFCYgMkrh79vN"
+    },
+    {
+      "label": "8h Up 3.0%",
+      "id": "7",
+      "series": "CCYyJGpfFynvL3RxzVUPADyWbAGdVsxjcREydbaqme4V",
+      "kind": "Up",
+      "strike_1e6": "66280000",
+      "expiry_ts": "1796434604",
+      "signature": "2aZXmzWXbTydiLm4UQCLbqZYQL9WWn31Z1P3u8eBQ4cqP2yHAhbBZrA1J1D9HD6ZxDsDvt99Bck5a3U6YhFq5VdM"
+    },
+    {
+      "label": "8h Down 5.0%",
+      "id": "8",
+      "series": "4yzDQaYUFC5TrG3BxPEqTefpHeMaeJqnLfBr12EyDfWg",
+      "kind": "Down",
+      "strike_1e6": "61130000",
+      "expiry_ts": "1796434604",
+      "signature": "JkYAeVGWHcythLBJrrL6JNeGrrW5pCAuengc2jssbQBmg94UyXJR1735f6x6LNhMpMNrtQUyg1qgUme6f6vX1gB"
+    },
+    {
+      "label": "8h Up 5.0%",
+      "id": "9",
+      "series": "67SizeQtwGdrzxpY9Z7z1D4CDFukiWECUzTCpkGbhArb",
+      "kind": "Up",
+      "strike_1e6": "67570000",
+      "expiry_ts": "1796434604",
+      "signature": "4k9WQBpjQxf1Urs1TaVmGkxyw4zwn3paE76ZBiuA9ycbxiP1v4sCisZ3GTYfyC9KVJLvtZ381nb7UU8kkj15Uhc3"
+    },
+    {
+      "label": "24h Down 3.0%",
+      "id": "10",
+      "series": "BW3wcmy6qidmdHCadcnDR9qYN8ipkLugggkxGpegJhna",
+      "kind": "Down",
+      "strike_1e6": "62420000",
+      "expiry_ts": "1796492204",
+      "signature": "xhGrEMNJHs4F3D7TJ5tC6KRqWwgbWxsdn3qEHggxEyz18CUpJxN9tXbQssiNopfVNcwDWyaQ77CmQyNiUThSQkm"
+    },
+    {
+      "label": "24h Up 3.0%",
+      "id": "11",
+      "series": "4nS37SckCmTJY2f62Let1RLrE8yKXxdiBw4jzcRbezrR",
+      "kind": "Up",
+      "strike_1e6": "66280000",
+      "expiry_ts": "1796492204",
+      "signature": "62yV2wDyKJqzVesRMniZniabkyhLd5iMp2MMYmMGPUonGh6vHSbBFJ2omHywPV8LnDZftPJoVRbZyEYNHWyk2CZj"
+    },
+    {
+      "label": "24h Down 5.0%",
+      "id": "12",
+      "series": "4ZmBNrHyckDVETThPCoKDNRDKaPk4tBUixQZHJMSDZqG",
+      "kind": "Down",
+      "strike_1e6": "61130000",
+      "expiry_ts": "1796492204",
+      "signature": "2JQq7uBDVHnP1wGJNrBus7wAeK9Bh2E8AM64hDfA9CygVh8sB9sD5AwyRkmK98dXdZgkeVGwzbxqbkK9dQnWttF6"
+    },
+    {
+      "label": "24h Up 5.0%",
+      "id": "13",
+      "series": "9JYvhXZuDaBVFGkae4ecpN1HM9dXfVPqKcPC9gtTykN2",
+      "kind": "Up",
+      "strike_1e6": "67570000",
+      "expiry_ts": "1796492204",
+      "signature": "5pBaaSaj6Lsw99Zyy3oSCyVLkvLC3DXuFcUdZRkcX7n4wGnrF3aAau38KAkdvbBFJE5EA76ivNCRNy43jBE6tqFo"
+    },
+    {
+      "label": "24h Down 9.0%",
+      "id": "14",
+      "series": "BKbjzCzbC3gMibohHEk5ipMuBKXaE2qdQJNggcvwjNg4",
+      "kind": "Down",
+      "strike_1e6": "58560000",
+      "expiry_ts": "1796492204",
+      "signature": "5fUocaWghM1pFz3iKKSRMUf6pmKmodPm5iVQanNUJEYgvDRByqqfA4ae7aK18Jx97mTxvp6Jtfb5az9trBXH3FcJ"
+    },
+    {
+      "label": "24h Up 9.0%",
+      "id": "15",
+      "series": "7LcwvMzZjVCV8tMHXBiddB88DSBvvMxGumeo49utr1s3",
+      "kind": "Up",
+      "strike_1e6": "70140000",
+      "expiry_ts": "1796492204",
+      "signature": "tcPS1cTSf8qKXxvhwfDbCx7aUijyDFbnjaghFXEMrhhfr96f6JsNUuqxzuznJzFgwokiiAhVxmpMWKQBkvkHtNJ"
+    },
+    {
+      "label": "24h Down 12.0%",
+      "id": "16",
+      "series": "GbmP5mGnrTQ6k38haQ5dhXXn99vvrMdhFmKzsMDKckYS",
+      "kind": "Down",
+      "strike_1e6": "56630000",
+      "expiry_ts": "1796492204",
+      "signature": "37aVvKXNadnsL1jkcocDmKmr1XQFysAYhci4ZyVQCaacBc6s9MW5orNcTc4jL1TK4Epzt6zbCJRGKzz7G3x312VB"
+    },
+    {
+      "label": "24h Up 12.0%",
+      "id": "17",
+      "series": "6fCuG8Qdqf16J4iEahTJCLvD4KFCr4EiPJK1pb5ErW8D",
+      "kind": "Up",
+      "strike_1e6": "72070000",
+      "expiry_ts": "1796492204",
+      "signature": "5cfK8sR11sCGrQfwgCfHZRmQySkqkKHzV842iXCcF1EhY5X9dJiG6iRtxYLCP5JVajPwvuN14T4Zjb5EsSGTcwD7"
+    },
+    {
+      "label": "7d Down 5.0%",
+      "id": "18",
+      "series": "2fxdC81sVWd8TaC8ZxENY9mNfbJRYk2NPpGk9TpsUmGN",
+      "kind": "Down",
+      "strike_1e6": "61130000",
+      "expiry_ts": "1797010604",
+      "signature": "2Zkm55GngvZsR2oFhWrRoKdc6xr2bTZ3Q3jXFmmtYqZL1P1twCmvPTxejLz5q4EMGEwMQ684wSahJD2Nw3bmZMHS"
+    },
+    {
+      "label": "7d Up 5.0%",
+      "id": "19",
+      "series": "4E9L88txNoU6EFrFvssKDLAQJYR6zAw4mQoWJWeJkTqo",
+      "kind": "Up",
+      "strike_1e6": "67570000",
+      "expiry_ts": "1797010604",
+      "signature": "2cpkK3LRzRegMtTC2GqKeoQJsvej59hy4btuQ9AHpYDj9qvMg33x71PDtGaNBdjXetnRdqPPPbmDBA7sFmi7ihXz"
+    },
+    {
+      "label": "7d Down 9.0%",
+      "id": "20",
+      "series": "4bEVRcYYv2vEkvV7a9eriq9uoXFuZQh2yG6NuWZn6Utr",
+      "kind": "Down",
+      "strike_1e6": "58560000",
+      "expiry_ts": "1797010604",
+      "signature": "47VvWhom2DZtXyGx3Qxmi9bFGgrhmbD69yotjGBLPmkspVVEGuWcau3tRrXfeTeotJc2jug9j2H82SSMrPyQZaJY"
+    },
+    {
+      "label": "7d Up 9.0%",
+      "id": "21",
+      "series": "HW5z8HBxsS1TYv3w2iiEUffFoNPqhFUv4xacebKDDZT6",
+      "kind": "Up",
+      "strike_1e6": "70140000",
+      "expiry_ts": "1797010604",
+      "signature": "2SRtRAev6REzYRS4EMMBeo3WSGQSCNmU1fHUnHH6GthnmwTodxqsQy5Efhru44TAfcKmaBfpsmG6sYM1at6egFFR"
+    },
+    {
+      "label": "7d Down 12.0%",
+      "id": "22",
+      "series": "DDBbTYNjj7Uo7w9KsSfUgeJvxhEtqKRvsoaxwjLSRDHW",
+      "kind": "Down",
+      "strike_1e6": "56630000",
+      "expiry_ts": "1797010604",
+      "signature": "9VDMygexoFVVRYrh8xuhJQ61z6YNtbUXc2d3wX4zC4mdknkQKdZMVoEnty7JZrDqS6NEUGzPRdtvxe4kCV3L7Fm"
+    },
+    {
+      "label": "7d Up 12.0%",
+      "id": "23",
+      "series": "EzdsWfe1rfUvXk9BMkuGcmisDURRCpvY9MpDQkbdUmwd",
+      "kind": "Up",
+      "strike_1e6": "72070000",
+      "expiry_ts": "1797010604",
+      "signature": "2As3TGHGNuFUTHdfc2dMXQAihzCNv2hm61WDsCnf9wVaJzTJcJrKbgdPdZ5WYggVqv5LXU91wnnx9iJ4GPYsv4uC"
+    }
+  ],
+  "cluster": "devnet",
+  "program_id": "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif",
+  "admin": "26veNMBPeh54dvbAgNajRfsMSv1ifQtZbp2oVDqCdqT8",
+  "keeper": "13Bfg1SxnWabzcVaoVSm6AQ3RGuoaUbFTTshtBuUThYG",
+  "farm_keeper_test_wallet": "G4qXWxF5HSaAo5JErGnzkB4v6xbLF2KWixtB8zK3CuvG",
+  "faucet": "2jBUoPYaqbcqZM9CJFFXtBBMxJQnv3JD18f5Zon73A6E",
+  "test_usdc_mint": "TESTpCnDEY4EvNj9XfvPeKpn2iWNgywrQPwmAM4UeiF",
+  "test_usdc_note": "TEST USDC on devnet, minted by the Tripwire admin. Not real USDC. No value.",
+  "vault_state": "kgRrjx4HBfZ1rU8pLoGZVfma7Yj9VnWDEMq69K6Tipg",
+  "vault_token": "CR7M2Eo2mL7MWc9Lq1aqENwzqMCMesstAvnKsfAYDL4o",
+  "fee_token": "J2PcVqMaD7hszEMmvNspNv5RNRZGXvWJQBkECtJP2VLL",
+  "pyth_receiver": "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ",
+  "sol_usd_feed_id": "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+  "sol_usd_push_feed_account": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+  "market": "XjkzosCBkQjghYNpoYJi1UQcdTkzqmZs9ECW9NYpzoS",
+  "ladder_spot_1e6": "64348817",
+  "ladder_spot_publish_time": "1796405782",
+  "ladder_start_id": "0",
+  "seeded_at": "2026-12-04T17:37:31.932Z",
+  "first_buy": {
+    "signature": "5FrFLNHDqGHDxxpTeFPFKeTdnkvwparwbAjkV5qDkEZrXt9rQbzXf2N6HDcfrTL5ER3BCG3WZ9nBN48UBE32AxiJ",
+    "buyer_label": "keeper test wallet (farm)",
+    "buyer": "G4qXWxF5HSaAo5JErGnzkB4v6xbLF2KWixtB8zK3CuvG",
+    "series_label": "24h Down 5.0%",
+    "series": "4ZmBNrHyckDVETThPCoKDNRDKaPk4tBUixQZHJMSDZqG",
+    "position": "5MHh7HaPxiKit8F93zdRSJ6KzXqDCC3N8NEQFr17nhde",
+    "payout": "1000000",
+    "premium_paid": "258864",
+    "fee_paid": "777",
+    "purchase_ts": "1796405885",
+    "oracle_spot_1e6": "64091251",
+    "oracle_publish_time": "1796405876",
+    "p_1e6": "258864",
+    "compute_units": 30850
+  }
+}
