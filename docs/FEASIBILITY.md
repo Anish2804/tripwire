@@ -116,6 +116,8 @@ returned `429 rate limit exceeded` (no Retry-After), including retries after 60/
 `hermes.pyth.network` behaves the same: 401 without a key, 429 with it. The quota looks key-wide and may already
 have been used up earlier. Not yet known: whether an older update posts (the SDK doc says
 `addPostPriceUpdates` is for updates "from the present or from the past"; **not tested**) and how far back it works.
+Retry at 16:43:46 UTC: still `429 rate limit exceeded`. Control test with a fake key: `403 Not entitled: feed ef0d8b6f… (invalid API key)`.
+So our key is valid and recognised, and the limit is a quota on this key, not on this machine's IP. `/v2/price_feeds` needs no entitlement (200 even with a fake key).
 Ready to run: `node scripts/phase0/post_and_read.cjs <hermes.json> live|old` (posts through `addPostPriceUpdates`,
 then `window_read` in the same batch, then closes the accounts and reports the SOL cost).
 
