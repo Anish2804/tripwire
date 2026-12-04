@@ -1,0 +1,231 @@
+{
+ "captured_at": "2026-12-04T20:25:39.294Z",
+ "cluster": "devnet",
+ "program": "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif",
+ "rpc": "api.devnet.solana.com",
+ "rows": [
+  {
+   "step": "create_series",
+   "note": "seed ladder: 1h Down 0.6%",
+   "signature": "3zbBBLxD7GvJiQrdman7Q3b8DsGg3tMbW8ohxdZPeeyYDSBYT6nfhcYT3YaodFW7GXDUzAbgg29C7wxrV2ZEYYSY",
+   "explorer": "https://solscan.io/tx/3zbBBLxD7GvJiQrdman7Q3b8DsGg3tMbW8ohxdZPeeyYDSBYT6nfhcYT3YaodFW7GXDUzAbgg29C7wxrV2ZEYYSY?cluster=devnet",
+   "slot": 529460699,
+   "block_time": 1796405761,
+   "result": "ok",
+   "instructions": [
+    "CreateSeries"
+   ],
+   "tripwire_compute_units": 12572,
+   "total_compute_units": 12572,
+   "signer": "13Bfg1SxnWabzcVaoVSm6AQ3RGuoaUbFTTshtBuUThYG",
+   "signer_label": "keeper wallet",
+   "oracle_accounts": 0,
+   "events": [
+    "SeriesCreated"
+   ]
+  },
+  {
+   "step": "buy_shield",
+   "note": "first live buy, 24h Down 5%, priced on the Pyth push feed",
+   "signature": "5FrFLNHDqGHDxxpTeFPFKeTdnkvwparwbAjkV5qDkEZrXt9rQbzXf2N6HDcfrTL5ER3BCG3WZ9nBN48UBE32AxiJ",
+   "explorer": "https://solscan.io/tx/5FrFLNHDqGHDxxpTeFPFKeTdnkvwparwbAjkV5qDkEZrXt9rQbzXf2N6HDcfrTL5ER3BCG3WZ9nBN48UBE32AxiJ?cluster=devnet",
+   "slot": 529461220,
+   "block_time": 1796405885,
+   "result": "ok",
+   "instructions": [
+    "BuyShield"
+   ],
+   "tripwire_compute_units": 30700,
+   "total_compute_units": 30850,
+   "signer": "G4qXWxF5HSaAo5JErGnzkB4v6xbLF2KWixtB8zK3CuvG",
+   "signer_label": "keeper test wallet",
+   "oracle_accounts": 1,
+   "events": [
+    "ShieldBought"
+   ]
+  },
+  {
+   "step": "refused attack: trigger_position",
+   "note": "retroactive proof: price update published before the purchase (SPEC test 6)",
+   "signature": "4o7e8aTycNWKJzMYQoT5XKDsENbyEuAYSCWb5j2yu88ge4imSichfJ3rhXkEUth7DgfRECg38oWFsrAze5DWnqeG",
+   "explorer": "https://solscan.io/tx/4o7e8aTycNWKJzMYQoT5XKDsENbyEuAYSCWb5j2yu88ge4imSichfJ3rhXkEUth7DgfRECg38oWFsrAze5DWnqeG?cluster=devnet",
+   "slot": 529501945,
+   "block_time": 1796415664,
+   "result": "refused: ProofBeforePurchase",
+   "instructions": [
+    "TriggerPosition"
+   ],
+   "tripwire_compute_units": 13063,
+   "total_compute_units": 13213,
+   "signer": "G4qXWxF5HSaAo5JErGnzkB4v6xbLF2KWixtB8zK3CuvG",
+   "signer_label": "keeper test wallet",
+   "oracle_accounts": 1,
+   "events": [],
+   "error_log": [
+    "Program log: AnchorError thrown in programs/tripwire/src/oracle.rs:82. Error Code: ProofBeforePurchase. Error Number: 6012. Error Message: Price update was published before the purchase.",
+    "Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif failed: custom program error: 0x177c"
+   ]
+  },
+  {
+   "step": "trigger_position (touch farm)",
+   "note": "real SOL/USD touch of a farm shield, sent by the keeper",
+   "signature": "2gwnBrKi4nu2LLhQ2bBBZDfbqnvt17pQnLLkTG8HUhP1zVeLkijP9AwtPHLv69LuTajxgdzNWeVoPxDz3Sr7yyms",
+   "explorer": "https://solscan.io/tx/2gwnBrKi4nu2LLhQ2bBBZDfbqnvt17pQnLLkTG8HUhP1zVeLkijP9AwtPHLv69LuTajxgdzNWeVoPxDz3Sr7yyms?cluster=devnet",
+   "slot": 529467020,
+   "block_time": 1796407280,
+   "result": "ok",
+   "instructions": [
+    "TriggerPosition"
+   ],
+   "tripwire_compute_units": 13192,
+   "total_compute_units": 13342,
+   "signer": "13Bfg1SxnWabzcVaoVSm6AQ3RGuoaUbFTTshtBuUThYG",
+   "signer_label": "keeper wallet",
+   "oracle_accounts": 1,
+   "events": [
+    "PositionTriggered"
+   ]
+  },
+  {
+   "step": "claim_payout (touch farm)",
+   "note": "claim of the farm shield above",
+   "signature": "5Qjf7NtGC9UdezzxuxtNjNdgMJtZtzKPYrRozNHKRjsZDeLik4GNX5AHKsDXhc3MB1sQUU3yzQa4CBFsffhjU5mZ",
+   "explorer": "https://solscan.io/tx/5Qjf7NtGC9UdezzxuxtNjNdgMJtZtzKPYrRozNHKRjsZDeLik4GNX5AHKsDXhc3MB1sQUU3yzQa4CBFsffhjU5mZ?cluster=devnet",
+   "slot": 529467070,
+   "block_time": 1796407292,
+   "result": "ok",
+   "instructions": [
+    "ClaimPayout"
+   ],
+   "tripwire_compute_units": 14138,
+   "total_compute_units": 14288,
+   "signer": "G4qXWxF5HSaAo5JErGnzkB4v6xbLF2KWixtB8zK3CuvG",
+   "signer_label": "keeper test wallet",
+   "oracle_accounts": 0,
+   "events": [
+    "PayoutClaimed"
+   ]
+  },
+  {
+   "step": "trigger_position (app Trigger route, keeper off)",
+   "note": "Gate 3: POST /api/hermes/update with the keeper process stopped",
+   "signature": "27K4adZuRyxre8G7JDZvDiXG7qQQFAi8NSjLZ1XjpqZPNwQBGJWUjsbGWLryxaNCdZHSZHECt8rPzV3MFcY961ow",
+   "explorer": "https://solscan.io/tx/27K4adZuRyxre8G7JDZvDiXG7qQQFAi8NSjLZ1XjpqZPNwQBGJWUjsbGWLryxaNCdZHSZHECt8rPzV3MFcY961ow?cluster=devnet",
+   "slot": 529480211,
+   "block_time": 1796410446,
+   "result": "ok",
+   "instructions": [
+    "TriggerPosition"
+   ],
+   "tripwire_compute_units": 13192,
+   "total_compute_units": 13342,
+   "signer": "13Bfg1SxnWabzcVaoVSm6AQ3RGuoaUbFTTshtBuUThYG",
+   "signer_label": "keeper wallet",
+   "oracle_accounts": 1,
+   "events": [
+    "PositionTriggered"
+   ]
+  },
+  {
+   "step": "claim_payout (app Claim button flow)",
+   "note": "Gate 3: built by /api/tx/claim, signed like a wallet",
+   "signature": "67iBobmYCF94qsPuXr9GghQM11dFvc5osPqWxXtQeFgPnFiwGkcJoRo6hiJUkwGhpXqYecxsLSgUAq8EEHixQDd8",
+   "explorer": "https://solscan.io/tx/67iBobmYCF94qsPuXr9GghQM11dFvc5osPqWxXtQeFgPnFiwGkcJoRo6hiJUkwGhpXqYecxsLSgUAq8EEHixQDd8?cluster=devnet",
+   "slot": 529480280,
+   "block_time": 1796410463,
+   "result": "ok",
+   "instructions": [
+    "ClaimPayout"
+   ],
+   "tripwire_compute_units": 14138,
+   "total_compute_units": 20126,
+   "signer": "9f4qDyPt8Eo5nWmzdkmBHd2rrhqoFjQL6iUqkwrpLgaj",
+   "signer_label": "UI test wallet (project)",
+   "oracle_accounts": 0,
+   "events": [
+    "PayoutClaimed"
+   ]
+  },
+  {
+   "step": "expire_position",
+   "note": "untouched farm shield after expiry + 1 h grace",
+   "signature": "3cnyP2txwHWSD1guihnoE3qXedJdH2962V8YZvbZGQHgnQJC5Btn5c9qj4BTSuL3hRXC66Aa82f94rNWCfTFrpxg",
+   "explorer": "https://solscan.io/tx/3cnyP2txwHWSD1guihnoE3qXedJdH2962V8YZvbZGQHgnQJC5Btn5c9qj4BTSuL3hRXC66Aa82f94rNWCfTFrpxg?cluster=devnet",
+   "slot": 529495061,
+   "block_time": 1796414012,
+   "result": "ok",
+   "instructions": [
+    "ExpirePosition"
+   ],
+   "tripwire_compute_units": 9553,
+   "total_compute_units": 9703,
+   "signer": "13Bfg1SxnWabzcVaoVSm6AQ3RGuoaUbFTTshtBuUThYG",
+   "signer_label": "keeper wallet",
+   "oracle_accounts": 0,
+   "events": [
+    "PositionExpired"
+   ]
+  },
+  {
+   "step": "create_or_update_rule + ApproveChecked",
+   "note": "Autopilot arm (one transaction)",
+   "signature": "RbiqUvTGfhpDQ8iTfopjdYQ9xS7jdHgya7XfzsPqXjvX5EawrYJSifcSLpjzdP1MWWYqGbYBpSKK4g64jjCqMu5",
+   "explorer": "https://solscan.io/tx/RbiqUvTGfhpDQ8iTfopjdYQ9xS7jdHgya7XfzsPqXjvX5EawrYJSifcSLpjzdP1MWWYqGbYBpSKK4g64jjCqMu5?cluster=devnet",
+   "slot": 529497709,
+   "block_time": 1796414648,
+   "result": "ok",
+   "instructions": [
+    "CreateOrUpdateRule"
+   ],
+   "tripwire_compute_units": 10765,
+   "total_compute_units": 16913,
+   "signer": "9f4qDyPt8Eo5nWmzdkmBHd2rrhqoFjQL6iUqkwrpLgaj",
+   "signer_label": "UI test wallet (project)",
+   "oracle_accounts": 0,
+   "events": [
+    "RuleArmed"
+   ]
+  },
+  {
+   "step": "auto_buy",
+   "note": "keeper agent buys for the rule owner; owner = rule owner",
+   "signature": "4X9w5LEUjsRH9aUdg6UPL4NjCZYRKjZVNxqv4GghJtAndrRQYfeFDCaDV8wt13UFvG8GjiHAnBtAciUoKhZSbUZT",
+   "explorer": "https://solscan.io/tx/4X9w5LEUjsRH9aUdg6UPL4NjCZYRKjZVNxqv4GghJtAndrRQYfeFDCaDV8wt13UFvG8GjiHAnBtAciUoKhZSbUZT?cluster=devnet",
+   "slot": 529497808,
+   "block_time": 1796414672,
+   "result": "ok",
+   "instructions": [
+    "AutoBuy"
+   ],
+   "tripwire_compute_units": 43090,
+   "total_compute_units": 43240,
+   "signer": "13Bfg1SxnWabzcVaoVSm6AQ3RGuoaUbFTTshtBuUThYG",
+   "signer_label": "keeper wallet",
+   "oracle_accounts": 1,
+   "events": [
+    "ShieldBought",
+    "AutoBought"
+   ]
+  },
+  {
+   "step": "revoke_rule + SPL Revoke",
+   "note": "sent straight to the public devnet RPC",
+   "signature": "2XuGun1UViQUokcWiSBX3ReyabT9dR3KFBZVtmoMNRHAqvNhYV7WJc8AKqcAR3dXULW5t3d6iBu9Bir6FB6ecgU6",
+   "explorer": "https://solscan.io/tx/2XuGun1UViQUokcWiSBX3ReyabT9dR3KFBZVtmoMNRHAqvNhYV7WJc8AKqcAR3dXULW5t3d6iBu9Bir6FB6ecgU6?cluster=devnet",
+   "slot": 529498216,
+   "block_time": 1796414770,
+   "result": "ok",
+   "instructions": [
+    "RevokeRule"
+   ],
+   "tripwire_compute_units": 4361,
+   "total_compute_units": 4463,
+   "signer": "9f4qDyPt8Eo5nWmzdkmBHd2rrhqoFjQL6iUqkwrpLgaj",
+   "signer_label": "UI test wallet (project)",
+   "oracle_accounts": 0,
+   "events": [
+    "RuleDisarmed"
+   ]
+  }
+ ]
+}

@@ -227,6 +227,16 @@ The Phantom/Solflare click path for Arm/Revoke is not exercised (headless signin
 PositionExpired position 4K8GLiek… (farm 1h Up, "keeper test wallet"), released 1000000 of locked collateral.
 Sent by the keeper's expire loop once expiry + grace (1 h) had passed with no touch.
 
+## 11. Retroactive-proof attack refused on devnet (SPEC test 6, Phase 7)
+`npx tsx scripts/attack_proof_before_purchase.ts`: the farm ("keeper test wallet") bought a 1-TEST-USDC far Down
+shield (position Gzt3oZzQ…, buy `57rjnoDdUbZjb6mmhEGq6SPQeeBXEgfL44pPHmHa8h8JRt17aawknKZ3W2h62cUgdEwH7DHLzdqoaMUH7DudFXSy`,
+purchase_ts 1796415663), then sent trigger_position with the push-feed update published at 1796415654 (before
+the purchase), preflight skipped so the failure lands:
+`4o7e8aTycNWKJzMYQoT5XKDsENbyEuAYSCWb5j2yu88ge4imSichfJ3rhXkEUth7DgfRECg38oWFsrAze5DWnqeG`, err Custom 6012:
+`Program log: AnchorError thrown in programs/tripwire/src/oracle.rs:82. Error Code: ProofBeforePurchase. Error Number: 6012. Error Message: Price update was published before the purchase.`
+13,063 compute units. The full proof table with compute units for every step: docs/PROOF_TABLE.md
+(`npx tsx scripts/capture_proofs.ts`, read-only).
+
 ## Not yet proven on devnet
 - The Phantom/Solflare extension click path is not exercised by any automated run (Gate 3 signs headlessly).
 - Posting a Hermes update to devnet is untested: Hermes still returns 429 for our key, so the Hermes branch of

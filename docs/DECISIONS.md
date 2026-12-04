@@ -216,3 +216,16 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
   state.rs comment (comment only: the binary is unchanged, sha256 86272b8f… = deployed). Kept: decimal.js is
   installed in app/ but unused (all money is bigint); removing it means an npm reinstall, which earlier re-hoisted
   react 19 (D-lockfile fix), so it waits for the deploy work.
+
+## Phase 7 (verify, proofs, README, video)
+- D74 verify.sh runs with no keys, funds or RPC. The scipy re-derivation is skipped (and says so) when .venv/scipy
+  is absent; a fresh clone has no .venv, and the committed table and vectors are still checked by the TS parity
+  and Rust pricing tests. cargo test runs once; each step prints elapsed time. VERIFY_SKIP_APP=1 skips the
+  Next.js build.
+- D75 The SPEC asks for a refused ProofBeforePurchase or NotInDangerZone attack. The earlier refused transaction
+  was WrongSideOfStrike, so the retroactive-proof attack was landed on devnet (PROOFS §11).
+- D76 capture_proofs.ts is read-only. It takes one canonical signature per required action, reads each
+  transaction back, records the Tripwire compute units (from the "consumed N of" log line) and counts accounts
+  owned by the Pyth receiver. It fails if any claim touched one, or if a result differs from the expected one.
+- D77 The README states only facts from runs in this repo. Not claimed: a live Vercel app (not deployed),
+  withdraw_free/set_paused on devnet (tests only), the wallet-extension click path, Hermes posting.

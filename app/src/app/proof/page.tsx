@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useWallet } from "@solana/wallet-adapter-react";
 import tests from "../../../data/test-results.json";
 import milestones from "../../../data/milestones.json";
+import proofs from "../../../data/proofs.json";
 import { short, solscanAccount, solscanTx } from "@shared/format";
 import { api, Disclaimer, ErrorBox, usePoll } from "@ui/bits";
 
@@ -68,6 +69,31 @@ export default function ProofPage() {
         <h2 className="font-bold">Program</h2>
         <p>Program id <a className="num break-all" href={solscanAccount(a?.program ?? "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif")} target="_blank" rel="noreferrer">{a?.program ?? "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif"}</a> (devnet)</p>
         {a ? <p className="text-sub">Positions on chain: {a.positions.total} ({a.positions.active} active, {a.positions.triggered} triggered, {a.positions.claimed} claimed, {a.positions.expired} expired)</p> : null}
+      </section>
+
+      <section className="card">
+        <h2 className="font-bold">Proof table (real devnet transactions)</h2>
+        <p className="text-xs text-sub">Captured {proofs.captured_at} by <code>scripts/capture_proofs.ts</code>, which reads each transaction back from devnet. CU = compute units used by the Tripwire program. Oracle accounts = Pyth accounts the transaction touched (claims touch none).</p>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-sub"><th className="py-1 pr-2">Step</th><th className="pr-2">Result</th><th className="pr-2 text-right">CU</th><th className="pr-2 text-right">Oracle accts</th><th className="pr-2">Signed by</th><th>Signature</th></tr></thead>
+            <tbody>
+              {proofs.rows.map((r) => (
+                <tr key={r.signature} className="border-t border-line align-top">
+                  <td className="py-2 pr-2">{r.step}<div className="text-xs text-sub">{r.note}</div></td>
+                  <td className={`pr-2 ${r.result === "ok" ? "text-up" : "font-semibold text-down"}`}>{r.result}</td>
+                  <td className="pr-2 text-right num">{r.tripwire_compute_units.toLocaleString("en-US")}</td>
+                  <td className="pr-2 text-right num">{r.oracle_accounts}</td>
+                  <td className="pr-2">{r.signer_label}</td>
+                  <td><a href={r.explorer} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {proofs.rows.filter((r) => r.error_log).map((r) => (
+          <p key={r.signature} className="mt-2 break-all text-xs"><b>Refused attack log:</b> <code>{r.error_log!.find((l) => l.includes("Error Code"))}</code></p>
+        ))}
       </section>
 
       <section className="card">

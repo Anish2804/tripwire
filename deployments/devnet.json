@@ -310,5 +310,24 @@
     "auto_buy_signature": "4X9w5LEUjsRH9aUdg6UPL4NjCZYRKjZVNxqv4GghJtAndrRQYfeFDCaDV8wt13UFvG8GjiHAnBtAciUoKhZSbUZT",
     "position": "C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp",
     "revoke_signature": "2XuGun1UViQUokcWiSBX3ReyabT9dR3KFBZVtmoMNRHAqvNhYV7WJc8AKqcAR3dXULW5t3d6iBu9Bir6FB6ecgU6"
+  },
+  "attack_tx": {
+    "what": "Retroactive proof (SPEC A1 / test 6): trigger with a price update published before the purchase",
+    "signature": "4o7e8aTycNWKJzMYQoT5XKDsENbyEuAYSCWb5j2yu88ge4imSichfJ3rhXkEUth7DgfRECg38oWFsrAze5DWnqeG",
+    "error": "ProofBeforePurchase",
+    "signer_label": "keeper test wallet",
+    "buy_signature": "57rjnoDdUbZjb6mmhEGq6SPQeeBXEgfL44pPHmHa8h8JRt17aawknKZ3W2h62cUgdEwH7DHLzdqoaMUH7DudFXSy",
+    "position": "Gzt3oZzQtNQY1skrVsDP2UVogfhCYqa1NZhAoKST5yzd",
+    "purchase_ts": "1796415663",
+    "oracle_publish_time": "1796415654",
+    "logs": [
+      "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+      "Program ComputeBudget111111111111111111111111111111 success",
+      "Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif invoke [1]",
+      "Program log: Instruction: TriggerPosition",
+      "Program log: AnchorError thrown in programs/tripwire/src/oracle.rs:82. Error Code: ProofBeforePurchase. Error Number: 6012. Error Message: Price update was published before the purchase.",
+      "Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif consumed 13063 of 119850 compute units",
+      "Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif failed: custom program error: 0x177c"
+    ]
   }
 }

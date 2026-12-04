@@ -9,6 +9,7 @@ test-ledger
 .surfpool
 .env
 .env.*
+!.env.example
 .venv
 *.keypair.json
 *-keypair.json
