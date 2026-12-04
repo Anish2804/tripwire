@@ -247,3 +247,6 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
 - D83 Hosted health counts only transactions SIGNED by the keeper (fee payer), checking up to 8 recent ones, cached
   30 s. Pass 2 found the old version citing an admin→keeper SOL transfer. `ok` is true when the chain is LIVE and
   the keeper either has a fresh heartbeat (same machine) or signed a transaction in the last 75 min.
+- D84 Keeper SOL burn: measured 34 create_series/h (about 0.018 SOL/h of locked rent) because drift refreshes were
+  allowed every 20 min on every tier. MIN_TIER_REFRESH_SECS is now 60 min. Expiry-driven refreshes are
+  unchanged, so every tier still has a live ladder.

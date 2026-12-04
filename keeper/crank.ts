@@ -8,7 +8,7 @@ import { triggerIx } from "../scripts/lib/trigger";
 import { count, errored, hb, log, loopDone, txDone } from "./log";
 
 const nowS = () => BigInt(Math.floor(Date.now() / 1000));
-const MIN_TIER_REFRESH_SECS = 20n * 60n; // cap drift refreshes (rent)
+const MIN_TIER_REFRESH_SECS = 60n * 60n; // cap drift refreshes to once an hour per tier (each series locks 0.00052 SOL rent; 20 min burned ~34 series/h)
 
 /** Latest price seen on the push-feed account (WebSocket subscription, polling fallback). */
 export const oracle: { px: c.PythPrice | null; source: string } = { px: null, source: "none" };
