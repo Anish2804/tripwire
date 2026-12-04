@@ -20,7 +20,7 @@ Status legend: **PASS** = verified by running it · **FAIL** = verified not to w
 | 5 | LiteSVM loads forged PriceUpdateV2 owned by receiver | **PASS** (7/7 tests) |
 | 6a | Hermes CORS (browser-side) | **FAIL for browser use**: no `access-control-allow-origin`, and an API key is required (401 without it) → server route only (matches A6/A17) |
 | 6b | Pyth Benchmarks TradingView candles | **FAIL** (404) → fixed sigma default (A20 confirmed) |
-| 6c | Devnet SOL for rent | **PASS for costs, FAIL for faucet**: rent is cheap, but `solana airdrop` is rate-limited; the 4 project wallets hold 0 SOL |
+| 6c | Devnet SOL for rent | **PASS**: rent is cheap; the airdrop is rate-limited, so the wallets were funded from the CLI wallet |
 | 6d | `@pythnetwork/solana-utils` on Node 22 (A22) | **PASS with workaround** |
 | 6e | Phoenix | **[UNVERIFIED]**: not tested (optional, stretch S1) |
 
@@ -145,6 +145,16 @@ then `window_read` in the same batch, then closes the accounts and reports the S
   @coral-xyz/anchor 0.29.0). ESM import still fails → keeper scripts must be CommonJS (`.cjs` / tsc→commonjs).
   solana-utils 0.8.0 declares `engines.node ^24` (warning only).
 - **Phoenix:** not tested.
+
+## Wallet funding (2026-12-04, transfers from the CLI wallet `H5E8…oo2`)
+| wallet | SOL | signature |
+|---|---|---|
+| admin `26veNM…dqT8` | 2 | `5Q7nwdDV4NdCmuGkwzXAPaDwwFPYyCPqhFUNwoXEpv5KUcasx1dtJWkcV9aAhwN7iRCTdtaXt8usGzvtzkdjKPE` |
+| keeper `13Bfg1…hYG` | 1.5 | `657ojoxs9uhjuL6ACRGad9h7bdQwGagsSRsuMVEM4Dj9nZs2opfuwZ5rZ33WTYVnXY5k9CFVVLXZ9QmTcUnPVs4q` |
+| farm `G4qXWx…CvG` | 0.5 | `57ND8JVPU7HyzFWbDkEyQJrxQN7c1NKzy2XbYaBUXnSxLjBLKsawewEF7wTi8JXbg5J7M9PzU69ZxgsSBF3Wdod` |
+| faucet `2jBUoP…3A6E` | 1 | `5K5KyZry7QVgd769VRrgoaZ51v5S243Fgkrr8bG813EJs9wQh2gZyChEJ3pTNLhMhLsH2aCRT1UvXVgDoSLy3uN1` |
+
+CLI wallet left with 1.3877 SOL.
 
 ## Devnet resources still open
 - `pyth_smoke` program `3a1Mrm3y4Tz1ff6mXzg235cdDjnFTZdz6XmwYvVD4Bfo` (0.227 SOL rent). Kept open for test 4e.
