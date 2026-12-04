@@ -114,6 +114,26 @@ fn monotonic_in_distance_and_time() {
 }
 
 #[test]
+fn monotonic_in_sigma() {
+    // Phase 1: touch probability never falls when volatility rises (all else equal), both kinds.
+    let s = 64_418_861u64;
+    for tau in [600u64, 3_600, 28_800, 86_400, 604_800] {
+        for d_bps in [10u64, 50, 60, 100, 300, 500, 900, 1_200, 2_000, 2_990] {
+            let (kd, ku) = (s - s * d_bps / 10_000, s + s * d_bps / 10_000);
+            let (mut prev_down, mut prev_up) = (0u64, 0u64);
+            for sigma in (3_000u32..=20_000).step_by(50) {
+                let down = touch_prob_1e6(s, kd, sigma, tau).unwrap();
+                let up = touch_prob_1e6(s, ku, sigma, tau).unwrap();
+                assert!(down >= prev_down, "down not monotone in sigma at {sigma} (d={d_bps}, tau={tau})");
+                assert!(up >= prev_up, "up not monotone in sigma at {sigma} (d={d_bps}, tau={tau})");
+                prev_down = down;
+                prev_up = up;
+            }
+        }
+    }
+}
+
+#[test]
 fn clamps_and_far_strikes() {
     let s = 64_418_861u64;
     assert_eq!(touch_prob_1e6(s, s, 8_000, 3_600).unwrap(), P_MAX, "at the money clamps to 95%");

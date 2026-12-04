@@ -14,15 +14,15 @@ Status legend: **PASS** = verified by running it · **FAIL** = verified not to w
 | 3c | Historical window check (unchecked read + manual Full + window) | **PASS** (LiteSVM + devnet) |
 | 4a | SOL/USD feed id | **PASS** `ef0d8b6f…80b56d` |
 | 4b | Devnet SOL/USD push feed account read by a deployed program | **PASS** (GATE 1 core) |
-| 4c | Fetch live update from Hermes | **FAIL (rate limited, 429)**: re-test needed |
-| 4d | Fetch 5-min-old update from Hermes | **[UNVERIFIED]** (blocked by 429) |
-| 4e | Post live / old Hermes update to devnet and read it | **[UNVERIFIED]** (blocked by 429; script ready) |
-| 5 | LiteSVM loads forged PriceUpdateV2 owned by receiver | **PASS** (7/7 tests) |
+| 4c | Fetch live update from Hermes | **FAIL (rate limited, 429)**: still 429 at every later attempt, last on 2026-12-04 18:05 UTC (POST /api/hermes/update) |
+| 4d | Fetch 5-min-old update from Hermes | **[UNVERIFIED]** (blocked by 429) → A9 fallback shipped: live-window triggering from the devnet push-feed account |
+| 4e | Post live / old Hermes update to devnet and read it | **[UNVERIFIED]** (blocked by 429). Code path exists (scripts/lib/trigger.ts) but has never completed end to end |
+| 5 | LiteSVM loads forged PriceUpdateV2 owned by receiver | **PASS** (7/7 tests; the smoke crate was removed in Phase 2 and its cases are covered by tests/refusals.rs, D25) |
 | 6a | Hermes CORS (browser-side) | **FAIL for browser use**: no `access-control-allow-origin`, and an API key is required (401 without it) → server route only (matches A6/A17) |
 | 6b | Pyth Benchmarks TradingView candles | **FAIL** (404) → fixed sigma default (A20 confirmed) |
 | 6c | Devnet SOL for rent | **PASS**: rent is cheap; the airdrop is rate-limited, so the wallets were funded from the CLI wallet |
 | 6d | `@pythnetwork/solana-utils` on Node 22 (A22) | **PASS with workaround** |
-| 6e | Phoenix | **[UNVERIFIED]**: not tested (optional, stretch S1) |
+| 6e | Phoenix | **FAIL → UNAVAILABLE** (Phase 4 time-box, 2026-12-04 17:51 UTC): SDK 2.0.3 is spot-only; mainnet SOL/USDC book bid 60.03 / ask 133.822, devnet no bids. Perp inputs are MANUAL (D39) |
 
 ## 1. Toolchain
 

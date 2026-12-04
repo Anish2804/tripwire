@@ -262,5 +262,24 @@
     "oracle_publish_time": "1796405876",
     "p_1e6": "258864",
     "compute_units": 30850
+  },
+  "refused_tx": {
+    "signature": "39XggPCVnTzXTNQqkYcBnai8zhtFMZzWLHhaHuo8eLFCsmqpfWVSk6FpSVeCx1rKPxXAg16uV9UmfsBxFE9hejME",
+    "error": "WrongSideOfStrike",
+    "signer_label": "keeper test wallet",
+    "series": "S8b8ZPSvkTsd3JwyQ3YoHT5MBSUqgZWrJ3Z3nBFmX6R",
+    "strike_1e6": "63520000",
+    "spot_1e6": "63335001",
+    "logs": [
+      "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+      "Program ComputeBudget111111111111111111111111111111 success",
+      "Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif invoke [1]",
+      "Program log: Instruction: BuyShield",
+      "Program 11111111111111111111111111111111 invoke [2]",
+      "Program 11111111111111111111111111111111 success",
+      "Program log: AnchorError thrown in programs/tripwire/src/lib.rs:190. Error Code: WrongSideOfStrike. Error Number: 6007. Error Message: Spot is on the wrong side of the strike.",
+      "Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif consumed 22280 of 119850 compute units",
+      "Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif failed: custom program error: 0x1777"
+    ]
   }
 }

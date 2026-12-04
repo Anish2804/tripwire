@@ -153,6 +153,17 @@ claimed 18:01:32.
 - SNAPSHOT fallback: a second server with RPC_URL=http://127.0.0.1:9 served /api/markets with mode SNAPSHOT
   (as_of 2026-12-04T18:01:13.277Z), every series buyable=false, and /api/health 503.
 
+## 7. One refused transaction, landed on devnet with its log (SPEC "TESTS AND PROOF")
+`npx tsx scripts/refused_tx.ts S8b8ZPSvkTsd3JwyQ3YoHT5MBSUqgZWrJ3Z3nBFmX6R` (keeper test wallet, preflight skipped):
+buy_shield on the 1h Down $63.52 series while Pyth spot was $63.335001.
+Signature `39XggPCVnTzXTNQqkYcBnai8zhtFMZzWLHhaHuo8eLFCsmqpfWVSk6FpSVeCx1rKPxXAg16uV9UmfsBxFE9hejME`,
+err `{"InstructionError":[1,{"Custom":6007}]}`:
+```
+Program log: AnchorError thrown in programs/tripwire/src/lib.rs:190. Error Code: WrongSideOfStrike. Error Number: 6007. Error Message: Spot is on the wrong side of the strike.
+Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif consumed 22280 of 119850 compute units
+Program TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif failed: custom program error: 0x1777
+```
+
 ## Not yet proven on devnet
 - expire_position has not run on devnet yet (first candidates: 1h positions after expiry + 1 h grace).
 - Posting a Hermes update to devnet is untested: Hermes still returns 429 for our key, so the Hermes branch of

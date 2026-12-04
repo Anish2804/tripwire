@@ -152,3 +152,24 @@
 - D52 Perp scenario table: bigint, MANUAL inputs; liquidation ≈ entry × (1 ∓ 1/leverage), ignoring fees, funding
   and maintenance margin (stated on screen). Scenario C states plainly when liquidation comes before the strike,
   in which case the shield pays nothing.
+
+## Audit of Phases 0-5 (2026-12-04, while Gate 3 runs)
+Checked every phase prompt against code, tests and docs. Fixed:
+- D53 Phase 1 asked for monotonicity in distance, time AND sigma; sigma had no test. Added
+  tests/pricing.rs `monotonic_in_sigma` (Down and Up, 5 horizons × 10 distances × sigma 30%-200% in 0.5% steps): passes.
+- D54 SPEC live proof "one refused transaction with its log" was missing: scripts/refused_tx.ts landed a refused
+  buy_shield (WrongSideOfStrike, 6007) on devnet; signature and full log in PROOFS §7 and deployments/devnet.json.
+- D55 SPEC GET /api/quote takes (kind, strike, expiry, payout); the route now accepts that form (expiry = unix
+  ts or a tier label) as well as series=<address>.
+- D56 SPEC honest limit "Protection bought close to the level is expensive" was not on screen: added to the
+  footer of every page and as a warning on the /trade ticket when model touch odds are 30% or more.
+- D57 /positions distance display now uses bigint formatting (no float, even for percentages of money).
+- D58 docs/FEASIBILITY.md rows 4c-4e, 5 and 6e updated to the current facts (Hermes still 429; Phoenix
+  unavailable; smoke crate superseded).
+Not fixed (need a program change, so a devnet redeploy: ADDENDUM A16 says ask first):
+- D59 Phase 1: state.rs does not yet contain the Rule and Authority accounts "left for L1".
+- D60 Phase 2: buy_shield's pricing/transfer/lock logic is inline, not a reusable helper for auto_buy.
+  Both belong with Phase 6 (L1), which adds auto_buy and redeploys anyway; doing them now would leave the
+  deployed binary (sha256 in PROOFS §2) out of step with the source.
+Naming: the SPEC calls the table PHI2_TABLE; the code calls it PHI_TABLE (same content: T[i] = 2·Φ(−i/10)).
+Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).

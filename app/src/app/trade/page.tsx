@@ -159,6 +159,9 @@ export default function TradePage() {
                   This does not stop liquidation. Pays on a Pyth SOL/USD touch.
                 </p>
               ) : null}
+              {quote.quote && BigInt(quote.quote.touch_probability_1e6) >= 300_000n ? (
+                <p className="text-xs font-semibold text-warn">This strike is close to the price, so a touch is likely and the shield is expensive ({quote.quote.touch_probability} model touch odds).</p>
+              ) : null}
               {quote.quote ? (
                 <dl className="grid grid-cols-2 gap-1 text-xs text-sub">
                   <dt>Touch probability (model)</dt><dd className="text-right num">{quote.quote.touch_probability}</dd>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { PositionRow } from "@shared/types";
-import { localTime, short, solscanAccount, solscanTx, timeLeft, tusdc, usd } from "@shared/format";
+import { localTime, pctBps, short, solscanAccount, solscanTx, timeLeft, tusdc, usd } from "@shared/format";
 import { api, Disclaimer, ErrorBox, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
 
@@ -77,7 +77,7 @@ function Positions() {
                 <a className="text-sm" href={solscanAccount(p.address)} target="_blank" rel="noreferrer">Solscan</a>
               </div>
               <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
-                <div><dt className="label">Distance to strike</dt><dd className="num">{p.status === "Active" ? (p.distance_bps === "0" ? "at/through strike" : `${(Number(p.distance_bps) / 100).toFixed(2)}%`) : "–"}</dd></div>
+                <div><dt className="label">Distance to strike</dt><dd className="num">{p.status === "Active" ? (p.distance_bps === "0" ? "at/through strike" : pctBps(BigInt(p.distance_bps))) : "–"}</dd></div>
                 <div><dt className="label">Time left</dt><dd className="num">{p.status === "Active" ? (left > 0n ? timeLeft(left) : `ended · trigger window ${timeLeft(graceLeft)}`) : "–"}</dd></div>
                 <div><dt className="label">Bought</dt><dd className="num">{localTime(BigInt(p.purchase_ts))}</dd></div>
                 <div><dt className="label">Trigger price</dt><dd className="num">{p.trigger_price ? usd(BigInt(p.trigger_price), 4) : "–"}</dd></div>

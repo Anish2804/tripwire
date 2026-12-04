@@ -16,7 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
           <footer className="mx-auto max-w-5xl px-4 pb-10 text-xs text-sub">
             <p className="font-semibold text-ink">{DISCLAIMER}</p>
-            <p>Pays on a Pyth SOL/USD touch, not on your venue&apos;s liquidation event (basis risk). Devnet only · TEST USDC has no value · admin-funded vault · unaudited.</p>
+            <p>Pays on a Pyth SOL/USD touch, not on your venue&apos;s liquidation event (basis risk). It compensates after the touch; it does not prevent liquidation. Protection bought close to the level is expensive (one-touch odds are high). Devnet only · TEST USDC has no value · admin-funded vault · unaudited.</p>
           </footer>
         </WalletProviders>
       </body>

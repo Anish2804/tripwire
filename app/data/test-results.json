@@ -1,6 +1,6 @@
 {
- "recorded_at": "2026-12-04T18:13:17Z",
- "git_head": "2a1f8fd",
+ "recorded_at": "2026-12-04T18:35:00Z",
+ "git_head": "1431235",
  "command": "cargo test -p tripwire-tests; npx tsx scripts/test_math.ts; npx tsx scripts/test_ladder.ts",
  "suites": [
   {
@@ -20,7 +20,7 @@
   {
    "suite": "pricing",
    "result": "ok",
-   "passed": 11,
+   "passed": 12,
    "failed": 0,
    "label": "Pricing vs Python/scipy reference"
   },
@@ -32,7 +32,7 @@
    "label": "Refusals: each must fail with its named error (LiteSVM)"
   }
  ],
- "total_passed": 58,
+ "total_passed": 59,
  "total_failed": 0,
  "typescript": [
   "TS math parity OK: 1213 vectors + the live devnet buy match exactly",

@@ -36,3 +36,4 @@ export const solscanTx = (sig: string) => `https://solscan.io/tx/${sig}?cluster=
 export const solscanAccount = (a: string) => `https://solscan.io/account/${a}?cluster=devnet`;
 export const localTime = (unix: bigint | number) =>
   new Date(Number(unix) * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+export const pctBps = (bps: bigint) => `${bps / 100n}.${(bps % 100n).toString().padStart(2, "0")}%`;
