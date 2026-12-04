@@ -71,7 +71,7 @@ export default function GuardPage() {
   }
   async function revoke() {
     setTxErr(null); setDone(null);
-    const r = await revokeInBrowser(wallet, connection, setStep);
+    const r = await revokeInBrowser(wallet, connection, !!mine?.rule, setStep);
     setStep(null);
     if (r.ok) { setDone({ what: "Autopilot revoked and approval removed", signature: r.signature }); void reload(); } else setTxErr(r.error);
   }

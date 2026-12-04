@@ -176,6 +176,21 @@ fn a8_missing_delegation_refused() {
 // ------------------------------------------------------------------- the other auto_buy checks
 
 #[test]
+fn l1_state_changes_emit_events() {
+    // SPEC: an event on every state change (RuleArmed, AutoBought + ShieldBought, RuleDisarmed)
+    let mut t = setup();
+    let (u, ut, a) = (t.user.insecure_clone(), t.user_token, t.agent.pubkey());
+    let has_event = |logs: &[String]| logs.iter().any(|l| l.starts_with("Program data: "));
+    let meta = t.h.arm(&u, &ut, &a, true, LIQ, PAYOUT, MAX_COST, START_TS + 2 * DAY).expect("arm");
+    assert!(has_event(&meta.logs), "create_or_update_rule emitted no event");
+    let meta = t.fire(t.series, SPOT, 1).expect("auto_buy");
+    assert_eq!(meta.logs.iter().filter(|l| l.starts_with("Program data: ")).count(), 2, "auto_buy: ShieldBought + AutoBought");
+    let meta = t.h.disarm(&u, &ut).expect("revoke");
+    assert!(has_event(&meta.logs), "revoke_rule emitted no event");
+    t.h.assert_invariants();
+}
+
+#[test]
 fn only_the_rule_agent_can_fire() {
     let mut t = setup();
     t.arm(true, LIQ, MAX_COST, START_TS + 2 * DAY);

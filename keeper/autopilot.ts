@@ -4,7 +4,7 @@
 // the Position owner is the rule owner (program-enforced). Rules are re-read every 30 s and after each fire.
 import { randomBytes } from "crypto";
 import { Connection, Keypair } from "@solana/web3.js";
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { getAccount, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import * as c from "../scripts/lib/client";
 import { listRules, readState, RuleRow, sendIxs, TxFailed } from "../scripts/lib/chain";
 import { eligibleSeries, inDangerZone, ruleState } from "../scripts/lib/autopilot";
@@ -36,7 +36,7 @@ export async function autopilotTick(conn: Connection, agent: Keypair, mint: impo
     inflight.add(key);
     try {
       const st = await readState(conn); // fresh vault/market numbers for the exact quote
-      const cands = eligibleSeries(r, [...cache.series.values()], st.spot1e6, now, {
+      const cands = eligibleSeries(r, [...cache.series.values()], st.spot1e6, st.chainTime, {
         sigmaBps: BigInt(st.market.sigma_bps), locked: st.vault.locked_usdc, vaultBalance: st.vaultBalance,
         maxUtilBps: BigInt(st.vault.max_util_bps), feeBps: BigInt(st.vault.fee_bps),
       });
@@ -50,6 +50,17 @@ export async function autopilotTick(conn: Connection, agent: Keypair, mint: impo
       const best = cands[0];
       const nonce = randomBytes(8).readBigUInt64LE(0);
       const ownerToken = getAssociatedTokenAddressSync(mint, r.owner);
+      // the program would refuse (NoDelegation / insufficient funds): do not send, check again in 5 min
+      const tok = await getAccount(conn, ownerToken, "confirmed").catch(() => null);
+      const why = !tok ? "owner has no TEST USDC account"
+        : !tok.delegate?.equals(c.authorityPda()) || tok.delegatedAmount < r.max_total_cost ? "approval missing or below max_total_cost"
+        : tok.amount < best.quote.total ? "owner balance below the cost" : null;
+      if (why) {
+        count("autopilot_skipped");
+        log("info", "autopilot", "in danger zone but cannot buy", { rule: key, reason: why });
+        backoff.set(key, Date.now() + 5 * 60_000);
+        continue;
+      }
       log("info", "autopilot", "danger zone: auto_buy", { rule: key, owner: r.owner.toBase58(), series: best.series.key.toBase58(), strike_1e6: best.series.strike, total: best.quote.total, spot_1e6: st.spot1e6 });
       const sig = await sendIxs(conn, [c.ix("auto_buy", {
         agent: agent.publicKey, vault_state: c.vaultPda(), rule: r.key, market: c.marketPda("SOL/USD"),

@@ -8,7 +8,7 @@ pub const FEE_TOKEN_SEED: &[u8] = b"fee_token";
 pub const MARKET_SEED: &[u8] = b"market";
 pub const SERIES_SEED: &[u8] = b"series";
 pub const POSITION_SEED: &[u8] = b"position";
-/// L1 Autopilot (reserved in Phase 1 of the brief; instructions arrive with L1).
+/// L1 Autopilot seeds (create_or_update_rule, revoke_rule, auto_buy).
 pub const RULE_SEED: &[u8] = b"rule";
 /// Data-less PDA used only as the SPL delegate for Autopilot rules; only this program can sign for it.
 pub const AUTHORITY_SEED: &[u8] = b"authority";

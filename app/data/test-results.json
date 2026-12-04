@@ -1,6 +1,6 @@
 {
- "recorded_at": "2026-12-04T20:09:36Z",
- "git_head": "c075391",
+ "recorded_at": "2026-12-04T20:16:12Z",
+ "git_head": "a9c5e26",
  "command": "cargo test -p tripwire-tests; npx tsx scripts/test_math.ts; npx tsx scripts/test_ladder.ts; npx tsx scripts/test_autopilot.ts",
  "suites": [
   {
@@ -13,7 +13,7 @@
   {
    "suite": "autopilot",
    "result": "ok",
-   "passed": 12,
+   "passed": 13,
    "failed": 0,
    "label": "L1 Autopilot: the 8 SPEC tests + the other auto_buy checks, I1-I5 after every step (LiteSVM)"
   },
@@ -39,7 +39,7 @@
    "label": "Refusals: each must fail with its named error (LiteSVM)"
   }
  ],
- "total_passed": 72,
+ "total_passed": 73,
  "total_failed": 0,
  "typescript": [
   "TS math parity OK: 1213 vectors + the live devnet buy match exactly",

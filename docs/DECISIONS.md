@@ -167,9 +167,9 @@ Checked every phase prompt against code, tests and docs. Fixed:
 - D58 docs/FEASIBILITY.md rows 4c-4e, 5 and 6e updated to the current facts (Hermes still 429; Phoenix
   unavailable; smoke crate superseded).
 Fixed after the user approved the program change and devnet upgrade (PROOFS §2, Upgrade 1):
-- D59 Phase 1: state.rs now has Rule (PDA ["rule", owner], every SPEC L1 field) and Authority (PDA ["authority"])
-  plus L1 defaults (600 bps, 8 h); layout test tests/admin.rs l1_rule_and_authority_layouts_reserved. They enter
-  the IDL once an L1 instruction uses them.
+- D59 Phase 1: state.rs now has Rule (PDA ["rule", owner], every SPEC L1 field), the AUTHORITY_SEED and the L1
+  defaults (600 bps, 8 h); layout test tests/admin.rs l1_rule_layout. (Upgrade 1 also had an empty Authority
+  struct; Phase 6 removed it, see D64.)
 - D60 Phase 2: buy logic moved into programs/tripwire/src/buy.rs `execute_buy` (checks in the SPEC order, quote,
   transfers, lock, Position, ShieldBought). The transfer signer (buyer, or the Authority PDA with seeds) and the
   Position owner are parameters, so auto_buy can reuse it with owner = rule.owner. Behaviour unchanged: all 60
@@ -209,3 +209,10 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
   revoke ok 55, auto_buy ok 17 / refused 233; I1-I5 asserted after every step.
 - D72 Autopilot liquidation prices are MANUAL (typed by the user); the danger zone is measured on the Pyth SOL/USD
   price, not on the venue's mark, so the basis-risk disclosure applies to Autopilot too.
+- D73 Audit of Phases 0-6 (second pass). Fixed: /guard Revoke now sends only SPL Revoke when no rule account exists
+  (revoke_rule would fail); the keeper checks the owner's approval and balance before auto_buy and backs off 5 min
+  instead of sending a transaction the program would refuse every minute; the keeper quotes with chain time; the
+  Arm route validates the rule lifetime explicitly; new test l1_state_changes_emit_events; stale D59 text and a
+  state.rs comment (comment only: the binary is unchanged, sha256 86272b8f… = deployed). Kept: decimal.js is
+  installed in app/ but unused (all money is bigint); removing it means an npm reinstall, which earlier re-hoisted
+  react 19 (D-lockfile fix), so it waits for the deploy work.

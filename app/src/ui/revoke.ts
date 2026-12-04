@@ -14,19 +14,19 @@ const REVOKE_DISC = Uint8Array.from((idl.instructions as { name: string; discrim
 
 export const rulePda = (owner: PublicKey) => PublicKey.findProgramAddressSync([new TextEncoder().encode("rule"), owner.toBytes()], PROGRAM)[0];
 
-export async function revokeInBrowser(wallet: WalletContextState, connection: Connection, onStep: (s: string) => void):
+/** `hasRule`: include revoke_rule (false when only a leftover SPL approval exists and no rule account). */
+export async function revokeInBrowser(wallet: WalletContextState, connection: Connection, hasRule: boolean, onStep: (s: string) => void):
   Promise<{ ok: true; signature: string } | { ok: false; error: { error: string; message: string } }> {
   const owner = wallet.publicKey;
   if (!owner) return { ok: false, error: { error: "WalletNotConnected", message: PLAIN_OTHER.WalletNotConnected } };
   const ata = getAssociatedTokenAddressSync(new PublicKey(dep.test_usdc_mint), owner);
-  const tx = new Transaction().add(
-    new TransactionInstruction({
-      programId: PROGRAM,
-      keys: [{ pubkey: owner, isSigner: true, isWritable: false }, { pubkey: rulePda(owner), isSigner: false, isWritable: true }],
-      data: Buffer.from(REVOKE_DISC),
-    }),
-    createRevokeInstruction(ata, owner),
-  );
+  const tx = new Transaction();
+  if (hasRule) tx.add(new TransactionInstruction({
+    programId: PROGRAM,
+    keys: [{ pubkey: owner, isSigner: true, isWritable: false }, { pubkey: rulePda(owner), isSigner: false, isWritable: true }],
+    data: Buffer.from(REVOKE_DISC),
+  }));
+  tx.add(createRevokeInstruction(ata, owner));
   try {
     onStep("Approve in your wallet…");
     const signature = await wallet.sendTransaction(tx, connection);

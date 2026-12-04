@@ -97,8 +97,8 @@ export async function buildArm(body: Record<string, unknown>) {
   const { inputs: i } = await getInputs();
   if (i.mode !== "LIVE") return { status: 503, body: explain("Snapshot") ?? { error: "Snapshot", message: "Devnet is unreachable right now." } };
   const agent = new PublicKey(i.vault.keeper); // the Tripwire keeper is the agent
-  const expiresIn = big(body.rule_expiry_secs, 7n * 86_400n)!;
-  if (expiresIn < 600n || expiresIn > 30n * 86_400n) return { status: 400, body: { error: "BadRequest", message: "Rule lifetime must be between 10 minutes and 30 days." } };
+  const expiresIn = big(body.rule_expiry_secs, 7n * 86_400n);
+  if (expiresIn === null || expiresIn < 600n || expiresIn > 30n * 86_400n) return { status: 400, body: { error: "BadRequest", message: "Rule lifetime must be between 10 minutes and 30 days." } };
   const mint = new PublicKey(i.vault.usdc_mint);
   const ata = getAssociatedTokenAddressSync(mint, wallet);
   const ixs = [
