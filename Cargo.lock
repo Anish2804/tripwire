@@ -5050,9 +5050,11 @@ name = "tripwire-tests"
 version = "0.1.0"
 dependencies = [
  "anchor-lang",
+ "anchor-spl",
  "litesvm",
  "pyth-solana-receiver-sdk",
  "pyth_smoke",
+ "serde_json",
  "solana-account",
  "solana-clock 3.2.1",
  "solana-keypair",

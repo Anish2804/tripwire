@@ -1,1 +1,1 @@
-//! oracle: implemented in Phase 1+. Intentionally empty in Phase 0.
+//! oracle: PriceUpdateV2 read helpers. Implemented in Phase 2 (buy/trigger); see docs/FEASIBILITY.md section 3.

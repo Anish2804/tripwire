@@ -2,7 +2,9 @@
   "name": "tripwire",
   "private": true,
   "type": "module",
-  "scripts": {},
+  "scripts": {
+    "verify": "bash scripts/verify.sh"
+  },
   "dependencies": {
     "@coral-xyz/anchor": "^0.29.0",
     "@pythnetwork/hermes-client": "^3.1.0",
