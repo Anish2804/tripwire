@@ -1,0 +1,26 @@
+[package]
+name = "tripwire-tests"
+version = "0.1.0"
+edition.workspace = true
+rust-version = "1.97.1"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dev-dependencies]
+tripwire = { path = "../programs/tripwire", features = ["no-entrypoint"] }
+pyth_smoke = { path = "../programs/pyth_smoke", features = ["no-entrypoint"] }
+anchor-lang = "=1.2.2"
+pyth-solana-receiver-sdk = "=2.0.0"
+litesvm = "=0.18.3"
+solana-message = "4"
+solana-transaction = "4"
+solana-signer = "3"
+solana-keypair = "3"
+solana-account = "4.3"
+solana-clock = "3.2"
+
+[[test]]
+name = "smoke_pyth"
+path = "smoke_pyth.rs"

@@ -1,0 +1,16 @@
+.anchor
+.DS_Store
+target
+!target/deploy/.keep
+**/*.rs.bk
+node_modules
+test-ledger
+.yarn
+.surfpool
+.env
+.env.*
+.venv
+*.keypair.json
+*-keypair.json
+keys/
+.next

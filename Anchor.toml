@@ -1,0 +1,26 @@
+skip_local_validator = true
+
+[toolchain]
+solana_version = "4.1.2"
+anchor_version = "1.2.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+tripwire = "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif"
+pyth_smoke = "3a1Mrm3y4Tz1ff6mXzg235cdDjnFTZdz6XmwYvVD4Bfo"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test"
+
+[hooks]
+
+[programs.devnet]
+tripwire = "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif"
+pyth_smoke = "3a1Mrm3y4Tz1ff6mXzg235cdDjnFTZdz6XmwYvVD4Bfo"
