@@ -131,7 +131,7 @@ function Positions() {
       {data && rows.length === 0 ? <div className="card text-sm">No shields for this wallet yet. <Link href="/trade">Buy one on /trade</Link>.</div> : null}
 
       {rows.length ? (
-        <div className="card hidden overflow-x-auto p-0 sm:block">
+        <div className="card hidden overflow-x-auto p-0 lg:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-sub">
@@ -158,7 +158,7 @@ function Positions() {
         </div>
       ) : null}
 
-      <ul className="space-y-3 sm:hidden">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:hidden">
         {rows.map((r) => {
           const p = r.p;
           return (

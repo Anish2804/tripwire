@@ -292,3 +292,43 @@ app (Playwright, no extension installed): Solflare, Phantom.
 
 Not exercised here: the stepper and pre-buy check with a real wallet extension (signing needs one). They run on
 the same code path as before (buildSignSend unchanged); a by-hand test with Phantom or Solflare is still pending.
+
+
+## UI Phase 5: responsive pass, 390 / 768 / 1440, light and dark (2026-12-05)
+Changes: D96 in docs/DECISIONS.md. `node perf/responsive.mjs http://localhost:3000 docs/screens`: 0 of 36 views
+flagged after the fixes (before: 14, plus 2 table overflows the checker learned to catch). Screenshots: docs/screens/.
+
+`python3 perf/compare.py docs/perf/baseline/lh_base.json docs/perf/phase5/lh.json`:
+
+**mobile** (median of 5 runs; before → after; noise = baseline max − min)
+
+| Route | Score | LCP ms | TBT ms | CLS | JS KB | Requests |
+|---|---|---|---|---|---|---|
+| / | 63 → 100 | 634 → **761** | 496 → 56 | 0.744 → 0.000 | 283.9 → 137.1 | 28 → 19 |
+| /trade | 86 → 100 | 1843 → 759 | 208 → 52 | 0.224 → 0.000 | 283.9 → 137.1 | 27 → 21 |
+| /positions | 95 → 100 | 1820 → 759 | 214 → 58 | 0.000 → 0.000 | 283.9 → 141.4 | 26 → 21 |
+| /positions/[pda] | 81 → 100 | 1808 → 760 | 291 → 54 | 0.224 → 0.000 | 286.8 → 141.1 | 28 → 22 |
+| /guard | 94 → 100 | 1812 → 758 | 254 → 63 | 0.000 → 0.000 | 283.9 → 137.1 | 24 → 18 |
+| /proof | 91 → 100 | 1833 → 759 | 330 → 54 | 0.000 → 0.000 | 283.9 → 137.1 | 26 → 21 |
+
+**desktop** (median of 5 runs; before → after; noise = baseline max − min)
+
+| Route | Score | LCP ms | TBT ms | CLS | JS KB | Requests |
+|---|---|---|---|---|---|---|
+| / | 75 → 100 | 171 → **212** | 12 → 0 | 1.199 → 0.000 | 283.9 → 137.1 | 28 → 20 |
+| /trade | 83 → 100 | 1276 → 537 | 0 → 0 | 0.256 → 0.000 | 283.9 → 137.1 | 27 → 21 |
+| /positions | 99 → 100 | 738 → 211 | 0 → 0 | 0.024 → 0.000 | 283.9 → 141.4 | 26 → 21 |
+| /positions/[pda] | 77 → 100 | 698 → 500 | 0 → 0 | 0.582 → 0.000 | 286.8 → 141.1 | 28 → 22 |
+| /guard | 99 → 100 | 736 → 211 | 0 → 0 | 0.004 → 0.000 | 283.9 → 137.1 | 24 → 18 |
+| /proof | 99 → 100 | 741 → 210 | 0 → 0 | 0.012 → 0.000 | 283.9 → 137.1 | 26 → 21 |
+
+Flagged by the script (worse than baseline beyond noise, or CLS > 0): 
+ - mobile / lcp_ms: 634 → 761 (noise 43)
+ - desktop / lcp_ms: 171 → 212 (noise 4)
+
+Max CLS over all 60 runs: 0; lowest single score 99 (load average 0.7–1.2, a quiet machine). `/` LCP: the
+first-paint floor explained in Phase 3, unchanged.
+
+**Interactions (/trade, 3 runs):** expiry click 15–20 ms, strike → quote 282–549 ms, wallet click → picker 29–41 ms;
+no long tasks. **Idle (60 s):** requests per minute identical to Phase 3 and 4 on every route; idle CPU 0.02–0.11%.
+**Accessibility:** axe WCAG 2.1 AA, 7 views × light/dark: 0 violations. `npm run verify`: OK, Rust 73 passed.

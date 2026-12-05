@@ -370,3 +370,12 @@ docs/PERF_REPORT.md.
 - /guard: without a wallet, Arm becomes "Connect wallet to arm" (was a disabled button). Arm and Revoke outcomes
   show in their own panels.
 - Shared: ui/funds.ts (readFunds, MIN_SOL, solText; /proof quick start now uses it), ui/TxSteps.tsx.
+
+## D96: UI Phase 5, responsive pass at 390 / 768 / 1440 in light and dark (2026-12-05)
+- perf/responsive.mjs checks 6 routes x 3 widths x 2 themes (36 views): page wider than the screen, elements sticking
+  out, boxes that scroll or clip sideways, buttons/inputs under 44 px, text under 12 px; and saves the top 2400 px of
+  each view to docs/screens/<route>-<width>-<theme>.jpg (fixed bottom bar hidden in the image only).
+- Found and fixed: inputs were 36-42 px tall (now min 44 px); chart labels were 11 px on phones (now 12 px);
+  /positions table clipped its action column at 768 px (table now from 1024 px, two-column cards from 640 px);
+  both /proof tables scrolled sideways at 390 px (signer and time now stack under the action on phones).
+- After the fixes: 0 of 36 views flagged.

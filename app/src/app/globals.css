@@ -43,7 +43,7 @@
   .pill { @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold; }
   .label { @apply text-xs font-semibold uppercase tracking-wide text-sub; }
   .num { font-variant-numeric: tabular-nums; }
-  .input { @apply w-full rounded-md border border-edge bg-paper px-3 py-2 text-ink focus:border-ink focus:outline-none; }
+  .input { @apply min-h-[44px] w-full rounded-md border border-edge bg-paper px-3 py-2 text-ink focus:border-ink focus:outline-none; }
 }
 
 /* theme toggle icons: chosen by CSS from the same rules as the tokens, so server HTML is right in either theme */

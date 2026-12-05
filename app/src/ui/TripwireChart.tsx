@@ -80,9 +80,9 @@ export function TripwireChart({ points, spot, strike, kind, nowTs, expiryTs, pay
         </svg>
         {/* labels and the spot marker are HTML so text stays the same size at every width */}
         <span aria-hidden="true" className={`absolute top-0 h-3 w-3 rounded-full border-2 border-paper transition-transform duration-300 ${stale ? "bg-sub" : "bg-ink"}`} style={{ left: px(NOW_X), ...ty(spotY, " translateX(-50%)") }} />
-        <span aria-hidden="true" className="absolute right-0 top-0 text-[11px] font-semibold num transition-transform duration-300 sm:text-xs" style={ty(labelsClash ? (spotY < strikeY! ? spotY - 22 : spotY + 22) : spotY)}>SOL {usd(spot, 2)}</span>
+        <span aria-hidden="true" className="absolute right-0 top-0 text-xs font-semibold num transition-transform duration-300" style={ty(labelsClash ? (spotY < strikeY! ? spotY - 22 : spotY + 22) : spotY)}>SOL {usd(spot, 2)}</span>
         {strikeY !== null ? (
-          <span aria-hidden="true" className="absolute right-0 top-0 text-[11px] font-semibold text-up num transition-transform duration-300 sm:text-xs" style={ty(labelsClash ? (strikeY > spotY ? strikeY + 22 : strikeY - 22) : strikeY)}>Strike {usd(strike!)}</span>
+          <span aria-hidden="true" className="absolute right-0 top-0 text-xs font-semibold text-up num transition-transform duration-300" style={ty(labelsClash ? (strikeY > spotY ? strikeY + 22 : strikeY - 22) : strikeY)}>Strike {usd(strike!)}</span>
         ) : null}
         {purchaseX !== null ? <span aria-hidden="true" className="absolute top-0 text-xs text-brand" style={{ left: `calc(${px(purchaseX)} + 0.25rem)` }}>bought</span> : null}
       </div>

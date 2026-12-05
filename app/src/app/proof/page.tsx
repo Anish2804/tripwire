@@ -189,8 +189,8 @@ export default function ProofPage() {
             <tbody>
               {milestones.rows.map((r) => (
                 <tr key={r.signature} className="border-t border-line">
-                  <td className="py-2 pr-2">{r.what}</td>
-                  <td className="pr-2 text-sub">{r.signer}</td>
+                  <td className="py-2 pr-2">{r.what}<div className="text-xs text-sub sm:hidden">{r.signer}</div></td>
+                  <td className="hidden pr-2 text-sub sm:table-cell">{r.signer}</td>
                   <td className="pr-2"><a href={solscanTx(r.signature)} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a></td>
                   <td>{"position" in r && r.position ? <Link href={`/positions/${r.position}`}>proof</Link> : null}</td>
                 </tr>
@@ -205,13 +205,14 @@ export default function ProofPage() {
         {rwError && !rw ? <ErrorBox error={rwError} /> : !rw ? <p className="text-sm text-sub">Reading recent transactions from devnet (can take up to a minute on the public RPC)…</p> : (
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-sub"><th className="py-1 pr-2">Action</th><th className="pr-2">Signed by</th><th className="pr-2">Time</th><th className="pr-2">Signature</th><th /></tr></thead>
+              <thead><tr className="text-left text-sub"><th className="py-1 pr-2">Action</th><th className="hidden pr-2 sm:table-cell">Signed by</th><th className="hidden pr-2 sm:table-cell">Time</th><th className="pr-2">Signature</th><th /></tr></thead>
               <tbody>
                 {rw.rows.map((r) => (
                   <tr key={r.signature + r.action} className="border-t border-line">
-                    <td className="py-2 pr-2 font-mono text-xs">{r.action}</td>
-                    <td className="pr-2">{r.signer_label}{r.signer_label === "user wallet" ? ` ${short(r.signer)}` : ""}</td>
-                    <td className="pr-2 num text-sub">{r.block_time ? new Date(r.block_time * 1000).toLocaleString() : "–"}</td>
+                    <td className="py-2 pr-2"><span className="font-mono text-xs">{r.action}</span>
+                      <div className="text-xs text-sub sm:hidden">{r.signer_label}{r.signer_label === "user wallet" ? ` ${short(r.signer)}` : ""} · <span className="num">{r.block_time ? new Date(r.block_time * 1000).toLocaleString() : "–"}</span></div></td>
+                    <td className="hidden pr-2 sm:table-cell">{r.signer_label}{r.signer_label === "user wallet" ? ` ${short(r.signer)}` : ""}</td>
+                    <td className="hidden pr-2 num text-sub sm:table-cell">{r.block_time ? new Date(r.block_time * 1000).toLocaleString() : "–"}</td>
                     <td className="pr-2"><a href={solscanTx(r.signature)} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a></td>
                     <td>{r.position ? <Link href={`/positions/${r.position}`}>proof</Link> : null}</td>
                   </tr>
