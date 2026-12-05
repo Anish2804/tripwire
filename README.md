@@ -108,7 +108,11 @@ I1, I2 and I5 are also checked live against devnet on `/proof`.
   so it posts the latest Full-verified Hermes update when the feed is more than 30 s old, at most once per 30 s,
   with a 5-minute back-off after a Hermes 429. First run 2026-12-05: 209 s old to fresh in 2 transactions. This
   deviates from the brief's "call Hermes only at touch time" (A17), by decision of the author. With the keeper
-  off, buys depend on Pyth's pusher alone.
+  off, the app does the same refresh itself (same limits; keeper wallet pays): the buy route refreshes a feed older
+  than 30 s before it simulates, and `/trade` calls `POST /api/feed/refresh` when it shows STALE_ORACLE. Tested
+  2026-12-05 with the keeper stopped on a local production build: a buy request with the feed 69 s old refreshed it in
+  2 transactions and simulated successfully (5.7 s), and loading `/trade` with the feed 63 s old brought it back to
+  LIVE (3 s old). Autopilot and new 1h ladders still need the keeper.
 - `trigger_position` accepts any Full-verified SOL/USD PriceUpdateV2 owned by the receiver program. It must be
   published in `(purchase_ts, expiry_ts]`, touch the strike and have confidence ≤ 1%. It has no age-versus-now
   check: the window is the rule.

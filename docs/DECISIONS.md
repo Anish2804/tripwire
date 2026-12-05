@@ -274,3 +274,11 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
   this fix: a failed attempt at 05:18:11 delayed the next refresh to 05:18:34, feed age 68 s (> 60 s buy limit).
   The 55 s worst case in scripts/test_feed.ts assumes the RPC answers; with OrbitFlare's free tier the keeper
   logged 246 RPC 429 retries in 12 min (public devnet RPC: 21 in several hours).
+- D89 (2026-12-05) App-side feed refresh, so buying survives a dead keeper (SPEC "A dead keeper must not break
+  judging"). Audit found: keeper killed by a machine reboot at 06:28 UTC, Pyth's devnet pusher stalled, feed
+  180 s old, hosted /trade showed STALE_ORACLE and nobody could buy. Fix: `app/src/server/feedRefresh.ts` reuses the
+  keeper's tested rules (scripts/lib/feed.ts: refresh only when > 30 s old, at most once per 30 s per server
+  instance, 5-min back-off after Hermes 429, only with a newer update), paid by the keeper wallet, Hermes key
+  server-side. Called by `buildBuy` before simulating, and by `POST /api/feed/refresh`, which /trade calls when it
+  sees STALE_ORACLE (labelled "posted by the keeper wallet"). Cost per refresh as in D87. Concurrent calls share
+  one attempt. Autopilot still needs the keeper (it is the rule's agent).

@@ -14,6 +14,7 @@ import * as c from "../../../scripts/lib/client";
 import { errorName, sendRawAndConfirm, TxFailed } from "../../../scripts/lib/chain";
 import { devnet, invalidate } from "./cache";
 import { explain, explainText } from "../shared/errors";
+import { refreshFeedIfStale } from "./feedRefresh";
 
 export interface Built { tx_base64: string; blockhash: string; last_valid_block_height: number; simulated_units: number | null }
 export type Refusal = { error: string; message: string; logs?: string[] };
@@ -62,9 +63,12 @@ export async function buildBuy(body: Record<string, unknown>): Promise<{ status:
       usdc_mint: vault.usdc_mint, buyer_token: buyerToken, vault_token: c.vaultTokenPda(), fee_token: c.feeTokenPda(), position,
     }, { payout, max_cost: maxCost, nonce }),
   ];
+  // If Pyth's devnet pusher has stalled and the keeper is off, refresh the feed first so the buy is not refused
+  // with StaleOracle. A failed refresh is not fatal: the simulation below then explains the refusal.
+  const feed = await refreshFeedIfStale().catch((e: Error) => ({ status: "unavailable" as const, reason: e.message.slice(0, 120) }));
   const b = await buildAndSimulate(wallet, ixs, 200_000);
-  if ("error" in b) return { status: 409, body: b };
-  return { status: 200, body: { ...b, position: position.toBase58(), nonce: nonce.toString(), max_cost: maxCost.toString(), price_account: c.SOL_USD_PUSH_FEED.toBase58() } };
+  if ("error" in b) return { status: 409, body: { ...b, feed_refresh: feed } };
+  return { status: 200, body: { ...b, feed_refresh: feed, position: position.toBase58(), nonce: nonce.toString(), max_cost: maxCost.toString(), price_account: c.SOL_USD_PUSH_FEED.toBase58() } };
 }
 
 export async function buildClaim(body: Record<string, unknown>): Promise<{ status: number; body: unknown }> {

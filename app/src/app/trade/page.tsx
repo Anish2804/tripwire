@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { Markets, Quote, SeriesRow } from "@shared/types";
@@ -14,7 +14,9 @@ const SLIPPAGE_BPS = 200n; // max_cost = quoted total + 2%
 
 export default function TradePage() {
   const wallet = useWallet();
-  const { data: m, error: mErr, loading } = usePoll<Markets>("/api/markets", 15_000);
+  const { data: m, error: mErr, loading, reload } = usePoll<Markets>("/api/markets", 15_000);
+  const [feedNote, setFeedNote] = useState<string | null>(null);
+  const feedBusy = useRef(false);
   const [kind, setKind] = useState<"Down" | "Up">("Down");
   const [tier, setTier] = useState<Tier>("1h");
   const [sel, setSel] = useState<string | null>(null);
@@ -29,6 +31,23 @@ export default function TradePage() {
   const ladder: SeriesRow[] = useMemo(() => (tierRow?.series ?? []).filter((s) => s.kind === kind)
     .sort((a, b) => (kind === "Down" ? Number(BigInt(b.strike.value_1e6) - BigInt(a.strike.value_1e6)) : Number(BigInt(a.strike.value_1e6) - BigInt(b.strike.value_1e6)))), [tierRow, kind]);
   const selected = ladder.find((s) => s.address === sel) ?? null;
+
+  // Pyth's devnet pusher sometimes stalls. When the price is too old to buy, ask the server to post the latest
+  // Pyth update (keeper wallet pays, rate-limited server-side), so buying works even with the keeper process off.
+  const breakerState = m?.mode === "LIVE" ? m.breaker.state : null;
+  useEffect(() => {
+    if (breakerState !== "STALE_ORACLE" || feedBusy.current) return;
+    feedBusy.current = true;
+    setFeedNote("Refreshing the Pyth SOL/USD price on devnet (posted by the keeper wallet)…");
+    void (async () => {
+      const r = await api<{ result: { status: string; reason?: string } }>("/api/feed/refresh", { method: "POST" });
+      const st = r.ok ? r.data.result.status : null;
+      if (st === "updated" || st === "fresh") { setFeedNote(null); await reload(); }
+      else setFeedNote(r.ok ? `Could not refresh the price yet (${r.data.result.reason ?? st}). Retrying shortly.` : r.error.message);
+      setTimeout(() => { feedBusy.current = false; }, 30_000);
+    })();
+  }, [breakerState, m?.as_of]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (breakerState === "LIVE") setFeedNote(null); }, [breakerState]);
 
   // default: the closest buyable strike
   useEffect(() => {
@@ -48,7 +67,7 @@ export default function TradePage() {
       if (r.ok) setQuote(r.data); else setQErr(r.error);
     }, 300);
     return () => clearTimeout(t);
-  }, [selected?.address, payoutStr]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selected?.address, payoutStr, breakerState]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = quote?.quote ? BigInt(quote.quote.total.base_units) : null;
   const maxCost = total !== null ? total + (total * SLIPPAGE_BPS + 9_999n) / 10_000n : null;
@@ -91,6 +110,7 @@ export default function TradePage() {
           <div><div className="label">Vault</div><div className="num">{m.vault.balance.display}</div></div>
         </div>
         {m.breaker.state !== "LIVE" ? <p className="mt-2 text-sm font-semibold text-warn">{m.breaker.message}</p> : null}
+        {feedNote ? <p className="mt-1 text-xs text-sub">{feedNote}</p> : null}
       </section>
 
       <Disclaimer />
