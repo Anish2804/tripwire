@@ -92,6 +92,9 @@ export function useConnection(): { connection: Connection | null } {
 /** Load the wallet code early without opening anything (call on clear intent, e.g. a strike is picked). */
 export function usePrepareWallet() { return useBridge().prepare; }
 
+/** Open the wallet picker (loading the wallet code first if needed): lets a page's main button connect. */
+export function useConnectWallet() { return useBridge().connect; }
+
 /** Header button: Connect → loads the runtime and opens the wallet picker; connected → address menu. */
 export function WalletButton() {
   const { status, rt, connect } = useBridge();

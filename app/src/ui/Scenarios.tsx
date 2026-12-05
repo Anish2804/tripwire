@@ -1,13 +1,14 @@
 "use client";
 // Perp + shield scenario table (SPEC FRONTEND A-D). Inputs are MANUAL: no venue position is read (D39; the Phoenix mark on /trade is display only, D90).
 // bigint, 1e6 fixed point. Estimates: ignore fees, funding and maintenance margin.
-import { useState } from "react";
+import { memo, useState } from "react";
 import { parseUnits6, usd, usdOutcome } from "@shared/format";
 import { ManualBadge } from "./bits";
 
 const E6 = 1_000_000n;
 
-export function Scenarios({ kind, strike, payout, cost }: { kind: "Down" | "Up"; strike: bigint; payout: bigint; cost: bigint }) {
+// memo: the table re-renders only when its inputs change, not on every market poll of the page
+export const Scenarios = memo(function Scenarios({ kind, strike, payout, cost }: { kind: "Down" | "Up"; strike: bigint; payout: bigint; cost: bigint }) {
   const [side, setSide] = useState<"long" | "short">(kind === "Down" ? "long" : "short");
   const [size, setSize] = useState("10");
   const [entry, setEntry] = useState("");
@@ -73,4 +74,4 @@ export function Scenarios({ kind, strike, payout, cost }: { kind: "Down" | "Up";
       {body}
     </section>
   );
-}
+});

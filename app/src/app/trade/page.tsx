@@ -1,11 +1,14 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePrepareWallet, useWallet } from "@ui/wallet";
+import { useConnectWallet, usePrepareWallet, useWallet } from "@ui/wallet";
 import type { Markets, Quote, SeriesRow } from "@shared/types";
 import { SHORT } from "@shared/errors";
-import { localTime, parseUnits6, solscanTx, tusdc, tusdcUp, usd } from "@shared/format";
-import { Cost } from "@ui/kit";
+import { fmt6, localTime, parseUnits6, pctBps, solscanTx, tusdc, tusdcUp, usd } from "@shared/format";
+import { Cost, ExplorerLink, InlineStatus, Skeleton } from "@ui/kit";
+import { TripwireChart } from "@ui/TripwireChart";
+import { usePriceHistory } from "@ui/priceHistory";
+import { Countdown } from "@ui/Countdown";
 import { api, BreakerBadge, Disclaimer, ErrorBox, ModeBadge, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
 import { Scenarios } from "@ui/Scenarios";
@@ -13,15 +16,32 @@ import { Scenarios } from "@ui/Scenarios";
 const PRESETS = [["1h", "1h"], ["8h", "Sleep 8h"], ["24h", "24h"], ["7d", "7d"]] as const;
 type Tier = (typeof PRESETS)[number][0];
 const SLIPPAGE_BPS = 200n; // max_cost = quoted total + 2%
+const PAYOUTS = ["10", "50", "100"] as const;
+/** Ladder rows quote a 100 TEST USDC payout, so cost / payout in bps = total / 10,000 (rounded up: a cost). */
+const costPct = (total100: bigint) => pctBps((total100 + 9_999n) / 10_000n);
+
+// Phoenix SOL perp mark (mainnet, read-only): basis display only; Tripwire pays on Pyth. Its own component, so its
+// 30 s poll re-renders this line only. Space reserved (3 lines on phones) so it never pushes content down.
+function PhoenixLine() {
+  const { data: px } = usePoll<{ available: boolean; reason?: string; mark?: { display: string }; basis?: string; pyth?: { mode: string } }>("/api/phoenix", 30_000);
+  return (
+    <p className="mt-2 min-h-[3.5rem] text-xs text-sub sm:min-h-[2.5rem]">
+      <span className="pill mr-1 border-sub text-sub">PHOENIX MAINNET · READ-ONLY</span>
+      {!px ? <>Reading the Phoenix SOL perp mark…</> : px.available && px.mark
+          ? <>SOL perp mark <b className="num text-ink">{px.mark.display.replace(/(\.\d{4})\d+$/, "$1")}</b> · basis vs Pyth <b className="num text-ink">{px.basis}</b>{px.pyth?.mode === "SNAPSHOT" ? " (against the saved snapshot)" : ""}. Display only: Tripwire pays on the Pyth price, not on Phoenix.</>
+          : <>Phoenix mark unavailable right now ({px.reason}).</>}
+    </p>
+  );
+}
 
 export default function TradePage() {
   const wallet = useWallet();
   const prepareWallet = usePrepareWallet(); // picking a strike is buy intent: start loading the wallet code
+  const connectWallet = useConnectWallet();
   const { data: m, error: mErr, loading, reload } = usePoll<Markets>("/api/markets", 15_000);
   const [feedNote, setFeedNote] = useState<string | null>(null);
-  // Phoenix SOL perp mark (mainnet, read-only): basis display only; Tripwire pays on Pyth.
-  const { data: px } = usePoll<{ available: boolean; reason?: string; mark?: { display: string }; basis?: string; pyth?: { mode: string } }>("/api/phoenix", 30_000);
   const feedBusy = useRef(false);
+  const history = usePriceHistory(m ?? null);
   const [kind, setKind] = useState<"Down" | "Up">("Down");
   const [tier, setTier] = useState<Tier>("1h");
   const [sel, setSel] = useState<string | null>(null);
@@ -31,6 +51,21 @@ export default function TradePage() {
   const [step, setStep] = useState<string | null>(null);
   const [result, setResult] = useState<{ signature: string; position?: string } | null>(null);
   const [buyErr, setBuyErr] = useState<{ error: string; message: string } | null>(null);
+  // First load only: if the default (1h drop) has no buyable strike, open on the nearest expiry/direction that has
+  // one. Done during render (React re-renders before painting), so the first painted frame is already final: no shift.
+  const [picked, setPicked] = useState(false);
+  const [autoNote, setAutoNote] = useState<string | null>(null);
+  if (m && m.mode === "LIVE" && !picked) {
+    setPicked(true);
+    const ok = (t: Tier, k: "Down" | "Up") => !!m.tiers.find((x) => x.tier === t)?.series.some((s) => s.kind === k && s.indicative.buyable);
+    if (!ok(tier, kind)) {
+      outer: for (const k of [kind, kind === "Down" ? "Up" : "Down"] as const) for (const [t, label] of PRESETS) if (ok(t, k)) {
+        setTier(t); setKind(k); setSel(null);
+        setAutoNote(`No ${tier} ${kind === "Down" ? "drop" : "rise"} strike could be bought when the page opened, so it opened on ${label} ${k === "Down" ? "drop" : "rise"}.`);
+        break outer;
+      }
+    }
+  }
 
   const tierRow = m?.tiers.find((t) => t.tier === tier);
   const ladder: SeriesRow[] = useMemo(() => (tierRow?.series ?? []).filter((s) => s.kind === kind)
@@ -54,11 +89,11 @@ export default function TradePage() {
   }, [breakerState, m?.as_of]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (breakerState === "LIVE") setFeedNote(null); }, [breakerState]);
 
-  // default: the closest buyable strike
+  // default: the closest buyable strike (unbuyable strikes are shown disabled with their reason)
   useEffect(() => {
     if (selected) return;
-    const first = ladder.find((s) => s.indicative.buyable) ?? ladder[0];
-    setSel(first?.address ?? null);
+    const first = ladder.find((s) => s.indicative.buyable);
+    if (first) setSel(first.address);
   }, [ladder, selected]);
 
   const payout = parseUnits6(payoutStr);
@@ -70,7 +105,7 @@ export default function TradePage() {
     const t = setTimeout(async () => {
       const r = await api<Quote>(`/api/quote?series=${selected.address}&payout=${payout}`);
       if (r.ok) setQuote(r.data); else setQErr(r.error);
-    }, 300);
+    }, 250);
     return () => clearTimeout(t);
   }, [selected?.address, payoutStr, breakerState]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -97,139 +132,204 @@ export default function TradePage() {
   const util = BigInt(m.vault.locked.base_units) * 10_000n / (BigInt(m.vault.balance.base_units) || 1n);
   const strike = selected ? BigInt(selected.strike.value_1e6) : 0n;
   const expiry = tierRow?.expiry_ts ? BigInt(tierRow.expiry_ts) : null;
+  const spot = BigInt(m.oracle.spot.value_1e6);
+  const stale = m.breaker.state !== "LIVE";
+  const buyable = !!quote?.buyable && !!quote.quote && total !== null && maxCost !== null;
+  const anyBuyable = ladder.some((s) => s.indicative.buyable);
+  // Not connected: the button connects (always available, and its label never changes while data loads).
+  const ctaDisabled = wallet.connected ? !canBuy : false;
+  const ctaLabel = step ?? (!wallet.connected ? "Connect wallet to buy" : !quote || !selected ? "Buy shield" : !quote.buyable ? "Not available right now"
+    : total !== null ? `Buy shield · ${tusdcUp(total, 2)}` : "Buy shield");
+  const onCta = () => { if (wallet.connected) void buy(); else connectWallet(); };
+  const cta = (className: string, compact = false) => (
+    <button className={`btn-primary whitespace-nowrap ${className}`} disabled={ctaDisabled} aria-busy={!!step} onClick={onCta}>
+      <span className="block w-full truncate text-center">{!compact ? ctaLabel : ctaLabel === "Connect wallet to buy" ? "Connect to buy" : ctaLabel === "Not available right now" ? "Not available" : ctaLabel.startsWith("Buy shield") ? "Buy shield" : ctaLabel}</span>
+    </button>
+  );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-28 lg:pb-0">
       <Disclaimer />
-      {/* header */}
-      <section className="card">
+
+      {/* market strip */}
+      <section className="card" aria-label="SOL/USD market">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className="text-xl font-bold">SOL/USD</h1>
-          <span className="text-2xl font-bold num">{m.oracle.spot.display.replace(/(\.\d{4})\d+$/, "$1")}</span>
-          <span className="text-xs text-sub">Pyth mark · {m.mode === "SNAPSHOT" ? `saved snapshot, published ${localTime(BigInt(m.oracle.publish_time))}` : `published ${m.oracle.age_seconds}s ago`}{m.oracle.fully_verified ? " · fully verified" : ""}</span>
-          <div className="ml-auto flex flex-wrap gap-2"><ModeBadge mode={m.mode} asOf={m.as_of} /><BreakerBadge state={m.breaker.state} /><span className="pill border-ink text-ink">DEVNET · TEST USDC</span></div>
+          <span className={`text-2xl font-bold num ${stale ? "text-sub" : ""}`}>{usd(spot, 4)}</span>
+          <span className="text-xs text-sub">Pyth · {m.mode === "SNAPSHOT" ? `saved snapshot, published ${localTime(BigInt(m.oracle.publish_time))}` : `published ${m.oracle.age_seconds}s ago`}{m.oracle.fully_verified ? " · fully verified" : ""}</span>
+          <div className="ml-auto flex flex-wrap gap-2"><ModeBadge mode={m.mode} asOf={m.as_of} /><BreakerBadge state={m.breaker.state} /></div>
         </div>
+        {stale ? (
+          <div className="mt-2"><InlineStatus tone="warn">{m.breaker.message} Price shown was published {localTime(BigInt(m.oracle.publish_time))}.{feedNote ? ` ${feedNote}` : ""}</InlineStatus></div>
+        ) : null}
         <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
           <div><div className="label">Volatility (sigma)</div><div className="num">{m.market.sigma_bps / 100}% a year · fixed default</div></div>
           <div>
             <div className="label">Vault utilisation</div>
-            <div className="mt-1 h-2 w-full rounded bg-wash" role="img" aria-label={`Vault utilisation ${m.vault.utilisation}`}>
+            <div className="mt-1 h-2 w-full rounded bg-wash" role="img" aria-label={`Vault utilisation ${m.vault.utilisation} of a ${m.vault.max_utilisation} cap`}>
               <div className="h-2 rounded bg-ink" style={{ width: `${Math.min(100, Number(util) / 80)}%` }} />
             </div>
             <div className="num text-xs text-sub">{m.vault.utilisation} of {m.vault.max_utilisation} cap · {m.vault.locked.display} locked</div>
           </div>
           <div><div className="label">Vault</div><div className="num">{m.vault.balance.display}</div></div>
         </div>
-        {m.breaker.state !== "LIVE" ? <p className="mt-2 text-sm font-semibold text-warn">{m.breaker.message}</p> : null}
-        {feedNote ? <p className="mt-1 text-xs text-sub">{feedNote}</p> : null}
-        {/* space reserved (3 lines on phones) so the line arriving after the price never pushes the ticket down */}
-        <p className="mt-2 min-h-[3.5rem] text-xs text-sub sm:min-h-[2.5rem]">
-          <span className="pill mr-1 border-sub text-sub">PHOENIX MAINNET · READ-ONLY</span>
-          {!px ? <>Reading the Phoenix SOL perp mark…</> : px.available && px.mark
-              ? <>SOL perp mark <b className="num text-ink">{px.mark.display.replace(/(\.\d{4})\d+$/, "$1")}</b> · basis vs Pyth <b className="num text-ink">{px.basis}</b>{px.pyth?.mode === "SNAPSHOT" ? " (against the saved snapshot)" : ""}. Display only: Tripwire pays on the Pyth price, not on Phoenix.</>
-              : <>Phoenix mark unavailable right now ({px.reason}).</>}
-        </p>
+        <PhoenixLine />
       </section>
 
-      <div className="grid gap-4 md:grid-cols-5">
-        {/* selection */}
-        <section className="card min-w-0 space-y-4 md:col-span-3">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        {/* ticket */}
+        <section className="card min-w-0 space-y-4" aria-labelledby="ticket-h">
+          <h2 id="ticket-h" className="font-bold">Buy a shield</h2>
+          {autoNote ? <p className="-mt-2 text-xs text-sub">{autoNote}</p> : null}
           <div>
-            <div className="label mb-1">Protect a</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="label mb-1" id="dir-l">Protect against a</div>
+            <div role="radiogroup" aria-labelledby="dir-l" className="grid grid-cols-2 gap-2">
               {(["Down", "Up"] as const).map((k) => (
-                <button key={k} onClick={() => { setKind(k); setSel(null); }} className={`btn border ${kind === k ? (k === "Down" ? "border-down bg-down text-paper" : "border-up bg-up text-paper") : "border-edge bg-paper"}`}>
-                  {k === "Down" ? "Down move (hedges a long)" : "Up move (hedges a short)"}
+                <button key={k} role="radio" aria-checked={kind === k} onClick={() => { setKind(k); setSel(null); setAutoNote(null); }}
+                  className={`btn border ${kind === k ? (k === "Down" ? "border-down bg-down text-paper" : "border-up bg-up text-paper") : "border-edge bg-paper"}`}>
+                  <span className="flex flex-col items-center leading-tight">
+                    <span><span aria-hidden="true">{k === "Down" ? "↓ " : "↑ "}</span>{k === "Down" ? "Drop" : "Rise"}</span>
+                    <span className="text-xs font-normal">hedges a {k === "Down" ? "long" : "short"}</span>
+                  </span>
                 </button>
               ))}
             </div>
           </div>
+
           <div>
-            <div className="label mb-1">Expiry</div>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="label mb-1" id="exp-l">Expiry</div>
+            <div role="radiogroup" aria-labelledby="exp-l" className="grid grid-cols-4 gap-2">
               {PRESETS.map(([t, label]) => (
-                <button key={t} onClick={() => { setTier(t); setSel(null); }} className={`btn border ${tier === t ? "border-ink bg-ink text-paper" : "border-edge bg-paper"}`}>{label}</button>
+                <button key={t} role="radio" aria-checked={tier === t} onClick={() => { setTier(t); setSel(null); setAutoNote(null); }}
+                  className={`btn border px-2 ${tier === t ? "border-ink bg-ink text-paper" : "border-edge bg-paper"}`}>{label}</button>
               ))}
             </div>
-            {tierRow?.expiry_ts ? <p className="mt-1 text-xs text-sub">Ends {localTime(BigInt(tierRow.expiry_ts))}</p> : null}
+            <p className="mt-1 min-h-[1.25rem] text-xs text-sub">{expiry !== null ? <>Ends {localTime(expiry)} · in <Countdown to={Number(expiry)} /></> : " "}</p>
           </div>
+
           <div>
-            <div className="label mb-1">Strike (cost shown per 100 TEST USDC payout)</div>
+            <div className="label mb-1" id="strike-l">Strike · distance from SOL · cost as % of payout</div>
             {!tierRow?.available || ladder.length === 0 ? (
-              <p className="text-sm text-sub">No live {tier} series right now. The keeper recreates the ladder every few minutes.</p>
+              <InlineStatus tone="warn">No live {tier} series right now. The keeper recreates the ladder every few minutes; try another expiry meanwhile.</InlineStatus>
             ) : (
-              <ul className="divide-y divide-line rounded-md border border-line">
-                {ladder.map((s) => (
-                  <li key={s.address}>
-                    <button onClick={() => { setSel(s.address); prepareWallet(); }} className={`flex w-full items-center gap-2 px-3 py-2 sm:gap-3 text-left text-sm ${sel === s.address ? "bg-wash font-semibold" : ""}`}>
-                      <span className="w-16 shrink-0 num sm:w-20">{s.strike.display.replace(/(\.\d{2})\d+$/, "$1")}</span>
-                      <span className="w-14 shrink-0 num text-sub sm:w-16">{s.ladder_pct}</span>
-                      <span className="hidden w-24 shrink-0 num text-sub sm:inline">{s.distance_from_spot} away</span>
-                      <span className="min-w-0 flex-1 text-right num">
-                        {s.indicative.buyable && s.indicative.quote ? `${s.indicative.quote.total.display.replace(" TEST USDC", "")} · ${s.indicative.quote.touch_probability}` : <span className="block truncate text-xs text-warn" title={s.indicative.refusal?.message}>{SHORT[s.indicative.refusal?.error ?? ""] ?? s.indicative.refusal?.message}</span>}
+              <div role="radiogroup" aria-labelledby="strike-l" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {ladder.map((s) => {
+                  const ok = s.indicative.buyable && !!s.indicative.quote;
+                  const on = sel === s.address;
+                  return (
+                    <button key={s.address} role="radio" aria-checked={on} disabled={!ok}
+                      title={ok ? undefined : s.indicative.refusal?.message}
+                      onClick={() => { setSel(s.address); prepareWallet(); }}
+                      className={`flex min-h-[4.75rem] flex-col items-start justify-center rounded-md border px-3 py-2 text-left text-sm disabled:cursor-not-allowed ${on ? "border-ink bg-ink text-paper" : ok ? "border-edge bg-paper hover:bg-wash" : "border-line bg-wash"}`}>
+                      <span className="font-semibold num">{usd(BigInt(s.strike.value_1e6))}</span>
+                      <span className={`block w-full truncate text-xs num ${on ? "" : "text-sub"}`}>{s.distance_from_spot} away</span>
+                      <span className={`block w-full truncate text-xs num ${on ? "" : ok ? "text-sub" : "text-warn"}`}>
+                        {ok ? `costs ${costPct(BigInt(s.indicative.quote!.total.base_units))}` : SHORT[s.indicative.refusal?.error ?? ""] ?? s.indicative.refusal?.message}
                       </span>
                     </button>
-                  </li>
-                ))}
-              </ul>
+                  );
+                })}
+              </div>
             )}
           </div>
-          <label className="block">
-            <span className="label">Payout if touched (1 – 1,000 TEST USDC)</span>
-            <input className="input num mt-1" inputMode="decimal" value={payoutStr} onChange={(e) => setPayoutStr(e.target.value)} aria-invalid={!payoutValid} />
-            {!payoutValid ? <span className="text-xs text-down">Enter an amount from 1 to 1,000 (up to 6 decimals).</span> : null}
-          </label>
+
+          <div>
+            <label className="label" htmlFor="payout">Payout if touched (1 – 1,000 TEST USDC)</label>
+            <div className="mt-1 flex gap-2">
+              {PAYOUTS.map((v) => (
+                <button key={v} type="button" aria-pressed={payoutStr === v} onClick={() => setPayoutStr(v)}
+                  className={`btn border px-3 ${payoutStr === v ? "border-ink bg-ink text-paper" : "border-edge bg-paper"}`}>{v}</button>
+              ))}
+              <input id="payout" className="input num min-w-0 flex-1" inputMode="decimal" value={payoutStr} onChange={(e) => setPayoutStr(e.target.value)} aria-invalid={!payoutValid} aria-describedby="payout-err" />
+            </div>
+            <p id="payout-err" className="min-h-[1.25rem] text-xs text-down">{!payoutValid ? "Enter an amount from 1 to 1,000 (up to 6 decimals)." : ""}</p>
+          </div>
+
+          {/* the ticket: one plain sentence, numbers in bold; height reserved while pricing */}
+          <div className="min-h-[8.5rem] space-y-2" aria-live="polite">
+            {!selected ? (
+              ladder.length > 0 && !anyBuyable
+                ? <InlineStatus tone="warn">No {tier} {kind === "Down" ? "drop" : "rise"} strike can be bought right now ({[...new Set(ladder.map((s) => SHORT[s.indicative.refusal?.error ?? ""] ?? "unavailable"))].join(", ").toLowerCase()}). Try another expiry or direction.</InlineStatus>
+                : <p className="text-sm text-sub">Pick a strike.</p>
+            ) : qErr ? <ErrorBox error={qErr} /> : !quote ? (
+              <div className="space-y-2 pt-1" aria-label="Pricing"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-11/12" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-2/3" /></div>
+            ) : (
+              <>
+                {!quote.buyable && quote.refusal ? <ErrorBox error={quote.refusal} /> : null}
+                {buyable && expiry !== null ? (
+                  <p className="text-sm leading-6">
+                    If SOL touches <b className="num">{usd(strike)}</b> before <b>{localTime(expiry)}</b>, you can claim <b className="num">{tusdc(BigInt(quote.payout.base_units))}</b>.
+                    You pay <Cost v={total!} bold /> now (at most <Cost v={maxCost!} /> if the price moves before you sign); if it never touches, that is what you lose.
+                    It does not stop liquidation on your perp venue. It pays on the Pyth SOL/USD price.
+                  </p>
+                ) : null}
+                {buyable && BigInt(quote.quote!.touch_probability_1e6) >= 300_000n ? (
+                  <p className="text-xs font-semibold text-warn">This strike is close to the price, so a touch is likely and the shield is expensive ({quote.quote!.touch_probability} model touch odds).</p>
+                ) : null}
+                {quote.quote && !quote.buyable ? <p className="text-xs font-semibold text-sub">Model estimate only, not an offer: this strike cannot be bought right now.</p> : null}
+              </>
+            )}
+          </div>
+
+          {quote?.quote ? (
+            <dl className="grid grid-cols-2 gap-1 text-xs text-sub">
+              <dt>Touch probability (model)</dt><dd className="text-right num">{quote.quote.touch_probability}</dd>
+              <dt>Premium</dt><dd className="text-right num">{quote.quote.premium.display}</dd>
+              <dt>Fee (0.30%)</dt><dd className="text-right num">{quote.quote.fee.display}</dd>
+              <dt className="font-semibold text-ink">Total now</dt><dd className="text-right font-semibold text-ink num">{quote.quote.total.display}</dd>
+            </dl>
+          ) : null}
+
+          {buyable ? (
+            <div className="rounded-md border border-line px-3 py-2 text-xs">
+              <div className="font-semibold">What you are signing</div>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-sub">
+                <li>One devnet transaction calling Tripwire&apos;s <span className="font-mono">buy_shield</span> (program <ExplorerLink account={m.program} />).</li>
+                <li>It moves at most <Cost v={maxCost!} /> from your wallet to Tripwire (vault and fee account): the quote plus a 2% allowance if the price moves before you sign.</li>
+                <li>It creates your position account (rent and network fee in devnet SOL) and your TEST USDC account if you have none.</li>
+                <li>The price check reads the Pyth SOL/USD push feed. Your wallet signs; Tripwire&apos;s server submits it to devnet.</li>
+              </ul>
+            </div>
+          ) : null}
+
+          <div className="hidden lg:block">{cta("w-full")}</div>
+          {!wallet.connected ? <p className="text-xs text-sub">Phantom or Solflare, set to devnet. Need test funds? <Link href="/proof">Faucet</Link></p> : null}
+          <ErrorBox error={buyErr} />
+          {result ? (
+            <InlineStatus tone="up">
+              Shield bought. <a href={solscanTx(result.signature)} target="_blank" rel="noreferrer">Transaction on Solscan</a>
+              {result.position ? <> · <Link href={`/positions/${result.position}`}>Position proof</Link></> : null} · <Link href="/positions">My positions</Link>
+            </InlineStatus>
+          ) : null}
         </section>
 
-        {/* ticket */}
-        <section className="card min-w-0 space-y-3 md:col-span-2">
-          <h2 className="font-bold">Ticket</h2>
-          {!selected ? <p className="text-sm text-sub">Pick a strike.</p> : qErr ? <ErrorBox error={qErr} /> : !quote ? <p className="text-sm text-sub">Pricing…</p> : (
-            <>
-              {/* Only a buyable strike gets the "you pay" ticket; otherwise say why first, and mark numbers as a model estimate. */}
-              {!quote.buyable && quote.refusal ? <ErrorBox error={quote.refusal} /> : null}
-              {quote.buyable && quote.quote && total !== null && maxCost !== null && expiry !== null ? (
-                <p className="text-sm leading-6">
-                  Protect against SOL touching <b className="num">{usd(strike)}</b> before <b>{localTime(expiry)}</b>.
-                  You pay <Cost v={total} bold /> now (at most <Cost v={maxCost} /> if the price moves before you sign).
-                  If touched you can claim <b className="num">{tusdc(BigInt(quote.payout.base_units))}</b>.
-                  If never touched you lose <Cost v={total} bold />.
-                  This does not stop liquidation. Pays on a Pyth SOL/USD touch.
-                </p>
-              ) : null}
-              {quote.buyable && quote.quote && BigInt(quote.quote.touch_probability_1e6) >= 300_000n ? (
-                <p className="text-xs font-semibold text-warn">This strike is close to the price, so a touch is likely and the shield is expensive ({quote.quote.touch_probability} model touch odds).</p>
-              ) : null}
-              {quote.quote && !quote.buyable ? (
-                <p className="text-xs font-semibold text-sub">Model estimate only, not an offer: this strike cannot be bought right now.</p>
-              ) : null}
-              {quote.quote ? (
-                <dl className="grid grid-cols-2 gap-1 text-xs text-sub">
-                  <dt>Touch probability (model)</dt><dd className="text-right num">{quote.quote.touch_probability}</dd>
-                  <dt>Premium</dt><dd className="text-right num">{quote.quote.premium.display}</dd>
-                  <dt>Fee (0.30%)</dt><dd className="text-right num">{quote.quote.fee.display}</dd>
-                </dl>
-              ) : null}
-              {!wallet.connected ? <p className="text-sm text-sub">Connect Phantom or Solflare (set to devnet) to buy. Need test funds? <Link href="/proof">Faucet</Link></p> : null}
-              <button className="btn-primary w-full" disabled={!canBuy || !wallet.connected} onClick={buy}>
-                {step ?? (!quote.buyable ? "Not available right now" : total !== null ? `Buy shield · ${tusdcUp(total, 2)}` : "Buy shield")}
-              </button>
-              <p className="text-xs text-sub">One transaction: buy_shield prices against the devnet Pyth SOL/USD push feed (no price update to post). Your wallet signs; Tripwire submits it to devnet.</p>
-              <ErrorBox error={buyErr} />
-              {result ? (
-                <div className="rounded-md border border-up bg-upbg px-3 py-2 text-sm">
-                  Shield bought. <a href={solscanTx(result.signature)} target="_blank" rel="noreferrer">Transaction on Solscan</a>
-                  {result.position ? <> · <Link href={`/positions/${result.position}`}>Position proof</Link></> : null} · <Link href="/positions">My positions</Link>
-                </div>
-              ) : null}
-            </>
-          )}
-        </section>
+        {/* chart and scenarios */}
+        <div className="min-w-0 space-y-4">
+          <section className="card" aria-labelledby="chart-h">
+            <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
+              <h2 id="chart-h" className="font-bold">Tripwire</h2>
+              <span className="text-xs text-sub">{selected ? `${kind === "Down" ? "Drop" : "Rise"} to ${usd(strike)} · ${tier}${payoutValid ? ` · pays ${tusdc(payout!)} if touched` : ""}` : "Pick a strike to draw its line"}</span>
+            </div>
+            <TripwireChart points={history} spot={spot} strike={selected ? strike : null} kind={kind}
+              nowTs={Math.max(Number(m.oracle.publish_time), history.length ? history[history.length - 1].t : 0)}
+              expiryTs={expiry !== null ? Number(expiry) : null} payoutText={payoutValid ? tusdc(payout!) : undefined} stale={stale} />
+          </section>
+          {selected && quote?.quote ? (
+            <Scenarios kind={kind} strike={strike} payout={BigInt(quote.payout.base_units)} cost={BigInt(quote.quote.total.base_units)} />
+          ) : null}
+        </div>
       </div>
 
-      {selected && quote?.quote ? (
-        <Scenarios kind={kind} strike={strike} payout={BigInt(quote.payout.base_units)} cost={BigInt(quote.quote.total.base_units)} />
-      ) : null}
+      {/* phones and tablets: the one primary action stays in reach */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper px-4 pt-3 lg:hidden" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+        <div className="mx-auto flex max-w-5xl items-center gap-3">
+          <div className="min-h-[2.5rem] min-w-0 flex-1 text-sm leading-5">
+            {buyable ? <><Cost v={total!} bold /><br /><span className="text-xs text-sub">claim {fmt6(BigInt(quote!.payout.base_units))} if touched</span></>
+              : <span className="text-sub">{!selected ? "Pick a strike" : !quote ? "Pricing…" : "Not available right now"}</span>}
+          </div>
+          {cta("w-[11.5rem] shrink-0 px-2", true)}
+        </div>
+      </div>
     </div>
   );
 }

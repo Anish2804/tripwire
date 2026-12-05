@@ -9,6 +9,7 @@ import { localTime, parseUnits6, pctBps, short, solscanAccount, solscanTx, tusdc
 import { api, Disclaimer, ErrorBox, ManualBadge, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
 import { Cost } from "@ui/kit";
+import { PriceBar } from "@ui/TripwireChart";
 import { PLAIN_OTHER } from "@shared/errors";
 
 interface Est {
@@ -170,6 +171,16 @@ export default function GuardPage() {
                 SOL {usd(BigInt(est.spot_1e6), 4)} now. Autopilot buys when SOL is {side === "long" ? "at or below" : "at or above"} <b className="num">{usd(BigInt(est.danger_price_1e6), 4)}</b>
                 {est.in_danger_zone_now ? <> — <b className="text-warn">already in the danger zone</b>, so it would buy within seconds of arming.</> : "."}
               </p>
+              {liq ? (
+                <PriceBar spot={BigInt(est.spot_1e6)}
+                  label={`SOL ${usd(BigInt(est.spot_1e6), 2)} now. Autopilot buys between ${usd(BigInt(est.danger_price_1e6), 2)} and your liquidation price ${usd(liq, 2)}.${e ? ` It would buy a shield with strike ${usd(BigInt(e.strike_1e6), 2)}.` : ""}`}
+                  marks={[
+                    { v: liq, text: `liquidation ${usd(liq, 2)}`, tone: "down" },
+                    { v: BigInt(est.danger_price_1e6), text: `buys at ${usd(BigInt(est.danger_price_1e6), 2)}`, tone: "warn" },
+                    ...(e ? [{ v: BigInt(e.strike_1e6), text: `strike ${usd(BigInt(e.strike_1e6), 2)}`, tone: "up" as const }] : []),
+                  ]}
+                  zone={{ from: BigInt(est.danger_price_1e6), to: liq, tone: "warn", text: "danger zone" }} />
+              ) : null}
               {e ? (
                 <>
                   <p className="text-sm leading-6">

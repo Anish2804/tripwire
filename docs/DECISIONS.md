@@ -313,3 +313,25 @@ the scenario table rounds losses up and gains down (usdOutcome). Display only: t
 transactions are unchanged. Tested by scripts/test_format.ts, now part of npm run verify. Polling (usePoll) pauses
 while the tab is hidden and refreshes once on return if stale: never more requests than before. Measured in
 docs/PERF_REPORT.md.
+
+
+## D93: /trade redesign and the Tripwire chart (2026-12-05)
+- Layout: desktop two columns (ticket left; chart and scenario table right); phones a single column with a sticky
+  bottom bar (cost + the one primary button). Without a wallet the button reads "Connect wallet to buy" and opens
+  the picker; connected, it buys. buy(), buildSignSend, the quote and the transaction are unchanged.
+- The ticket is one plain sentence with the numbers in bold, a cost breakdown, and "What you are signing" before
+  the wallet opens (from the real instruction list in src/server/tx.ts buildBuy: create-ATA-idempotent +
+  buy_shield; position rent paid by the buyer).
+- Strike rail: each strike shows distance from SOL and cost as % of payout (ladder quotes are per 100 TEST USDC,
+  rounded up); unbuyable strikes are disabled with a one-line reason (full sentence on hover). On first load, if
+  the default 1h drop has nothing buyable, the page opens on the nearest expiry/direction that has, and says so.
+- Payout presets 10/50/100 plus the input. Quote debounce 300 -> 250 ms (never more requests).
+- Tripwire chart (ui/TripwireChart.tsx, no library): Pyth prices the page already polled (no new request;
+  kept in sessionStorage for the tab, LIVE only, 2 h), strike line, payout zone, protection window to expiry on
+  its own labelled time scale, "bought" marker when a purchase time is in range. Pixel positions use plain
+  numbers derived from bigint prices; every label is formatted from bigint. PriceBar (mini) on /positions rows
+  (SOL vs strike, payout zone) and /guard (SOL, buy point, liquidation, strike, danger zone).
+- One shared 1 s ticker (ui/ticker.ts), stopped when hidden or unused; subscribers re-render only when their text
+  changes. Countdown at minute resolution. The Phoenix line owns its poll (re-renders only itself); Scenarios is
+  memoised.
+- Measured in docs/PERF_REPORT.md (UI Phase 2).

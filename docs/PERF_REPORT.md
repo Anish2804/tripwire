@@ -105,3 +105,76 @@ hover and in the ticket); after the fix CLS was 0 in all 60 runs.
 Fixed to get there: links inside text are underlined (were colour-only), a utilisation bar's label got a role,
 and the faded (60% opacity) estimate list on a refused strike was restored to full contrast. Colour pairs were also
 checked by formula: every text colour is at least 4.5:1 on paper, wash and its tinted background in both themes.
+
+
+## UI Phase 2: /trade redesign and the Tripwire chart (2026-12-05)
+Changes: D93 in docs/DECISIONS.md. Final build, `python3 perf/compare.py docs/perf/baseline/lh_base.json docs/perf/phase2/lh_final.json`:
+
+**mobile** (median of 5 runs; before → after; noise = baseline max − min)
+
+| Route | Score | LCP ms | TBT ms | CLS | JS KB | Requests |
+|---|---|---|---|---|---|---|
+| / | 63 → 96 | 634 → **765** | 496 → 214 | 0.744 → 0.000 | 283.9 → 132.5 | 28 → 21 |
+| /trade | 86 → 99 | 1843 → 763 | 208 → 120 | 0.224 → 0.000 | 283.9 → 132.5 | 27 → 20 |
+| /positions | 95 → 100 | 1820 → 760 | 214 → 89 | 0.000 → 0.000 | 283.9 → 135.8 | 26 → 20 |
+| /positions/[pda] | 81 → 99 | 1808 → 765 | 291 → 122 | 0.224 → 0.000 | 286.8 → 135.5 | 28 → 21 |
+| /guard | 94 → 99 | 1812 → 764 | 254 → 93 | 0.000 → 0.000 | 283.9 → 132.5 | 24 → 17 |
+| /proof | 91 → 98 | 1833 → 763 | 330 → 156 | 0.000 → 0.000 | 283.9 → 132.5 | 26 → 19 |
+
+**desktop** (median of 5 runs; before → after; noise = baseline max − min)
+
+| Route | Score | LCP ms | TBT ms | CLS | JS KB | Requests |
+|---|---|---|---|---|---|---|
+| / | 75 → 100 | 171 → **534** | 12 → 0 | 1.199 → 0.000 | 283.9 → 132.5 | 28 → 21 |
+| /trade | 83 → 100 | 1276 → 533 | 0 → 0 | 0.256 → 0.000 | 283.9 → 132.5 | 27 → 20 |
+| /positions | 99 → 100 | 738 → 211 | 0 → 0 | 0.024 → 0.000 | 283.9 → 135.8 | 26 → 20 |
+| /positions/[pda] | 77 → 100 | 698 → 533 | 0 → 0 | 0.582 → 0.000 | 286.8 → 135.5 | 28 → 21 |
+| /guard | 99 → 100 | 736 → 212 | 0 → 0 | 0.004 → 0.000 | 283.9 → 132.5 | 24 → 17 |
+| /proof | 99 → 100 | 741 → 213 | 0 → 0 | 0.012 → 0.000 | 283.9 → 132.5 | 26 → 19 |
+
+Flagged by the script (worse than baseline beyond noise, or CLS > 0): 
+ - mobile / lcp_ms: 634 → 765 (noise 43)
+ - desktop / lcp_ms: 171 → 534 (noise 4)
+
+Max CLS over all 60 runs: 0. Lowest single score: 95. The `/` LCP flag is the one explained under Phase 1.
+
+**TBT and machine load (stated plainly):** the final run's mobile TBT (89–214 ms medians) is higher than an hour
+earlier on the same chart code (`docs/perf/phase2/lh_quiet.json`, mobile medians below), on every route, including
+/proof and /positions/[pda], which this phase did not change. During the final run the machine's load average was
+about 1.2: an unrelated Docker Kafka container's health check starts a Java process every few seconds (seen at 98%
+CPU in `ps`). All TBT medians in both runs are below the baseline's. Earlier run, mobile:
+
+**mobile** (median of 5 runs; before → after; noise = baseline max − min)
+
+| Route | Score | LCP ms | TBT ms | CLS | JS KB | Requests |
+|---|---|---|---|---|---|---|
+| / | 63 → 100 | 634 → **761** | 496 → 70 | 0.744 → 0.000 | 283.9 → 132.5 | 28 → 21 |
+| /trade | 86 → 100 | 1843 → 760 | 208 → 52 | 0.224 → 0.000 | 283.9 → 132.5 | 27 → 20 |
+| /positions | 95 → 100 | 1820 → 761 | 214 → 60 | 0.000 → 0.000 | 283.9 → 135.8 | 26 → 20 |
+| /positions/[pda] | 81 → 100 | 1808 → 761 | 291 → 65 | 0.224 → 0.000 | 286.8 → 135.5 | 28 → 21 |
+| /guard | 94 → 100 | 1812 → 762 | 254 → 54 | 0.000 → 0.000 | 283.9 → 132.5 | 24 → 17 |
+| /proof | 91 → 100 | 1833 → 760 | 330 → 56 | 0.000 → 0.000 | 283.9 → 132.5 | 26 → 19 |
+
+**First Load JS (`next build`):** /trade 110 → 115 kB (chart, price history, countdown), /guard 109 → 112, /positions
+108 → 111 (price bar), /positions/[pda] 105 → 106, /proof 112, shared 87.9 kB. JS transferred per route +3.5 KB
+(129.0 → 132.5). No library: the chart is ~150 lines of SVG/HTML. Against the 284 KB baseline every route still
+transfers less than half.
+
+**Interactions (/trade, 3 runs; `docs/perf/phase2/interact.json`):** expiry click 16–18 ms (baseline 17–21), strike
+→ quote 284–618 ms (baseline 231–776; one /api/quote request, now debounced 250 ms instead of 300), wallet click →
+picker 27–35 ms (baseline 21–43). No long task over 50 ms during load or interactions. The script's selectors were
+updated for the new markup (strike rail; it now waits for the first quote, then times a second strike's quote).
+
+**Idle (60 s):** requests per minute unchanged on every route (/trade 4 markets + 2 Phoenix; /proof 4;
+/positions/[pda] 2; others 0). /trade idle CPU 0.11% (baseline 0.14%, Phase 1 0.11%). JS heap 2.2–3.2 MB (baseline
+3.5–4.6). An intermediate build measured 0.25% on /trade: a seconds countdown repainted every second; the
+countdown now has minute resolution (series close to new buys 10 minutes before expiry), measured 0.10%.
+
+**Layout shift found and fixed during this gate:** the mobile sticky Buy bar shifted when its label changed while
+data loaded (two causes: the label wrapped inside a fixed-width button, and the centred text moved). The bar now
+has a fixed size and a label that does not change during load (not connected: "Connect wallet to buy", always
+enabled). Chart labels and the spot marker move with CSS transforms, which are not layout shifts.
+
+**Accessibility:** axe-core, WCAG 2.0/2.1 A+AA rules, 390 px, light and dark: 0 violations on /trade, /positions,
+/guard, /proof, /positions/[pda]. The chart has a text alternative (role="img" with a full sentence: spot, strike,
+distance, payout, expiry, and the range of recorded prices).

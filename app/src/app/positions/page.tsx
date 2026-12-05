@@ -8,6 +8,7 @@ import { localTime, pctBps, short, solscanAccount, solscanTx, timeLeft, tusdc, u
 import { api, Disclaimer, ErrorBox, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
 import { Cost } from "@ui/kit";
+import { PriceBar } from "@ui/TripwireChart";
 import dep from "../../../../deployments/devnet.json";
 
 interface Resp { owner: string; as_of: string; spot_1e6: string; oracle_publish_time: string; positions: PositionRow[] }
@@ -107,6 +108,16 @@ function Positions() {
                 <div><dt className="label">Bought</dt><dd className="num">{localTime(BigInt(p.purchase_ts))}</dd></div>
                 <div><dt className="label">Trigger price</dt><dd className="num">{p.trigger_price ? usd(BigInt(p.trigger_price), 4) : "–"}</dd></div>
               </dl>
+              {p.status === "Active" && spot !== null ? (() => {
+                const k = BigInt(p.strike_1e6), gap = spot > k ? spot - k : k - spot;
+                return (
+                  <div className="mt-3 max-w-md">
+                    <PriceBar spot={spot} label={`SOL ${usd(spot, 2)} now; this ${p.kind} shield pays if SOL touches ${usd(k)}, ${pctBps(BigInt(p.distance_bps))} away.`}
+                      marks={[{ v: k, text: `strike ${usd(k)}`, tone: "up" }]}
+                      zone={{ from: k, to: p.kind === "Down" ? k - gap : k + gap, tone: "up", text: "pays if touched" }} />
+                  </div>
+                );
+              })() : null}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {canTrigger ? (
                   <button className="btn-ghost" disabled={busy === p.address} onClick={() => trigger(p)} title="Anyone can trigger; relayed by the keeper wallet. Works with the keeper off.">

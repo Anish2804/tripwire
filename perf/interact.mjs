@@ -33,16 +33,20 @@ for (let run = 1; run <= RUNS; run++) {
   const page = await ctx.newPage();
   await page.addInitScript(longTaskInit);
   await page.goto(base + "/trade", { waitUntil: "networkidle" });
-  await page.waitForSelector("text=Strike (cost shown", { timeout: 30_000 });
+  await page.waitForSelector("text=/Strike \\(cost shown|Strike · distance/", { timeout: 30_000 });
   const loadLong = await page.evaluate(() => window.__lt.slice());
   await page.evaluate(() => { window.__lt.length = 0; });
 
   // 1a. pick the 24h tier (local state) -> strike list repaint
   const tierMs = await timeUntil(page, "button:has-text('24h')", () => [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "24h" && b.className.includes("bg-ink")));
   // 1b. pick a strike -> "You pay" or a refusal box (one /api/quote request)
-  const strikeSel = "li button, ul button";
+  // (UI Phase 2 markup: strike rail of radio buttons; wait for the default strike's quote, then pick another one and
+  //  time until its quote replaces the first; the older list markup is still matched for the baseline commit)
+  const strikeSel = '[aria-labelledby="strike-l"] button[aria-checked="false"]:not([disabled]), li button, ul button';
   await page.waitForSelector(strikeSel);
-  const strikeMs = await timeUntil(page, strikeSel, () => /You pay|cannot be (sold|bought)|Model estimate only/.test(document.body.innerText));
+  await page.waitForFunction(() => /Total now|You pay|cannot be (sold|bought)/.test(document.body.innerText), null, { timeout: 15_000 }).catch(() => {});
+  const before = await page.evaluate(() => document.querySelector("dl")?.innerText ?? "");
+  const strikeMs = await timeUntil(page, strikeSel, (b) => { const t = document.querySelector("dl")?.innerText ?? ""; return (t !== "" && t !== b) || /cannot be (sold|bought)/.test(document.body.innerText); }, before);
   // 1c. wallet button -> picker visible
   const walletMs = await timeUntil(page, "button:has-text('Select Wallet'), button:has-text('Connect wallet')", () => !!document.querySelector(".wallet-adapter-modal, .wallet-adapter-modal-wrapper"));
   const interLong = await page.evaluate(() => window.__lt.slice());
