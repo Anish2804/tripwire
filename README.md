@@ -184,7 +184,8 @@ npm run verify
 
 It needs no keys, no funds and no RPC. It runs:
 - the Anchor build, and a check that the committed IDL matches it;
-- the TypeScript typecheck, math parity (1,213 vectors), ladder and Autopilot-logic tests;
+- the TypeScript typecheck and five TypeScript test scripts: math parity (1,213 vectors), ladder grouping,
+  Autopilot logic, feed-refresh rules and health keeper-duty rules;
 - the app typecheck and Next.js production build;
 - all Rust tests in LiteSVM against the real compiled program.
 
@@ -202,7 +203,9 @@ Measured runs of `npm run verify` on the author's laptop (WSL2):
 | Run | Time | Where the time goes |
 |---|---:|---|
 | Warm (build cache present), 2026-12-04 20:55 UTC | **102 s** | Next.js build 48 s, Rust tests 43 s (fuzz 17 s) |
-| Fresh `git clone` from GitHub, no `target/`, no `.venv` | **931 s** (+40 s `npm ci`) | first Anchor build 410 s, first Rust test compile 400 s |
+| Warm, 2026-12-05, commit `383cc61` | **51 s** | Rust tests from t+35 s |
+| Fresh `git clone` from GitHub, no `target/`, no `.venv`, 2026-12-04 | **931 s** (+40 s `npm ci`) | first Anchor build 410 s, first Rust test compile 400 s |
+| Fresh `git clone` from GitHub, no `target/`, no `.venv`, 2026-12-05, commit `383cc61` | **614 s** (11 min 8 s with `npm ci`) | builds and TypeScript/app steps 368 s, Rust test compile and run 246 s |
 
 The SPEC's "about 2 minutes" holds only for warm runs. A fresh clone spends most of its time compiling the program
 and LiteSVM once. `VERIFY_SKIP_APP=1 npm run verify` skips the Next.js build.
@@ -219,7 +222,7 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 | autopilot (SPEC's 8 + 5 more) | 13 |
 | fuzz: 300 random sequences × 40 steps, I1–I5 after every step | 1 |
 | **Rust total** | **73**, 0 failed |
-| TypeScript: math parity (1,213 vectors + the first devnet buy), ladder grouping, Autopilot logic | 3 scripts pass |
+| TypeScript: math parity (1,213 vectors + the first devnet buy), ladder grouping, Autopilot logic, feed-refresh rules, health keeper-duty rules | 5 scripts pass |
 
 ## Labels used in the app
 
@@ -263,8 +266,10 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 ## Limitations
 
 - Devnet only, SOL/USD only, fixed σ, admin-funded vault.
-- The first load of `/proof` on the public devnet RPC can take about 45 s, because the RPC refuses batched
-  transaction reads.
+- On `/proof`, the live invariants and position counts load in about 3 s, but the "latest program transactions"
+  list can take about 75 s on a cold server (measured 2026-12-05 on a local production build), because the public
+  devnet RPC refuses batched transaction reads and rate-limits parallel ones. If it keeps rate-limiting, the list
+  shows the newest transactions it could read and says how many older ones are still missing.
 - The app is on Vercel (https://tripwire-devnet.vercel.app). The keeper runs on one separate machine. Vercel
   cannot read the keeper's heartbeat, so the hosted `/api/health` judges the keeper from devnet. It reports
   `active_on_chain` only when all three hold: the keeper wallet signed a transaction in the last 75 minutes, the

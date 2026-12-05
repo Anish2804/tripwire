@@ -6,9 +6,11 @@ OUT=$(cargo test -p tripwire-tests 2>&1)
 TSM=$(npx tsx scripts/test_math.ts 2>&1 | grep 'parity OK')
 TSL=$(npx tsx scripts/test_ladder.ts 2>&1 | grep 'grouping OK')
 TSA=$(npx tsx scripts/test_autopilot.ts 2>&1 | grep 'autopilot logic OK')
-python3 - "$OUT" "$TSM" "$TSL" "$TSA" "$(git rev-parse --short HEAD)" <<'PY'
+TSF=$(npx tsx scripts/test_feed.ts 2>&1 | grep 'feed refresh logic OK')
+TSH=$(npx tsx scripts/test_health.ts 2>&1 | grep 'health keeper-duty logic OK')
+python3 - "$OUT" "$TSM" "$TSL" "$TSA" "$TSF" "$TSH" "$(git rev-parse --short HEAD)" <<'PY'
 import json, re, sys, datetime
-out, tsm, tsl, tsa, head = sys.argv[1:6]
+out, tsm, tsl, tsa, tsf, tsh, head = sys.argv[1:8]
 suites, cur = [], None
 for line in out.splitlines():
     m = re.search(r'Running (?:tests/)?(\S+?)(?:\.rs)? \(', line)
@@ -22,8 +24,8 @@ labels = {"admin": "Admin, setup and happy paths (LiteSVM)", "refusals": "Refusa
           "autopilot": "L1 Autopilot: the 8 SPEC tests + the other auto_buy checks, I1-I5 after every step (LiteSVM)"}
 for s in suites: s["label"] = labels.get(s["suite"], s["suite"])
 res = {"recorded_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "git_head": head,
-       "command": "cargo test -p tripwire-tests; npx tsx scripts/test_math.ts; npx tsx scripts/test_ladder.ts; npx tsx scripts/test_autopilot.ts",
+       "command": "cargo test -p tripwire-tests; npx tsx scripts/test_math.ts; npx tsx scripts/test_ladder.ts; npx tsx scripts/test_autopilot.ts; npx tsx scripts/test_feed.ts; npx tsx scripts/test_health.ts",
        "suites": suites, "total_passed": sum(s["passed"] for s in suites), "total_failed": sum(s["failed"] for s in suites),
-       "typescript": [tsm.strip(), tsl.strip(), tsa.strip()]}
+       "typescript": [tsm.strip(), tsl.strip(), tsa.strip(), tsf.strip(), tsh.strip()]}
 json.dump(res, open("app/data/test-results.json", "w"), indent=1); print(json.dumps(res, indent=1))
 PY

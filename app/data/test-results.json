@@ -1,7 +1,7 @@
 {
- "recorded_at": "2026-12-04T20:16:12Z",
- "git_head": "a9c5e26",
- "command": "cargo test -p tripwire-tests; npx tsx scripts/test_math.ts; npx tsx scripts/test_ladder.ts; npx tsx scripts/test_autopilot.ts",
+ "recorded_at": "2026-12-05T08:16:00Z",
+ "git_head": "383cc61",
+ "command": "cargo test -p tripwire-tests; npx tsx scripts/test_math.ts; npx tsx scripts/test_ladder.ts; npx tsx scripts/test_autopilot.ts; npx tsx scripts/test_feed.ts; npx tsx scripts/test_health.ts",
  "suites": [
   {
    "suite": "admin",
@@ -44,6 +44,8 @@
  "typescript": [
   "TS math parity OK: 1213 vectors + the live devnet buy match exactly",
   "ladder grouping OK: seed and keeper batches recognised, newest 1h batch = series 24-27",
-  "autopilot logic OK: danger-zone and strike-bound boundaries match the program; eligibility and cheapest-first hold"
+  "autopilot logic OK: danger-zone and strike-bound boundaries match the program; eligibility and cheapest-first hold",
+  "feed refresh logic OK: freshness boundary, no-price guard, 30 s rate limit, 429 back-off, worst-case age 55s < 60s",
+  "health keeper-duty logic OK: 1h-ladder lapse (300 s tolerance) and feed > 90 s boundaries hold"
  ]
 }
