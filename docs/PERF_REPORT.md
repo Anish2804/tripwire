@@ -178,3 +178,70 @@ enabled). Chart labels and the spot marker move with CSS transforms, which are n
 **Accessibility:** axe-core, WCAG 2.0/2.1 A+AA rules, 390 px, light and dark: 0 violations on /trade, /positions,
 /guard, /proof, /positions/[pda]. The chart has a text alternative (role="img" with a full sentence: spot, strike,
 distance, payout, expiry, and the range of recorded prices).
+
+
+## UI Phase 3: pages (landing, positions, proof explorer timeline, guard, proof) and a cheaper default strike (2026-12-05)
+Changes: D94 in docs/DECISIONS.md. `python3 perf/compare.py docs/perf/baseline/lh_base.json docs/perf/phase3/lh.json`:
+
+**mobile** (median of 5 runs; before → after; noise = baseline max − min)
+
+| Route | Score | LCP ms | TBT ms | CLS | JS KB | Requests |
+|---|---|---|---|---|---|---|
+| / | 63 → 96 | 634 → **782** | 496 → 210 | 0.744 → 0.000 | 283.9 → 134.9 | 28 → 19 |
+| /trade | 86 → 99 | 1843 → 764 | 208 → 100 | 0.224 → 0.000 | 283.9 → 134.9 | 27 → 21 |
+| /positions | 95 → 99 | 1820 → 766 | 214 → 107 | 0.000 → 0.000 | 283.9 → 139.1 | 26 → 21 |
+| /positions/[pda] | 81 → 98 | 1808 → 767 | 291 → 150 | 0.224 → 0.000 | 286.8 → 138.8 | 28 → 22 |
+| /guard | 94 → 99 | 1812 → 767 | 254 → 125 | 0.000 → 0.000 | 283.9 → 134.9 | 24 → 18 |
+| /proof | 91 → 99 | 1833 → 766 | 330 → 113 | 0.000 → 0.000 | 283.9 → 134.9 | 26 → 21 |
+
+**desktop** (median of 5 runs; before → after; noise = baseline max − min)
+
+| Route | Score | LCP ms | TBT ms | CLS | JS KB | Requests |
+|---|---|---|---|---|---|---|
+| / | 75 → 100 | 171 → **214** | 12 → 0 | 1.199 → 0.000 | 283.9 → 134.9 | 28 → 20 |
+| /trade | 83 → 100 | 1276 → 608 | 0 → 0 | 0.256 → 0.000 | 283.9 → 134.9 | 27 → 21 |
+| /positions | 99 → 100 | 738 → 214 | 0 → 0 | 0.024 → 0.000 | 283.9 → 139.1 | 26 → 21 |
+| /positions/[pda] | 77 → 100 | 698 → 525 | 0 → 0 | 0.582 → 0.000 | 286.8 → 138.8 | 28 → 22 |
+| /guard | 99 → 100 | 736 → 214 | 0 → 0 | 0.004 → 0.000 | 283.9 → 134.9 | 24 → 18 |
+| /proof | 99 → 100 | 741 → 217 | 0 → 0 | 0.012 → 0.000 | 283.9 → 134.9 | 26 → 21 |
+
+Flagged by the script (worse than baseline beyond noise, or CLS > 0): 
+ - mobile / lcp_ms: 634 → 782 (noise 43)
+ - desktop / lcp_ms: 171 → 214 (noise 4)
+
+Max CLS over all 60 runs: 0. Machine load average during the run: 1.25 at the start, 2.28 at the end (the unrelated
+Docker Kafka health check). Five single mobile runs scored 75–89 with TBT 454–1323 ms, including TBT 1323 ms on `/`,
+a page with almost no JavaScript of its own: load spikes. Medians above.
+
+**`/` LCP is still flagged, and this phase did not fix it.** `/` is now a real page (Server Component, ISR 60 s), and
+its LCP is the same first-paint floor as every other route (mobile ~765–780 ms, desktop ~214 ms). Lighthouse's LCP
+breakdown for `/` (`node perf/lcp_detail.mjs http://localhost:3000/`): LCP = FCP = 764 ms, TTFB 10 ms, element render
+delay 116 ms; LCP element is the intro paragraph. The floor is the HTML plus one 5 KB (gzip) render-blocking
+stylesheet under Lighthouse's simulated slow 4G. The 634 ms / 171 ms baseline measured a near-empty page that then
+redirected in the browser to /trade (baseline /trade LCP 1843 ms mobile). Going below the floor needs inlined CSS;
+Next 14's `optimizeCss` (critters) targets the pages router, so it was not forced in.
+
+**TBT A/B under identical load** (`node perf/ab_tbt.mjs <Phase 2 build> <Phase 3 build> 9 /proof /positions`,
+alternating builds run by run): /proof median 212 vs 220 ms; /positions 148 vs 85 ms. No regression attributable to
+this phase; the variance is the machine (single runs 40–479 ms).
+
+**First Load JS:** / 103 kB (Server Component; header island only), /trade 116, /guard 112, /positions 112,
+/positions/[pda] 107, /proof 114, shared 87.9 kB. JS transferred per route 134.9–139.1 KB (baseline 284): +2.4 KB vs
+Phase 2 is Next's prefetch of the larger /proof and /positions page chunks via header links. The deployment JSON is
+tree-shaken (only the TEST USDC mint is in the /proof chunk; checked in the built file).
+
+**Interactions (/trade, 3 runs):** expiry click 26–37 ms, strike → quote 277–293 ms, wallet click → picker 71–160 ms
+in the full run; re-measured alone (4 runs, `wallet_time`): 34–48 ms with the wallet code preloaded by the strike
+click. Long tasks: 2 during one load (run 1, under load), none during interactions.
+
+**Idle (60 s):** requests per minute unchanged except `/`: 0 (it served /trade before: 6). /trade idle CPU 0.16%
+(full run) and 0.139–0.16% alone, against baseline 0.14% and Phase 2's 0.10–0.11% measured at a quieter time. DOM
+mutations while idle are only the poll updates (19 in 20 s, none per second). Stated as measured: equal to the
+baseline, not better.
+
+**Accessibility:** axe-core WCAG 2.0/2.1 A+AA, 390 px, light and dark, 7 views (/, /trade, /positions,
+/positions?owner=<keeper test wallet>, /guard, /proof, /positions/[pda]): 0 violations (one fixed during the gate:
+a wallet link inside a span relied on colour; links in spans are now underlined).
+
+After the gate one sentence of the landing page's step 2 was changed (text only, in a card; "Levels far from the
+price cost little; close ones cost a lot"), and the app was rebuilt by npm run verify.

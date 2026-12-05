@@ -1,11 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useWallet } from "@ui/wallet";
+import { useConnectWallet, useConnection, useWallet } from "@ui/wallet";
+import { CopyButton } from "@ui/CopyButton";
+import type { PositionRow } from "@shared/types";
+import dep from "../../../../deployments/devnet.json";
 import tests from "../../../data/test-results.json";
 import milestones from "../../../data/milestones.json";
 import proofs from "../../../data/proofs.json";
-import { short, solscanAccount, solscanTx } from "@shared/format";
+import { fmt6, short, solscanAccount, solscanTx } from "@shared/format";
 import { api, Disclaimer, ErrorBox, usePoll } from "@ui/bits";
 
 interface Ledger {
@@ -36,8 +39,71 @@ const NOT_REAL = [
   "Unaudited code.",
 ];
 
+type Funds = { sol: bigint; usdc: bigint };
+/** lamports -> "0.020" SOL (3 decimals, rounded down; bigint only) */
+const solText = (lamports: bigint) => { const m = lamports / 1_000_000n; return `${m / 1000n}.${(m % 1000n).toString().padStart(3, "0")}`; };
+
+/** Judge quick start: each step ticks from real devnet state for the connected wallet (read once on connect and
+ *  after a faucet drip; never polled): balances through the wallet's own devnet connection, positions via the app. */
+function QuickStart({ refreshKey }: { refreshKey: number }) {
+  const wallet = useWallet();
+  const connect = useConnectWallet();
+  const { connection } = useConnection();
+  const pk = wallet.publicKey?.toBase58() ?? null;
+  const [funds, setFunds] = useState<Funds | null>(null);
+  const [pos, setPos] = useState<PositionRow[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    setFunds(null); setPos(null); setErr(null);
+    if (!pk || !connection || !wallet.publicKey) return;
+    let off = false;
+    void (async () => {
+      try {
+        const { PublicKey } = await import("@solana/web3.js"); // already loaded with the wallet code
+        const [lamports, toks] = await Promise.all([
+          connection.getBalance(wallet.publicKey!, "confirmed"),
+          connection.getParsedTokenAccountsByOwner(wallet.publicKey!, { mint: new PublicKey(dep.test_usdc_mint) }, "confirmed"),
+        ]);
+        const usdc = toks.value.reduce((a, t) => a + BigInt((t.account.data as { parsed: { info: { tokenAmount: { amount: string } } } }).parsed.info.tokenAmount.amount), 0n);
+        if (!off) setFunds({ sol: BigInt(lamports), usdc });
+      } catch (e) { if (!off) setErr(`Could not read balances from devnet (${(e as Error).message.slice(0, 80)}).`); }
+      const r = await api<{ positions: PositionRow[] }>(`/api/positions?owner=${pk}`);
+      if (!off) { if (r.ok) setPos(r.data.positions); else setErr(r.error.message); }
+    })();
+    return () => { off = true; };
+  }, [pk, connection, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const funded = !!funds && funds.sol >= 5_000_000n && funds.usdc >= 1_000_000n; // 0.005 SOL for rent + fees, 1 TEST USDC
+  const bought = !!pos && pos.length > 0;
+  const triggered = !!pos && pos.some((p) => p.status === "Triggered" || p.status === "Claimed");
+  const claimed = !!pos && pos.some((p) => p.status === "Claimed");
+  const done = [wallet.connected, funded, bought, triggered, claimed];
+  const steps: [string, React.ReactNode][] = [
+    ["Connect a devnet wallet", wallet.connected ? <>Connected <span className="font-mono">{short(pk!, 4)}</span>.</> : <>Phantom or Solflare set to devnet.<br /><button className="btn-ghost mt-1" onClick={connect}>Connect wallet</button></>],
+    ["Get test funds", !wallet.connected ? "Connect first." : !funds ? (err ?? "Reading your balances…") : <>You have {solText(funds.sol)} SOL and {fmt6(funds.usdc)} TEST USDC. {funded ? "" : <a href="#faucet">Use the faucet below</a>}</>],
+    ["Buy a shield", <><Link href="/trade">Open /trade</Link>, pick a strike and press Buy. {bought ? `${pos!.length} shield${pos!.length === 1 ? "" : "s"} found.` : ""}</>],
+    ["Trigger it after a touch", <>On <Link href={pk ? `/positions?owner=${pk}` : "/positions"}>/positions</Link>, press Trigger once SOL touches the strike (anyone can; relayed by the keeper wallet). Or watch <Link href={`/positions/${dep.autopilot_demo.position}`}>one that did</Link>.</>],
+    ["Claim the payout", <>On /positions, press Claim (no oracle account is read). {claimed ? "Done." : ""}</>],
+  ];
+  return (
+    <section className="card space-y-3" aria-labelledby="qs-h">
+      <h2 id="qs-h" className="font-bold">Judge quick start</h2>
+      <ol className="space-y-2 text-sm" aria-label="Steps; done steps are marked">
+        {steps.map(([t, body], i) => (
+          <li key={t} className="flex gap-2">
+            <span aria-hidden="true" className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${done[i] ? "border-up bg-upbg text-up" : "border-edge text-sub"}`}>{done[i] ? "✓" : i + 1}</span>
+            <div><span className="font-semibold">{t}</span>{done[i] ? <span className="sr-only"> (done)</span> : null}<div className="text-sub">{body}</div></div>
+          </li>
+        ))}
+      </ol>
+      <p className="text-xs text-sub">Ticks come from devnet for the connected wallet: balances read once through your wallet&apos;s connection, positions from chain.</p>
+    </section>
+  );
+}
+
 export default function ProofPage() {
   const wallet = useWallet();
+  const [fundsKey, setFundsKey] = useState(0);
   // Two requests: the ledger (invariants, counts) is fast; the transaction list is slow when the server is cold.
   const { data: a, error } = usePoll<Ledger>("/api/activity?part=ledger", 30_000);
   const { data: rw, error: rwError } = usePoll<Rows>("/api/activity?part=rows", 30_000);
@@ -53,14 +119,16 @@ export default function ProofPage() {
     if (!r.ok) { setFaucet({ ok: false, text: r.error.message }); return; }
     const parts = [r.data.sent.sol_lamports !== "0" ? "0.02 devnet SOL" : null, r.data.sent.test_usdc_base_units !== "0" ? "1,000 TEST USDC" : null].filter(Boolean);
     setFaucet({ ok: true, text: `Sent ${parts.join(" and ")}.`, sig: r.data.signature });
+    setFundsKey((k) => k + 1); // re-read the quick-start balances once
   }
 
   return (
     <div className="space-y-4">
       <Disclaimer />
       <h1 className="text-xl font-bold">Proof</h1>
+      <QuickStart refreshKey={fundsKey} />
 
-      <section className="card space-y-2">
+      <section id="faucet" className="card space-y-2">
         <h2 className="font-bold">Faucet (devnet)</h2>
         <p className="text-sm text-sub">Sends 0.02 devnet SOL and 1,000 TEST USDC (no value). Refused if the wallet already holds both.</p>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -92,7 +160,7 @@ export default function ProofPage() {
                 <dt className="text-sub">CU</dt><dd className="text-right num">{r.tripwire_compute_units.toLocaleString("en-US")}</dd>
                 <dt className="text-sub">Oracle accts</dt><dd className="text-right num">{r.oracle_accounts}</dd>
                 <dt className="text-sub">Signed by</dt><dd className="text-right">{r.signer_label}</dd>
-                <dt className="text-sub">Signature</dt><dd className="text-right"><a href={r.explorer} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a></dd>
+                <dt className="text-sub">Signature</dt><dd className="flex items-center justify-end gap-1"><a href={r.explorer} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a><CopyButton text={r.signature} /></dd>
               </dl>
             </li>
           ))}
@@ -108,7 +176,7 @@ export default function ProofPage() {
                   <td className="pr-2 text-right num">{r.tripwire_compute_units.toLocaleString("en-US")}</td>
                   <td className="pr-2 text-right num">{r.oracle_accounts}</td>
                   <td className="pr-2">{r.signer_label}</td>
-                  <td><a href={r.explorer} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a></td>
+                  <td className="whitespace-nowrap"><a href={r.explorer} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a> <CopyButton text={r.signature} /></td>
                 </tr>
               ))}
             </tbody>
@@ -186,7 +254,7 @@ export default function ProofPage() {
         <ul className="mt-2 text-xs text-sub">{tests.typescript.map((t) => <li key={t}>{t}</li>)}</ul>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2">
+      <section id="whats-real" className="grid scroll-mt-4 gap-4 md:grid-cols-2">
         <div className="card"><h2 className="font-bold">What&apos;s real</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{REAL.map((t) => <li key={t}>{t}</li>)}</ul></div>
         <div className="card"><h2 className="font-bold">What&apos;s not (or not yet)</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{NOT_REAL.map((t) => <li key={t}>{t}</li>)}</ul></div>
       </section>

@@ -32,6 +32,49 @@ const oracleNum = (v: string, expo: number) => {
   return `${n / d}.${(n % d).toString().padStart(-expo, "0")}`;
 };
 
+
+/** Number line of the position's times, read from chain: purchase_ts, the oracle publish_time used (if any),
+ *  expiry_ts and the end of the trigger grace period. The verdict is computed from those same fields:
+ *  accepted only if purchase_ts < publish_time <= expiry_ts and the price touched the strike. */
+function Timeline({ p }: { p: Proof }) {
+  const buy = Number(p.position.purchase_ts), exp = Number(p.series.expiry_ts), end = exp + p.grace_secs;
+  const pub = p.evidence ? Number(p.evidence.publish_time) : null;
+  const now = Math.floor(Date.now() / 1000);
+  const lo = Math.min(buy, pub ?? buy), hi = Math.max(end, pub ?? end, Math.min(now, end + (end - buy) / 4));
+  const span = hi - lo || 1, pad = span * 0.06;
+  const x = (t: number) => `${((t - lo + pad) / (span + 2 * pad)) * 100}%`;
+  const inside = pub !== null && buy < pub && pub <= exp;
+  const touched = p.evidence?.touch.holds ?? null;
+  const verdict = pub === null
+    ? (p.position.status === "Active"
+        ? { tone: "text-sub", text: `No trigger yet. A Pyth price published after ${localTime(buy)} and at or before ${localTime(exp)} that touches the strike can trigger it until ${localTime(end)}.` }
+        : { tone: "text-sub", text: "No oracle evidence was accepted for this position." })
+    : inside && touched
+      ? { tone: "text-up", text: `Accepted: the price was published ${pub - buy} s after the purchase and ${exp - pub} s before expiry, and it touched the strike.` }
+      : { tone: "text-down", text: inside ? "Refused: the price is inside the window but did not touch the strike." : `Refused: the price was published ${pub <= buy ? "at or before the purchase" : "after expiry"}, outside the window.` };
+  const marks: [number, string, string][] = [[buy, "bought (purchase_ts)", "bg-brand"], [exp, "expiry_ts", "bg-ink"], [end, `trigger deadline (+${p.grace_secs / 60} min)`, "bg-sub"]];
+  if (pub !== null) marks.push([pub, "oracle publish_time", inside ? "bg-up" : "bg-down"]);
+  return (
+    <section className="card space-y-3" aria-labelledby="tl-h">
+      <h2 id="tl-h" className="font-bold">Timeline</h2>
+      <div role="img" aria-label={verdict.text} className="relative h-6">
+        <div className="absolute inset-x-0 top-1/2 h-px bg-line" />
+        <div className="absolute top-1/2 h-3 -translate-y-1/2 rounded-sm bg-upbg" style={{ left: x(buy), width: `calc(${x(exp)} - ${x(buy)})` }} />
+        <div className="absolute top-1/2 h-3 -translate-y-1/2 rounded-sm bg-wash" style={{ left: x(exp), width: `calc(${x(end)} - ${x(exp)})` }} />
+        {marks.map(([t, , c]) => <div key={`${t}${c}`} className={`absolute top-0 h-6 w-0.5 ${c}`} style={{ left: x(t) }} />)}
+        {now >= lo && now <= hi ? <div className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-paper bg-ink" style={{ left: x(now) }} title="now" /> : null}
+      </div>
+      <ul aria-hidden="true" className="grid gap-1 text-xs text-sub sm:grid-cols-2">
+        {[...marks].sort((a, b) => a[0] - b[0]).map(([t, label, c]) => (
+          <li key={label}><span className={`mr-1 inline-block h-2.5 w-0.5 align-middle ${c}`} />{label}: <span className="num text-ink">{localTime(t)}</span> <span className="num">({t})</span></li>
+        ))}
+        <li><span className="mr-1 inline-block h-2 w-3 rounded-sm bg-upbg align-middle" />window: purchase_ts &lt; publish_time ≤ expiry_ts</li>
+      </ul>
+      <p className={`text-sm font-semibold ${verdict.tone}`}>{verdict.text}</p>
+    </section>
+  );
+}
+
 export default function ProofExplorer({ params }: { params: { pda: string } }) {
   const { data: p, error, loading } = usePoll<Proof>(`/api/positions/${params.pda}`, 30_000);
   if (!p) return (
@@ -50,6 +93,8 @@ export default function ProofExplorer({ params }: { params: { pda: string } }) {
         <span className="pill border-ink">{p.position.status}</span>
         <Link className="ml-auto text-sm" href={`/positions?owner=${p.position.owner}`}>All positions of this wallet</Link>
       </div>
+
+      <Timeline p={p} />
 
       <section className="card">
         <h2 className="font-bold">Position</h2>

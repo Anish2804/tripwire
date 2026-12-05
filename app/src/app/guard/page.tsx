@@ -4,7 +4,7 @@
 // Revoke = rule revoke + SPL revoke, built and sent from the browser (works even if our servers are offline).
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useConnection, useWallet } from "@ui/wallet";
+import { useConnectWallet, useConnection, useWallet } from "@ui/wallet";
 import { localTime, parseUnits6, pctBps, short, solscanAccount, solscanTx, tusdc, usd } from "@shared/format";
 import { api, Disclaimer, ErrorBox, ManualBadge, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
@@ -27,6 +27,7 @@ const LIFETIMES = [["86400", "1 day"], ["604800", "7 days"]] as const;
 
 export default function GuardPage() {
   const wallet = useWallet();
+  const connectWallet = useConnectWallet();
   const { connection } = useConnection();
   const owner = wallet.publicKey?.toBase58() ?? null;
   const { data: mine, reload } = usePoll<Mine>(owner ? `/api/guard?owner=${owner}` : null, 20_000);
@@ -82,6 +83,7 @@ export default function GuardPage() {
   }
 
   const rule = mine?.rule;
+  const canRevoke = !!owner && (rule?.state === "Armed" || !!mine?.token?.delegate_is_tripwire);
   const e = est?.estimate;
   return (
     <div className="space-y-4">
@@ -113,12 +115,19 @@ export default function GuardPage() {
               {rule.state === "Fired" ? <p className="text-sm">The rule bought its shield. <Link href={`/positions?owner=${owner}`}>See it in your positions</Link>.</p> : null}
             </>
           )}
-        {owner && (rule?.state === "Armed" || mine?.token?.delegate_is_tripwire) ? (
-          <div className="pt-1">
-            <button className="btn w-full border border-down bg-down text-paper sm:w-auto" disabled={!!step} onClick={revoke}>{step ?? "Revoke Autopilot"}</button>
-            <p className="mt-1 text-xs text-sub">Works even if our servers are offline: your wallet signs and sends it straight to Solana devnet (revoke_rule + SPL Revoke).</p>
-          </div>
-        ) : null}
+      </section>
+
+      {/* Revoke: always visible, distinct from Arm */}
+      <section className="card space-y-2 border-down" aria-labelledby="revoke-h">
+        <h2 id="revoke-h" className="font-bold">Revoke</h2>
+        <p className="text-sm">Stops the rule and removes Tripwire&apos;s permission to spend your TEST USDC, in one transaction. <b>Works even if our servers are offline:</b> your wallet signs and sends it straight to Solana devnet (revoke_rule + SPL Revoke).</p>
+        {!owner ? (
+          <button className="btn-ghost w-full sm:w-auto" onClick={connectWallet}>Connect wallet to revoke</button>
+        ) : (
+          <button className="btn w-full border border-down bg-down text-paper sm:w-auto" disabled={!!step || !canRevoke} onClick={revoke}>
+            {step ?? (canRevoke ? "Revoke Autopilot" : mine ? "Nothing to revoke" : "Reading devnet…")}
+          </button>
+        )}
       </section>
 
       {/* rule form */}

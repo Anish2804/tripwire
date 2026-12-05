@@ -89,11 +89,13 @@ export default function TradePage() {
   }, [breakerState, m?.as_of]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (breakerState === "LIVE") setFeedNote(null); }, [breakerState]);
 
-  // default: the closest buyable strike (unbuyable strikes are shown disabled with their reason)
+  // default: the closest buyable strike with model touch odds under 30% (the same line as the "expensive" warning),
+  // else the closest buyable one. Unbuyable strikes are shown disabled with their reason.
   useEffect(() => {
     if (selected) return;
-    const first = ladder.find((s) => s.indicative.buyable);
-    if (first) setSel(first.address);
+    const buyable = ladder.filter((s) => s.indicative.buyable && s.indicative.quote);
+    const pick = buyable.find((s) => BigInt(s.indicative.quote!.touch_probability_1e6) < 300_000n) ?? buyable[0];
+    if (pick) setSel(pick.address);
   }, [ladder, selected]);
 
   const payout = parseUnits6(payoutStr);

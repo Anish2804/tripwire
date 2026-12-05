@@ -1,0 +1,89 @@
+{
+ "interactions": [
+  {
+   "run": 1,
+   "tier_click_to_paint_ms": 37,
+   "strike_click_to_quote_ms": 277,
+   "wallet_click_to_modal_ms": 71,
+   "long_tasks_load": [
+    58,
+    50
+   ],
+   "long_tasks_interactions": []
+  },
+  {
+   "run": 2,
+   "tier_click_to_paint_ms": 26,
+   "strike_click_to_quote_ms": 282,
+   "wallet_click_to_modal_ms": 96,
+   "long_tasks_load": [],
+   "long_tasks_interactions": []
+  },
+  {
+   "run": 3,
+   "tier_click_to_paint_ms": 29,
+   "strike_click_to_quote_ms": 293,
+   "wallet_click_to_modal_ms": 160,
+   "long_tasks_load": [],
+   "long_tasks_interactions": []
+  }
+ ],
+ "idle": [
+  {
+   "route": "/",
+   "cpu_busy_pct": 0.05,
+   "js_heap_mb": 2.2,
+   "dom_nodes": 162,
+   "requests_per_min": 0,
+   "by_target": {}
+  },
+  {
+   "route": "/trade",
+   "cpu_busy_pct": 0.16,
+   "js_heap_mb": 3,
+   "dom_nodes": 386,
+   "requests_per_min": 6,
+   "by_target": {
+    "app /api/markets": 4,
+    "app /api/phoenix": 2
+   }
+  },
+  {
+   "route": "/positions",
+   "cpu_busy_pct": 0.03,
+   "js_heap_mb": 2.2,
+   "dom_nodes": 98,
+   "requests_per_min": 0,
+   "by_target": {}
+  },
+  {
+   "route": "/positions/C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp",
+   "cpu_busy_pct": 0.07,
+   "js_heap_mb": 2.6,
+   "dom_nodes": 313,
+   "requests_per_min": 2,
+   "by_target": {
+    "app /api/positions/C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp": 2
+   }
+  },
+  {
+   "route": "/guard",
+   "cpu_busy_pct": 0.06,
+   "js_heap_mb": 2.2,
+   "dom_nodes": 165,
+   "requests_per_min": 0,
+   "by_target": {}
+  },
+  {
+   "route": "/proof",
+   "cpu_busy_pct": 0.06,
+   "js_heap_mb": 3.4,
+   "dom_nodes": 1443,
+   "requests_per_min": 4,
+   "by_target": {
+    "app /api/activity?part=ledger": 2,
+    "app /api/activity?part=rows": 2
+   }
+  }
+ ]
+}

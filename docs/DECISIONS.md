@@ -335,3 +335,22 @@ docs/PERF_REPORT.md.
   changes. Countdown at minute resolution. The Phoenix line owns its poll (re-renders only itself); Scenarios is
   memoised.
 - Measured in docs/PERF_REPORT.md (UI Phase 2).
+
+## D94: UI Phase 3 pages, and a cheaper default strike (2026-12-05)
+- /trade default strike: the closest buyable strike whose model touch odds are under 30% (the threshold of the
+  "expensive" warning), else the closest buyable one. Before, the closest buyable strike could cost ~78% of payout.
+- "/" is a real landing page (Server Component, ISR 60 s): promise, 3 steps, a live numbers strip read on the server
+  through the same cached inputs as /api/markets (LIVE or SNAPSHOT label with time; omitted if nothing is readable),
+  "Try it on devnet", the disclaimer, links to a real paid-out position and /proof. The "/" -> /trade rewrite is gone.
+  Server reads for "/" are at most one per minute per region, through the existing 30 s cache.
+- /positions: table from 640 px, cards below; status pills with an icon and the word; one primary action per row
+  (Claim when triggered, else Trigger while it can still trigger, else Proof). trigger()/claim() unchanged.
+- /positions/[pda]: timeline of purchase_ts, the oracle publish_time used, expiry_ts and the trigger deadline, with
+  the verdict computed from those fields (accepted only if purchase_ts < publish_time <= expiry_ts and touched).
+- /guard: Revoke is its own always-visible panel ("Works even if our servers are offline"); without a wallet it
+  offers to connect; with nothing armed or approved it says "Nothing to revoke". revokeInBrowser unchanged.
+- /proof: "Judge quick start" whose steps tick from real state for the connected wallet: balances read once via the
+  wallet's own devnet connection (getBalance, getParsedTokenAccountsByOwner for the TEST USDC mint from
+  deployments/devnet.json) on connect and after a faucet drip, positions via one /api/positions read; never polled.
+  Copy buttons on proof-table signatures; #faucet and #whats-real anchors.
+- Measured in docs/PERF_REPORT.md (UI Phase 3).
