@@ -332,3 +332,61 @@ first-paint floor explained in Phase 3, unchanged.
 **Interactions (/trade, 3 runs):** expiry click 15–20 ms, strike → quote 282–549 ms, wallet click → picker 29–41 ms;
 no long tasks. **Idle (60 s):** requests per minute identical to Phase 3 and 4 on every route; idle CPU 0.02–0.11%.
 **Accessibility:** axe WCAG 2.1 AA, 7 views × light/dark: 0 violations. `npm run verify`: OK, Rust 73 passed.
+
+
+## UI Phase 6: final verification of HEAD vs the Phase 0 baseline (2026-12-05)
+Build: `npm run build` exit 0. First Load JS: / 103 kB, /trade 117, /guard 113, /positions 112,
+/positions/[pda] 107, /proof 114, shared 87.9 kB. `python3 perf/compare.py docs/perf/baseline/lh_base.json docs/perf/final/lh.json`
+(noise floor = baseline max − min per cell):
+
+**mobile** (median of 5 runs; before → after; noise = baseline max − min)
+
+| Route | Score | LCP ms | TBT ms | CLS | JS KB | Requests |
+|---|---|---|---|---|---|---|
+| / | 63 → 100 | 634 → **765** | 496 → 64 | 0.744 → 0.000 | 283.9 → 137.1 | 28 → 19 |
+| /trade | 86 → 100 | 1843 → 763 | 208 → 62 | 0.224 → 0.000 | 283.9 → 137.1 | 27 → 21 |
+| /positions | 95 → 100 | 1820 → 760 | 214 → 54 | 0.000 → 0.000 | 283.9 → 141.4 | 26 → 21 |
+| /positions/[pda] | 81 → 100 | 1808 → 762 | 291 → 58 | 0.224 → 0.000 | 286.8 → 141.1 | 28 → 22 |
+| /guard | 94 → 100 | 1812 → 759 | 254 → 77 | 0.000 → 0.000 | 283.9 → 137.1 | 24 → 18 |
+| /proof | 91 → 100 | 1833 → 760 | 330 → 77 | 0.000 → 0.000 | 283.9 → 137.1 | 26 → 21 |
+
+**desktop** (median of 5 runs; before → after; noise = baseline max − min)
+
+| Route | Score | LCP ms | TBT ms | CLS | JS KB | Requests |
+|---|---|---|---|---|---|---|
+| / | 75 → 100 | 171 → **211** | 12 → 0 | 1.199 → 0.000 | 283.9 → 137.1 | 28 → 20 |
+| /trade | 83 → 100 | 1276 → 538 | 0 → 0 | 0.256 → 0.000 | 283.9 → 137.1 | 27 → 21 |
+| /positions | 99 → 100 | 738 → 210 | 0 → 0 | 0.024 → 0.000 | 283.9 → 141.4 | 26 → 21 |
+| /positions/[pda] | 77 → 100 | 698 → 502 | 0 → 0 | 0.582 → 0.000 | 286.8 → 141.1 | 28 → 22 |
+| /guard | 99 → 100 | 736 → 208 | 0 → 0 | 0.004 → 0.000 | 283.9 → 137.1 | 24 → 18 |
+| /proof | 99 → 100 | 741 → 210 | 0 → 0 | 0.012 → 0.000 | 283.9 → 137.1 | 26 → 21 |
+
+Flagged by the script (worse than baseline beyond noise, or CLS > 0): 
+ - mobile / lcp_ms: 634 → 765 (noise 43)
+ - desktop / lcp_ms: 171 → 211 (noise 4)
+
+Max CLS over all 60 runs: 0. Lowest single run: 92 (load average 1.2–1.4; medians all 100).
+
+**Verdict per metric (median vs baseline):**
+- Score: better on every route.
+- CLS: 0 on every route (baseline up to 1.199).
+- JS transferred: 137–141 KB on every route (baseline 284–287).
+- Requests: 18–22 (baseline 24–28).
+- TBT: better or equal on every route.
+- LCP: better on every route except `/`, and **`/` is worse: 634 → 765 ms mobile, 171 → 211 ms desktop. Not fixed.**
+  - The baseline `/` was an empty page redirecting to /trade (whose LCP was 1843 ms). The new `/` has the same
+    first-paint floor as every route.
+  - The available fix, Next's `optimizeCss`, does not run for App Router pages in Next 14.2: critters is only called
+    from `next/dist/server/render.js` (Pages Router), checked in the installed source.
+  - Details in the Phase 3 section and docs/UI_NOTES.md.
+
+**Idle and interactions** (Phase 5 run on the identical app build, docs/perf/phase5/interact.json; no app change
+since): requests per minute equal to the baseline's per-route pattern; idle CPU 0.02–0.11% (baseline /trade 0.14%);
+no long tasks during interactions. **Accessibility:** axe WCAG 2.1 AA, 7 views × light/dark: 0 violations.
+**Responsive:** 0 of 36 views flagged (perf/responsive.mjs).
+
+**Scope check** (`git diff --stat f5c0da3 HEAD`):
+- Nothing under programs/, keeper/, tests/, app/src/server or the deploy scripts changed.
+- `app/src/ui/sign.ts` and `app/src/ui/revoke.ts` changed only at the edges (Phase 1): the wallet type
+  (`WalletContextState` → `WalletLike`), and web3.js imported lazily at the signing step.
+- Transaction bytes, instructions, accounts and endpoints are unchanged.
