@@ -32,8 +32,8 @@ CSS variables in `app/src/app/globals.css`, stored as RGB triplets and mapped to
   never flashes the wrong theme.
 - **Type and numbers:** system fonts (no web font download). Numbers are tabular.
 - **Components:** `.btn`, `.btn-primary`, `.btn-ghost`, `.input`, `.card`, `.pill`, `.label`. Buttons and
-  inputs are at least 44 px tall. Shared React pieces live in `app/src/ui/kit.tsx`: Pill, Card, Stat, Cost,
-  Segmented, Skeleton, InlineStatus, Stepper, ExplorerLink, Disclosure.
+  inputs are at least 44 px tall. Shared React pieces live in `app/src/ui/kit.tsx`: Cost, Skeleton,
+  InlineStatus, Stepper, ExplorerLink (five unused ones were removed in the submission polish).
 - **Motion:** none except short transforms on chart labels. `prefers-reduced-motion` turns them off.
 
 ## Decisions

@@ -1,0 +1,37 @@
+# Runs `npm run verify` on every push: Anchor build + IDL check, TypeScript tests, Next.js build, and all Rust tests
+# (LiteSVM) against the compiled program. No secrets, no keys, no RPC: verify needs none.
+# Toolchain pinned to SPEC A21: rust 1.99.1 (rust-toolchain.toml), solana 4.1.2, anchor 1.2.2, node 22.
+name: verify
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.1"
+          cache: npm
+      - name: Rust toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: System packages for the Anchor CLI build
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libudev-dev libssl-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-bin: "true"
+      - name: Solana CLI 4.1.2 (official Anza installer)
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.1.2/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Anchor CLI 1.2.2
+        run: |
+          if ! anchor --version 2>/dev/null | grep -q "1.2.2"; then
+            cargo install --git https://github.com/coral-xyz/anchor --tag v1.2.2 anchor-cli --locked --force
+          fi
+          anchor --version
+      - run: npm ci
+      - run: npm run verify
