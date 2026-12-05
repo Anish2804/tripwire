@@ -19,3 +19,5 @@ keeper/state/
 keeper/logs/
 *.tsbuildinfo
 .vercel
+__pycache__/
+*.pyc
