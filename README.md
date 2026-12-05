@@ -184,8 +184,8 @@ npm run verify
 
 It needs no keys, no funds and no RPC. It runs:
 - the Anchor build, and a check that the committed IDL matches it;
-- the TypeScript typecheck and five TypeScript test scripts: math parity (1,213 vectors), ladder grouping,
-  Autopilot logic, feed-refresh rules and health keeper-duty rules;
+- the TypeScript typecheck and six TypeScript test scripts: math parity (1,213 vectors), ladder grouping,
+  Autopilot logic, feed-refresh rules, health keeper-duty rules and Phoenix mark parsing;
 - the app typecheck and Next.js production build;
 - all Rust tests in LiteSVM against the real compiled program.
 
@@ -222,7 +222,7 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 | autopilot (SPEC's 8 + 5 more) | 13 |
 | fuzz: 300 random sequences × 40 steps, I1–I5 after every step | 1 |
 | **Rust total** | **73**, 0 failed |
-| TypeScript: math parity (1,213 vectors + the first devnet buy), ladder grouping, Autopilot logic, feed-refresh rules, health keeper-duty rules | 5 scripts pass |
+| TypeScript: math parity (1,213 vectors + the first devnet buy), ladder grouping, Autopilot logic, feed-refresh rules, health keeper-duty rules, Phoenix mark parsing | 6 scripts pass |
 
 ## Labels used in the app
 
@@ -246,7 +246,10 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 - TEST USDC is a devnet token, and the admin funds the vault.
 - σ is a fixed 80% default within the program's bounds [30%, 200%], not measured.
 - Positions are PDAs, not transferable tokens. There are no LP shares.
-- Phoenix: not done. The time-boxed check found no usable perp mark, so perp inputs are manual.
+- Phoenix: partly done. /trade shows the Phoenix SOL perp mark (mainnet, read-only, from
+  `GET https://perp-api.phoenix.trade/v1/market/SOL/mark-price`, first read 2026-12-05) and its basis against
+  the Pyth price (SPEC A8 S1). It is display only: Tripwire pays on Pyth. Reading a trader's Phoenix position to
+  prefill perp inputs is not done, so perp inputs stay MANUAL.
 - Trigger examples come from keeper test wallets and the project's UI test wallet, not independent users.
 - The app does not search Hermes history for a wick. It catches only wicks that a push-feed update (about every
   31 s) or the latest Hermes update shows. Posting an older update by hand is verified (see Pyth integration), but

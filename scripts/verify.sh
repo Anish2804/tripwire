@@ -23,13 +23,14 @@ test -f target/deploy/tripwire.so || { echo "FAIL: target/deploy/tripwire.so mis
 sha256sum target/deploy/tripwire.so
 cmp target/idl/tripwire.json idl/tripwire.json && echo "committed IDL matches the build"
 
-step "TypeScript typecheck + unit tests (math parity, ladder, autopilot logic)"
+step "TypeScript typecheck + unit tests (math parity, ladder, autopilot, feed refresh, health, phoenix)"
 npx tsc -p .
 npx tsx scripts/test_math.ts
 npx tsx scripts/test_ladder.ts
 npx tsx scripts/test_autopilot.ts
 npx tsx scripts/test_feed.ts
 npx tsx scripts/test_health.ts
+npx tsx scripts/test_phoenix.ts
 
 if [ "${VERIFY_SKIP_APP:-0}" != "1" ]; then
   step "app typecheck + Next.js production build"

@@ -16,6 +16,8 @@ export default function TradePage() {
   const wallet = useWallet();
   const { data: m, error: mErr, loading, reload } = usePoll<Markets>("/api/markets", 15_000);
   const [feedNote, setFeedNote] = useState<string | null>(null);
+  // Phoenix SOL perp mark (mainnet, read-only): basis display only; Tripwire pays on Pyth.
+  const { data: px } = usePoll<{ available: boolean; reason?: string; mark?: { display: string }; basis?: string; pyth?: { mode: string } }>("/api/phoenix", 30_000);
   const feedBusy = useRef(false);
   const [kind, setKind] = useState<"Down" | "Up">("Down");
   const [tier, setTier] = useState<Tier>("1h");
@@ -111,6 +113,14 @@ export default function TradePage() {
         </div>
         {m.breaker.state !== "LIVE" ? <p className="mt-2 text-sm font-semibold text-warn">{m.breaker.message}</p> : null}
         {feedNote ? <p className="mt-1 text-xs text-sub">{feedNote}</p> : null}
+        {px ? (
+          <p className="mt-2 text-xs text-sub">
+            <span className="pill mr-1 border-sub text-sub">PHOENIX MAINNET · READ-ONLY</span>
+            {px.available && px.mark
+              ? <>SOL perp mark <b className="num text-ink">{px.mark.display.replace(/(\.\d{4})\d+$/, "$1")}</b> · basis vs Pyth <b className="num text-ink">{px.basis}</b>{px.pyth?.mode === "SNAPSHOT" ? " (against the saved snapshot)" : ""}. Display only: Tripwire pays on the Pyth price, not on Phoenix.</>
+              : <>Phoenix mark unavailable right now ({px.reason}).</>}
+          </p>
+        ) : null}
       </section>
 
       <Disclaimer />

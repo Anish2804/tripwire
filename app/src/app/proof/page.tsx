@@ -28,7 +28,7 @@ const REAL = [
 const NOT_REAL = [
   "TEST USDC is a devnet token with no value. The vault is funded by the admin.",
   "Volatility (sigma) is a fixed 80% default: Pyth Benchmarks was unavailable (HTTP 404).",
-  "Perp inputs and the scenario table are MANUAL estimates (no venue connected; Phoenix had no usable mark). They ignore fees, funding and maintenance margin.",
+  "Perp inputs and the scenario table are MANUAL estimates (no venue positions are read; the Phoenix mainnet mark on /trade is display only). They ignore fees, funding and maintenance margin.",
   "Triggers use the devnet Pyth push-feed account inside the position window (live-window triggering). The app does not search Hermes history, so it catches a wick only if a push-feed update (about every 31 s) or the latest Hermes update shows the price past the strike. Posting an older Hermes update is verified on devnet (Full verification, accepted by trigger_position in simulation), but no Hermes-evidenced trigger has landed on chain yet.",
   "Tripwire pays on a Pyth SOL/USD touch, not on your venue's liquidation event (basis risk). It does not stop liquidation.",
   "Rows signed by the \"keeper test wallet\" are the project's own touch-farm bot, not users.",

@@ -282,3 +282,11 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
   server-side. Called by `buildBuy` before simulating, and by `POST /api/feed/refresh`, which /trade calls when it
   sees STALE_ORACLE (labelled "posted by the keeper wallet"). Cost per refresh as in D87. Concurrent calls share
   one attempt. Autopilot still needs the keeper (it is the rule's agent).
+- D90 (2026-12-05) Phoenix mark basis display (SPEC A8 S1), display only. The 2026-12-04 time-box looked at the
+  spot SDK (@ellipsis-labs/phoenix-sdk 2.0.3, no perps). The official Phoenix perp docs list a REST mark-price
+  endpoint, `GET https://perp-api.phoenix.trade/v1/market/{symbol}/mark-price` (no auth in the spec), which returned
+  the SOL mark on first probe. /api/phoenix reads it (15 s cache, 5 s timeout), parses the decimal text into 1e6
+  fixed point without floats, and returns the basis in bps against the Pyth price. /trade shows it labelled
+  "PHOENIX MAINNET · READ-ONLY" and "Display only". Not used for quotes, triggers or payouts; on any failure the
+  line says "unavailable" with the reason. Reading a trader's position (SPEC line 165) is not done: perp inputs
+  stay MANUAL. Test: scripts/test_phoenix.ts.

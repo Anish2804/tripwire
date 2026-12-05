@@ -22,7 +22,7 @@ Status legend: **PASS** = verified by running it · **FAIL** = verified not to w
 | 6b | Pyth Benchmarks TradingView candles | **FAIL** (404) → fixed sigma default (A20 confirmed) |
 | 6c | Devnet SOL for rent | **PASS**: rent is cheap; the airdrop is rate-limited, so the wallets were funded from the CLI wallet |
 | 6d | `@pythnetwork/solana-utils` on Node 22 (A22) | **PASS with workaround** |
-| 6e | Phoenix | **FAIL → UNAVAILABLE** (Phase 4 time-box, 2026-12-04 17:51 UTC): SDK 2.0.3 is spot-only; mainnet SOL/USDC book bid 60.03 / ask 133.822, devnet no bids. Perp inputs are MANUAL (D39) |
+| 6e | Phoenix | **FAIL → UNAVAILABLE** (Phase 4 time-box, 2026-12-04 17:51 UTC): SDK 2.0.3 is spot-only; mainnet SOL/USDC book bid 60.03 / ask 133.822, devnet no bids. Perp inputs are MANUAL (D39) **Update 2026-12-05 (second time-box, ~15 min; ~19 of 30 min used in total):** the official docs (docs.phoenix.trade/api/exchange/get-mark-price) list `GET https://perp-api.phoenix.trade/v1/market/{symbol}/mark-price`, no auth in the spec; probe returned `{"symbol":"SOL","markPrice":{"price":56.86,...}}` HTTP 200 in 0.63 s (mainnet; no devnet API found). Used for a display-only basis line on /trade (D90). Positions still not read → perp inputs stay MANUAL. |
 
 ## 1. Toolchain
 
@@ -146,7 +146,7 @@ then `window_read` in the same batch, then closes the accounts and reports the S
   `"jito-ts": {"@solana/web3.js": "$@solana/web3.js"}` → CJS `require` OK (receiver 0.17.0, web3.js 1.99.0,
   @coral-xyz/anchor 0.29.0). ESM import still fails → keeper scripts must be CommonJS (`.cjs` / tsc→commonjs).
   solana-utils 0.8.0 declares `engines.node ^24` (warning only).
-- **Phoenix:** not tested.
+- **Phoenix:** mark price read 2026-12-05 (see row 6e); positions not read.
 
 ## Wallet funding (2026-12-04, transfers from the CLI wallet `H5E8…oo2`)
 | wallet | SOL | signature |
