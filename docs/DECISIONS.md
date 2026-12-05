@@ -267,3 +267,10 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
   scripts/test_feed.ts). Cost about 0.000015 SOL per refresh. Deviates from A17 (Hermes only at touch time):
   approved by the author. No program change. A first version used 45 s / 60 s, which would have let the feed
   reach ~62-70 s between refreshes; corrected before commit.
+- D88 (2026-12-05) App: the breaker badge re-reads only the push-feed account with a 5 s cache (overlaid on the
+  30 s inputs cache when newer). Live check after deploy: 35 of 36 five-second samples showed the on-chain
+  publish_time exactly; the one lagging sample caught up by the next. Keeper: a refresh that THROWS (RPC 429 /
+  "fetch failed") no longer counts against the 30 s interval and retries on the next 10 s tick. Seen once before
+  this fix: a failed attempt at 05:18:11 delayed the next refresh to 05:18:34, feed age 68 s (> 60 s buy limit).
+  The 55 s worst case in scripts/test_feed.ts assumes the RPC answers; with OrbitFlare's free tier the keeper
+  logged 246 RPC 429 retries in 12 min (public devnet RPC: 21 in several hours).

@@ -23,8 +23,19 @@ export async function feedTick(conn: Connection, keeper: Keypair, apiKey: string
   const ageNow = BigInt(Math.floor(Date.now() / 1000)) - onchain.publishTime;
   if (ageNow <= FEED_REFRESH.staleAfterSecs) return;
 
+  // Count the attempt against minIntervalMs only once it has sent or been answered. A thrown error (RPC 429,
+  // "fetch failed", blockhash) retries on the next 10 s tick: otherwise one RPC hiccup pushes the next try out by
+  // 30 s and the feed can pass the 60 s buy limit (seen once on 2026-12-05: 68 s).
+  const previousAttemptMs = lastAttemptMs;
   lastAttemptMs = nowMs;
-  const r = await pushFeedUpdate(conn, keeper, apiKey, onchain.publishTime);
+  let r: Awaited<ReturnType<typeof pushFeedUpdate>>;
+  try {
+    r = await pushFeedUpdate(conn, keeper, apiKey, onchain.publishTime);
+  } catch (e) {
+    lastAttemptMs = previousAttemptMs;
+    count("feed_refresh_failed");
+    throw e; // logged by the loop runner; next tick retries
+  }
   if (r.status === "updated") {
     txDone("update_price_feed", r.signature);
     setPrice(await c.readPushFeed(conn), "keeper_refresh");
