@@ -74,14 +74,30 @@ export default function ProofPage() {
       <section className="card">
         <h2 className="font-bold">Proof table (real devnet transactions)</h2>
         <p className="text-xs text-sub">Captured {proofs.captured_at} by <code>scripts/capture_proofs.ts</code>, which reads each transaction back from devnet. CU = compute units used by the Tripwire program. Oracle accounts = Pyth accounts the transaction touched (claims touch none).</p>
-        <div className="mt-2 overflow-x-auto">
+        {/* Phones: one card per transaction (a 6-column table clipped "ProofBeforePurchase" at 390 px). */}
+        <ul className="mt-2 divide-y divide-line text-sm sm:hidden">
+          {proofs.rows.map((r) => (
+            <li key={r.signature} className="py-2">
+              <div>{r.step}</div>
+              <div className="text-xs text-sub">{r.note}</div>
+              <div className={`mt-1 [overflow-wrap:anywhere] ${r.result === "ok" ? "text-up" : "font-semibold text-down"}`}>{r.result}</div>
+              <dl className="mt-1 grid grid-cols-2 gap-x-2 text-xs">
+                <dt className="text-sub">CU</dt><dd className="text-right num">{r.tripwire_compute_units.toLocaleString("en-US")}</dd>
+                <dt className="text-sub">Oracle accts</dt><dd className="text-right num">{r.oracle_accounts}</dd>
+                <dt className="text-sub">Signed by</dt><dd className="text-right">{r.signer_label}</dd>
+                <dt className="text-sub">Signature</dt><dd className="text-right"><a href={r.explorer} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a></dd>
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-2 hidden overflow-x-auto sm:block">
           <table className="w-full text-sm">
             <thead><tr className="text-left text-sub"><th className="py-1 pr-2">Step</th><th className="pr-2">Result</th><th className="pr-2 text-right">CU</th><th className="pr-2 text-right">Oracle accts</th><th className="pr-2">Signed by</th><th>Signature</th></tr></thead>
             <tbody>
               {proofs.rows.map((r) => (
                 <tr key={r.signature} className="border-t border-line align-top">
                   <td className="py-2 pr-2">{r.step}<div className="text-xs text-sub">{r.note}</div></td>
-                  <td className={`pr-2 ${r.result === "ok" ? "text-up" : "font-semibold text-down"}`}>{r.result}</td>
+                  <td className={`pr-2 [overflow-wrap:anywhere] ${r.result === "ok" ? "text-up" : "font-semibold text-down"}`}>{r.result}</td>
                   <td className="pr-2 text-right num">{r.tripwire_compute_units.toLocaleString("en-US")}</td>
                   <td className="pr-2 text-right num">{r.oracle_accounts}</td>
                   <td className="pr-2">{r.signer_label}</td>
