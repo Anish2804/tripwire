@@ -170,7 +170,9 @@ export default function TradePage() {
           <h2 className="font-bold">Ticket</h2>
           {!selected ? <p className="text-sm text-sub">Pick a strike.</p> : qErr ? <ErrorBox error={qErr} /> : !quote ? <p className="text-sm text-sub">Pricing…</p> : (
             <>
-              {quote.quote && total !== null && maxCost !== null && expiry !== null ? (
+              {/* Only a buyable strike gets the "you pay" ticket; otherwise say why first, and mark numbers as a model estimate. */}
+              {!quote.buyable && quote.refusal ? <ErrorBox error={quote.refusal} /> : null}
+              {quote.buyable && quote.quote && total !== null && maxCost !== null && expiry !== null ? (
                 <p className="text-sm leading-6">
                   Protect against SOL touching <b className="num">{usd(strike)}</b> before <b>{localTime(expiry)}</b>.
                   You pay <b className="num">{tusdc(total, 4)}</b> now (at most {tusdc(maxCost, 4)} if the price moves before you sign).
@@ -179,20 +181,22 @@ export default function TradePage() {
                   This does not stop liquidation. Pays on a Pyth SOL/USD touch.
                 </p>
               ) : null}
-              {quote.quote && BigInt(quote.quote.touch_probability_1e6) >= 300_000n ? (
+              {quote.buyable && quote.quote && BigInt(quote.quote.touch_probability_1e6) >= 300_000n ? (
                 <p className="text-xs font-semibold text-warn">This strike is close to the price, so a touch is likely and the shield is expensive ({quote.quote.touch_probability} model touch odds).</p>
               ) : null}
+              {quote.quote && !quote.buyable ? (
+                <p className="text-xs font-semibold text-sub">Model estimate only, not an offer: this strike cannot be bought right now.</p>
+              ) : null}
               {quote.quote ? (
-                <dl className="grid grid-cols-2 gap-1 text-xs text-sub">
+                <dl className={`grid grid-cols-2 gap-1 text-xs text-sub ${quote.buyable ? "" : "opacity-60"}`}>
                   <dt>Touch probability (model)</dt><dd className="text-right num">{quote.quote.touch_probability}</dd>
                   <dt>Premium</dt><dd className="text-right num">{quote.quote.premium.display}</dd>
                   <dt>Fee (0.30%)</dt><dd className="text-right num">{quote.quote.fee.display}</dd>
                 </dl>
               ) : null}
-              {!quote.buyable && quote.refusal ? <ErrorBox error={quote.refusal} /> : null}
               {!wallet.connected ? <p className="text-sm text-sub">Connect Phantom or Solflare (set to devnet) to buy. Need test funds? <Link href="/proof">Faucet</Link></p> : null}
               <button className="btn-primary w-full" disabled={!canBuy || !wallet.connected} onClick={buy}>
-                {step ?? (total !== null ? `Buy shield · ${tusdc(total, 2)}` : "Buy shield")}
+                {step ?? (!quote.buyable ? "Not available right now" : total !== null ? `Buy shield · ${tusdc(total, 2)}` : "Buy shield")}
               </button>
               <p className="text-xs text-sub">One transaction: buy_shield prices against the devnet Pyth SOL/USD push feed (no price update to post). Your wallet signs; Tripwire submits it to devnet.</p>
               <ErrorBox error={buyErr} />
