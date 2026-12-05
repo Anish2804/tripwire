@@ -1,13 +1,52 @@
 # Tripwire
 
-**Fixed-payout touch protection for SOL/USD perp traders, on Solana.**
+**Wick protection for SOL perp traders: a fixed USDC payout if SOL/USD touches your level.**
 Compensates a wick-out with fixed USDC; does not stop liquidation on your perp venue.
 
-Devnet only. TEST USDC has no value. Unaudited.
+Devnet only · TEST USDC has no value · unaudited · MIT licensed.
+Live app: **https://tripwire-devnet.vercel.app** · Program `TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif` (devnet,
+[Solscan](https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet)) · Keeper: one Node
+process on the builder's machine, not on Vercel.
 
-Program `TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif` (devnet) · [Solscan](https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet)
-Live app: **https://tripwire-devnet.vercel.app** (devnet; connect Phantom or Solflare set to devnet). Keeper: runs on
-the builder's machine, not on Vercel.
+## In 10 seconds
+
+A short wick can liquidate a leveraged perp even if the price recovers a minute later. Tripwire sells one-touch
+protection: pick a SOL/USD level and an expiry, pay a premium now, and if a verified Pyth price touches the level
+before expiry, claim a fixed USDC payout. Your maximum loss is the premium. A Solana program prices it, holds the
+collateral and settles it; anyone can submit the touch proof.
+
+## Judge path (60 seconds, no wallet needed)
+
+1. Open **https://tripwire-devnet.vercel.app/trade**. It opens on a 1h Drop shield (or the nearest expiry that can be bought) with a strike picked for you.
+   Read the cost, the "If SOL touches … you can claim …" line and **What you are signing**.
+2. Open **[a shield that paid out](https://tripwire-devnet.vercel.app/positions/C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp)**.
+   The timeline shows the Pyth price used, published inside the window (purchase_ts < publish_time ≤ expiry_ts),
+   and the buy, trigger and claim signatures, all read live from devnet.
+3. Open **[/proof](https://tripwire-devnet.vercel.app/proof)**: the proof table, the refused "proof before
+   purchase" attack, live invariants, test counts, and "What's real / what's not".
+
+**To transact yourself (about 5 minutes):** set Phantom or Solflare to Devnet and connect on `/proof`. Press
+**Get test funds** (0.02 devnet SOL and 1,000 TEST USDC). On `/trade`, press **Buy shield**. When SOL touches the
+strike, press **Trigger** on `/positions` (or the keeper does it), then **Claim**. A touch needs SOL to move about
+0.6–1% within the hour, so it may not happen during your visit.
+
+| Landing | Trade (phone) | Proof explorer |
+|---|---|---|
+| <img src="docs/screens/home-1440-light.jpg" width="300" alt="Landing page"> | <img src="docs/screens/trade-390-light.jpg" width="150" alt="Trade page on a phone"> | <img src="docs/screens/position-proof-1440-dark.jpg" width="300" alt="Proof explorer for a claimed shield"> |
+
+All 36 screenshots (390 / 768 / 1440 px, light and dark): [docs/screens/](docs/screens/).
+
+## Why Solana
+
+- **The oracle is checked on chain.** `buy_shield` and `trigger_position` read a Full-verified Pyth `PriceUpdateV2`
+  account and check the owner, feed id, confidence and publish time inside the program, not on a server.
+- **A small shield is affordable.** A buy is one transaction: 5,000 lamports network fee and 41,258 compute
+  units ([2V7EmVxnLg…](https://solscan.io/tx/2V7EmVxnLgjLZ5XgvYNX1SQyhUXn3CsVVSL7pNZkmfyUUg5xXkk8n6LEjQR7DpRms7NcUibu4zx76frs2oiSdvpd?cluster=devnet),
+  2026-12-05), plus 0.00066435 SOL rent for the position account. So a 1–5 TEST USDC payout is practical.
+- **The touch proof is permissionless.** Anyone can call `trigger_position` with an in-window Pyth update (the
+  keeper, the app's Trigger button, or you), so payouts don't depend on the builder's server.
+- **Autopilot uses a capped SPL delegation.** One transaction saves your rule and approves at most your max cost.
+  Only the program's `auto_buy` can spend it, and only into the vault and fee accounts. Revoke is one transaction from your wallet.
 
 ## Problem
 
@@ -186,8 +225,9 @@ npm run verify
 
 It needs no keys, no funds and no RPC. It runs:
 - the Anchor build, and a check that the committed IDL matches it;
-- the TypeScript typecheck and six TypeScript test scripts: math parity (1,213 vectors), ladder grouping,
-  Autopilot logic, feed-refresh rules, health keeper-duty rules and Phoenix mark parsing;
+- the TypeScript typecheck and seven TypeScript test scripts: math parity (1,213 vectors), ladder grouping,
+  Autopilot logic, feed-refresh rules, health keeper-duty rules, Phoenix mark parsing and money formatting
+  (costs round up);
 - the app typecheck and Next.js production build;
 - all Rust tests in LiteSVM against the real compiled program.
 
@@ -284,14 +324,19 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 - On Vercel, the faucet's per-minute and per-hour cooldowns are held in memory per server instance, so they are
   weaker there. The faucet still refuses any wallet that already holds 0.02 SOL and 1,000 TEST USDC (checked on
   chain).
+- The app, keeper and scripts use Solana's public devnet RPC (`api.devnet.solana.com`), which rate-limits by IP. On
+  2026-12-05, during six parallel test runs, the live app got `429 Connection rate limits exceeded` on two buy
+  builds and on position reads for about 3 minutes. The app says so in plain English ("Nothing was sent. Wait a few
+  seconds and try again"), and pages retry on their own. Demo-stall results: [docs/STALL_TESTS.md](docs/STALL_TESTS.md).
 - Accounts are never closed. Each Series keeps 0.00052015 SOL of rent (paid by the keeper) and each Position
   0.00066435 SOL (paid by the buyer, or by the agent for Autopilot), read from devnet accounts. Expired series stay
   on chain; the app and API show only the newest live batch per expiry.
 - `buy_max_age_secs` is fixed at 60 s: no instruction changes it. A18's ≤ 120 s clamp is checked at compile time.
 - The Phantom/Solflare click path has not been exercised by an automated run. The same transactions were signed
   headlessly through the app's routes.
-- Mobile layout: /trade, /positions, /guard and /proof were rendered in headless Chromium at 390 × 844 px with
-  no horizontal overflow and no page errors (wallet not connected).
+- Layout: every page was checked at 390, 768 and 1440 px in light and dark (36 views, `perf/responsive.mjs`, no
+  wallet connected): no sideways overflow, buttons and inputs at least 44 px. axe (WCAG 2.1 AA): 0 violations on 7
+  views in both themes. Measurements: [docs/PERF_REPORT.md](docs/PERF_REPORT.md).
 
 ## Run it
 
@@ -310,9 +355,31 @@ project MandateGuard. No code was reused.
 
 ## Open-source components
 
-Anchor (anchor-lang/anchor-spl 1.2.2), pyth-solana-receiver-sdk 2.0.0, LiteSVM 0.18.3, @solana/web3.js,
-@solana/spl-token, @coral-xyz/anchor (TS client), @pythnetwork/hermes-client and pyth-solana-receiver,
-Solana wallet adapter (Phantom, Solflare), Next.js 14, React 18, Tailwind CSS 3, scipy (reference generation only).
+Licenses as declared by the installed packages and crates:
 
-Decision log: [docs/DECISIONS.md](docs/DECISIONS.md) · Feasibility: [docs/FEASIBILITY.md](docs/FEASIBILITY.md) ·
-Demo script: [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md)
+| Component | Version | License |
+|---|---|---|
+| anchor-lang, anchor-spl (Rust) | 1.2.2 | Apache-2.0 |
+| pyth-solana-receiver-sdk (Rust) | 2.0.0 | Apache-2.0 |
+| LiteSVM (Rust, tests) | 0.18.3 | Apache-2.0 |
+| @solana/web3.js | 1.99.0 | MIT |
+| @solana/spl-token | 0.4.15 | Apache-2.0 |
+| @coral-xyz/anchor (TS client) | 0.29.0 | MIT OR Apache-2.0 |
+| @pythnetwork/hermes-client | 3.1.0 | Apache-2.0 |
+| @pythnetwork/pyth-solana-receiver | 0.17.0 | Apache-2.0 |
+| Solana wallet adapter (react, react-ui, phantom, solflare) | 0.15.40 / 0.9.40 / 0.9.30 / 0.6.34 | Apache-2.0 |
+| Next.js | 14.2.35 | MIT |
+| React | 18.3.1 | MIT |
+| Tailwind CSS | 3.4.19 | MIT |
+| scipy (pricing reference generation only) | 1.18.1 | BSD |
+| Playwright, Lighthouse (measurement only) | 1.65.2, 13.7.0 | Apache-2.0 |
+| axe-core, @axe-core/playwright (accessibility checks only) | 4.14.1 | MPL-2.0 |
+
+Tripwire itself: [MIT](LICENSE).
+
+More: [decision log](docs/DECISIONS.md) · [demo-stall tests](docs/STALL_TESTS.md) ·
+[fresh-wallet end-to-end runs](docs/E2E_REPORT.md) · [UI notes](docs/UI_NOTES.md) · [performance report](docs/PERF_REPORT.md) ·
+[proofs](docs/PROOFS.md) · [feasibility](docs/FEASIBILITY.md) · [video plan](docs/VIDEO_SCRIPT.md) · [runbook](docs/RUNBOOK.md)
+
+CI: [`.github/workflows/verify.yml`](.github/workflows/verify.yml) runs `npm run verify` on every push, on a clean
+GitHub runner with no secrets (first run 2026-12-05: passed in 15 min 39 s, cold caches).

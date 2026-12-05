@@ -101,7 +101,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
         log("touch seen by the app", { position: p.address, waited_s: Math.round((Date.now() - waitStart) / 1000), price: p.trigger_price });
         await timed("trigger (Trigger button relay, keeper wallet pays)", async () => {
           const t = await call("/api/hermes/update", { position: p.address });
-          return { ok: t.status === 200, signature: t.body.signature, note: t.status === 200 ? undefined : `${t.status} ${t.body.error ?? ""}: ${t.body.message ?? ""}` };
+          return { ok: t.status === 200 && t.body.result?.status === "triggered", signature: t.body.result?.signature, note: t.status === 200 ? undefined : `${t.status} ${t.body.error ?? ""}: ${t.body.message ?? ""}` };
         });
       }
       if (p.status === "Triggered") {
