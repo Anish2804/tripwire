@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useConnectWallet, usePrepareWallet, useWallet } from "@ui/wallet";
+import { useConnectWallet, useConnection, usePrepareWallet, useWallet } from "@ui/wallet";
 import type { Markets, Quote, SeriesRow } from "@shared/types";
 import { SHORT } from "@shared/errors";
 import { fmt6, localTime, parseUnits6, pctBps, solscanTx, tusdc, tusdcUp, usd } from "@shared/format";
@@ -11,11 +11,21 @@ import { usePriceHistory } from "@ui/priceHistory";
 import { Countdown } from "@ui/Countdown";
 import { api, BreakerBadge, Disclaimer, ErrorBox, ModeBadge, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
+import { MIN_SOL, readFunds, solText, type Funds } from "@ui/funds";
+import { TxSteps, useTxSteps } from "@ui/TxSteps";
 import { Scenarios } from "@ui/Scenarios";
 
 const PRESETS = [["1h", "1h"], ["8h", "Sleep 8h"], ["24h", "24h"], ["7d", "7d"]] as const;
 type Tier = (typeof PRESETS)[number][0];
 const SLIPPAGE_BPS = 200n; // max_cost = quoted total + 2%
+
+/** Before asking the wallet to sign: refuse in plain English if the wallet cannot pay (read from devnet). */
+function fundsRefusal(f: Funds, maxCost: bigint): { error: string; message: string } | null {
+  if (f.sol === 0n && f.usdc === 0n) return { error: "NoDevnetFunds", message: "This wallet holds no devnet SOL and no TEST USDC. If your wallet is set to mainnet, switch it to Devnet; either way, get free test funds from the faucet on /proof." };
+  if (f.sol < MIN_SOL) return { error: "InsufficientSol", message: `This wallet has ${solText(f.sol)} devnet SOL; a buy needs about ${solText(MIN_SOL)} SOL for the position account and fees. Get some from the faucet on /proof.` };
+  if (f.usdc < maxCost) return { error: "InsufficientTestUsdc", message: `This wallet has ${fmt6(f.usdc)} TEST USDC; this shield can cost up to ${tusdcUp(maxCost, 6)} (the quote plus 2%). Get more from the faucet on /proof or lower the payout.` };
+  return null;
+}
 const PAYOUTS = ["10", "50", "100"] as const;
 /** Ladder rows quote a 100 TEST USDC payout, so cost / payout in bps = total / 10,000 (rounded up: a cost). */
 const costPct = (total100: bigint) => pctBps((total100 + 9_999n) / 10_000n);
@@ -48,7 +58,9 @@ export default function TradePage() {
   const [payoutStr, setPayoutStr] = useState("100");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [qErr, setQErr] = useState<{ error: string; message: string } | null>(null);
-  const [step, setStep] = useState<string | null>(null);
+  const tx = useTxSteps();
+  const { connection } = useConnection();
+  const step = tx.label;
   const [result, setResult] = useState<{ signature: string; position?: string } | null>(null);
   const [buyErr, setBuyErr] = useState<{ error: string; message: string } | null>(null);
   // First load only: if the default (1h drop) has no buyable strike, open on the nearest expiry/direction that has
@@ -102,7 +114,7 @@ export default function TradePage() {
   const payoutValid = payout !== null && payout >= 1_000_000n && payout <= 1_000_000_000n;
 
   useEffect(() => {
-    setQuote(null); setQErr(null); setResult(null); setBuyErr(null);
+    setQuote(null); setQErr(null); setResult(null); setBuyErr(null); tx.reset();
     if (!selected || !payoutValid) return;
     const t = setTimeout(async () => {
       const r = await api<Quote>(`/api/quote?series=${selected.address}&payout=${payout}`);
@@ -117,9 +129,14 @@ export default function TradePage() {
 
   async function buy() {
     if (!selected || payout === null || maxCost === null) return;
-    setBuyErr(null); setResult(null);
-    const r = await buildSignSend(wallet, "/api/tx/buy", { series: selected.address, payout: payout.toString(), max_cost: maxCost.toString() }, setStep);
-    setStep(null);
+    setBuyErr(null); setResult(null); tx.start();
+    // one balance read per Buy press, through the wallet's devnet connection; if it fails, the server's simulation
+    // still refuses an unpayable transaction with a plain-English reason
+    const f = connection && wallet.publicKey ? await readFunds(connection, wallet.publicKey).catch(() => null) : null;
+    const refusal = f ? fundsRefusal(f, maxCost) : null;
+    if (refusal) { tx.end(false); setBuyErr(refusal); return; }
+    const r = await buildSignSend(wallet, "/api/tx/buy", { series: selected.address, payout: payout.toString(), max_cost: maxCost.toString() }, tx.onStep);
+    tx.end(r.ok);
     if (r.ok) setResult({ signature: r.sent.signature, position: r.built.position }); else setBuyErr(r.error);
   }
 
@@ -295,8 +312,11 @@ export default function TradePage() {
           ) : null}
 
           <div className="hidden lg:block">{cta("w-full")}</div>
-          {!wallet.connected ? <p className="text-xs text-sub">Phantom or Solflare, set to devnet. Need test funds? <Link href="/proof">Faucet</Link></p> : null}
+          {!wallet.connected ? <p className="text-xs text-sub">Phantom or Solflare, set to devnet. Need test funds? <Link href="/proof#faucet">Faucet</Link></p>
+            : <p className="text-xs text-sub">Your wallet should be set to Devnet. Tripwire simulates and sends this on devnet; a wallet set to mainnet may warn that it will fail, because it previews on its own network.</p>}
+          <TxSteps phase={tx.phase} />
           <ErrorBox error={buyErr} />
+          {buyErr && /Funds|Insufficient/.test(buyErr.error) ? <p className="text-sm"><Link href="/proof#faucet">Open the faucet</Link></p> : null}
           {result ? (
             <InlineStatus tone="up">
               Shield bought. <a href={solscanTx(result.signature)} target="_blank" rel="noreferrer">Transaction on Solscan</a>

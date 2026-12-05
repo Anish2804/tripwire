@@ -245,3 +245,50 @@ a wallet link inside a span relied on colour; links in spans are now underlined)
 
 After the gate one sentence of the landing page's step 2 was changed (text only, in a card; "Levels far from the
 price cost little; close ones cost a lot"), and the app was rebuilt by npm run verify.
+
+
+## UI Phase 4: transaction stepper, pre-buy balance check, wallet guidance (2026-12-05)
+Changes: D95 in docs/DECISIONS.md. `python3 perf/compare.py docs/perf/baseline/lh_base.json docs/perf/phase4/lh.json`:
+
+**mobile** (median of 5 runs; before → after; noise = baseline max − min)
+
+| Route | Score | LCP ms | TBT ms | CLS | JS KB | Requests |
+|---|---|---|---|---|---|---|
+| / | 63 → 100 | 634 → **760** | 496 → 77 | 0.744 → 0.000 | 283.9 → 137.1 | 28 → 19 |
+| /trade | 86 → 100 | 1843 → 760 | 208 → 67 | 0.224 → 0.000 | 283.9 → 137.1 | 27 → 21 |
+| /positions | 95 → 100 | 1820 → 763 | 214 → 68 | 0.000 → 0.000 | 283.9 → 141.3 | 26 → 21 |
+| /positions/[pda] | 81 → 100 | 1808 → 765 | 291 → 86 | 0.224 → 0.000 | 286.8 → 141.0 | 28 → 22 |
+| /guard | 94 → 100 | 1812 → 759 | 254 → 84 | 0.000 → 0.000 | 283.9 → 137.1 | 24 → 18 |
+| /proof | 91 → 98 | 1833 → 761 | 330 → 152 | 0.000 → 0.000 | 283.9 → 137.1 | 26 → 21 |
+
+**desktop** (median of 5 runs; before → after; noise = baseline max − min)
+
+| Route | Score | LCP ms | TBT ms | CLS | JS KB | Requests |
+|---|---|---|---|---|---|---|
+| / | 75 → 100 | 171 → **212** | 12 → 0 | 1.199 → 0.000 | 283.9 → 137.1 | 28 → 20 |
+| /trade | 83 → 100 | 1276 → 539 | 0 → 0 | 0.256 → 0.000 | 283.9 → 137.1 | 27 → 21 |
+| /positions | 99 → 100 | 738 → 209 | 0 → 0 | 0.024 → 0.000 | 283.9 → 141.3 | 26 → 21 |
+| /positions/[pda] | 77 → 100 | 698 → 514 | 0 → 0 | 0.582 → 0.000 | 286.8 → 141.0 | 28 → 22 |
+| /guard | 99 → 100 | 736 → 212 | 0 → 0 | 0.004 → 0.000 | 283.9 → 137.1 | 24 → 18 |
+| /proof | 99 → 100 | 741 → 210 | 0 → 0 | 0.012 → 0.000 | 283.9 → 137.1 | 26 → 21 |
+
+Flagged by the script (worse than baseline beyond noise, or CLS > 0): 
+ - mobile / lcp_ms: 634 → 760 (noise 43)
+ - desktop / lcp_ms: 171 → 212 (noise 4)
+
+Max CLS over all 60 runs: 0; lowest single score 97 (load average 1.1–1.7 during the run). `/` LCP: the same
+first-paint floor explained in Phase 3, unchanged.
+
+**First Load JS:** / 103 kB, /trade 117 (+1), /guard 113 (+1), /positions 112, /positions/[pda] 107, /proof 114,
+shared 87.9 kB. JS transferred per route 137.1–141.3 KB (+2.2 KB vs Phase 3: the prefetched /trade and /guard chunks
+now carry the stepper; baseline 284).
+
+**Interactions (/trade, 3 runs):** expiry click 15–18 ms, strike → quote 284–582 ms, wallet click → picker 28–34 ms;
+no long tasks. **Idle (60 s):** requests per minute identical to Phase 3 on every route; idle CPU 0.02–0.08%.
+The pre-buy balance read happens only on a Buy press, so it does not appear in these idle numbers.
+
+**Accessibility:** axe WCAG 2.1 AA, 7 views × light/dark: 0 violations. Wallet picker order checked in the built
+app (Playwright, no extension installed): Solflare, Phantom.
+
+Not exercised here: the stepper and pre-buy check with a real wallet extension (signing needs one). They run on
+the same code path as before (buildSignSend unchanged); a by-hand test with Phantom or Solflare is still pending.

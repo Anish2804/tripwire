@@ -21,7 +21,8 @@ function Reporter({ onState }: { onState: (s: RuntimeState) => void }) {
 }
 
 export default function WalletRuntime({ onState }: { onState: (s: RuntimeState) => void }) {
-  const wallets = useMemo(() => [new PhantomWalletAdapter(), new SolflareWalletAdapter()], []);
+  // Solflare first: the picker keeps this order within "installed" and "not installed" (wallet-adapter-react-ui WalletModal).
+  const wallets = useMemo(() => [new SolflareWalletAdapter(), new PhantomWalletAdapter()], []);
   return (
     <ConnectionProvider endpoint={DEVNET}>
       <WalletProvider wallets={wallets} autoConnect>

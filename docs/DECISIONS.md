@@ -354,3 +354,19 @@ docs/PERF_REPORT.md.
   deployments/devnet.json) on connect and after a faucet drip, positions via one /api/positions read; never polled.
   Copy buttons on proof-table signatures; #faucet and #whats-real anchors.
 - Measured in docs/PERF_REPORT.md (UI Phase 3).
+
+## D95: UI Phase 4, transaction states and wallet guidance (2026-12-05)
+- Buy, Arm and Revoke show a stepper that stays on screen: Review (simulated on devnet) -> Sign in wallet -> Send ->
+  Confirmed, driven by the real progress messages of buildSignSend; a failure marks the step it failed at. Revoke
+  never uses the server, so its stepper is Sign -> Send from your browser -> Confirmed. sign.ts and revoke.ts unchanged.
+- Before a buy asks the wallet to sign, the app reads the wallet's devnet SOL and TEST USDC once (wallet's own devnet
+  connection; two RPC reads per Buy press, user-initiated, never polled) and refuses in plain English if it cannot
+  pay: no funds at all (with "if your wallet is on mainnet, switch to Devnet"), SOL below 0.005, or TEST USDC below
+  the max cost; each links to the faucet. If the read fails, the buy proceeds and the server simulation refuses.
+- Wallet network: the wallet adapters expose no cluster, so the app cannot detect a wallet set to mainnet. It says
+  so in words instead: "Your wallet should be set to Devnet... a wallet set to mainnet may warn that it will fail,
+  because it previews on its own network". [UNVERIFIED] how each wallet words that warning; check by hand.
+- Wallet picker: Solflare first, then Phantom (wallet-adapter-react-ui keeps this order within installed / not installed).
+- /guard: without a wallet, Arm becomes "Connect wallet to arm" (was a disabled button). Arm and Revoke outcomes
+  show in their own panels.
+- Shared: ui/funds.ts (readFunds, MIN_SOL, solText; /proof quick start now uses it), ui/TxSteps.tsx.

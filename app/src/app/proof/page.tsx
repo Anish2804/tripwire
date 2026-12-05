@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useConnectWallet, useConnection, useWallet } from "@ui/wallet";
 import { CopyButton } from "@ui/CopyButton";
+import { MIN_SOL, readFunds, solText, type Funds } from "@ui/funds";
 import type { PositionRow } from "@shared/types";
 import dep from "../../../../deployments/devnet.json";
 import tests from "../../../data/test-results.json";
@@ -39,9 +40,7 @@ const NOT_REAL = [
   "Unaudited code.",
 ];
 
-type Funds = { sol: bigint; usdc: bigint };
 /** lamports -> "0.020" SOL (3 decimals, rounded down; bigint only) */
-const solText = (lamports: bigint) => { const m = lamports / 1_000_000n; return `${m / 1000n}.${(m % 1000n).toString().padStart(3, "0")}`; };
 
 /** Judge quick start: each step ticks from real devnet state for the connected wallet (read once on connect and
  *  after a faucet drip; never polled): balances through the wallet's own devnet connection, positions via the app. */
@@ -59,13 +58,8 @@ function QuickStart({ refreshKey }: { refreshKey: number }) {
     let off = false;
     void (async () => {
       try {
-        const { PublicKey } = await import("@solana/web3.js"); // already loaded with the wallet code
-        const [lamports, toks] = await Promise.all([
-          connection.getBalance(wallet.publicKey!, "confirmed"),
-          connection.getParsedTokenAccountsByOwner(wallet.publicKey!, { mint: new PublicKey(dep.test_usdc_mint) }, "confirmed"),
-        ]);
-        const usdc = toks.value.reduce((a, t) => a + BigInt((t.account.data as { parsed: { info: { tokenAmount: { amount: string } } } }).parsed.info.tokenAmount.amount), 0n);
-        if (!off) setFunds({ sol: BigInt(lamports), usdc });
+        const f = await readFunds(connection, wallet.publicKey!);
+        if (!off) setFunds(f);
       } catch (e) { if (!off) setErr(`Could not read balances from devnet (${(e as Error).message.slice(0, 80)}).`); }
       const r = await api<{ positions: PositionRow[] }>(`/api/positions?owner=${pk}`);
       if (!off) { if (r.ok) setPos(r.data.positions); else setErr(r.error.message); }
@@ -73,7 +67,7 @@ function QuickStart({ refreshKey }: { refreshKey: number }) {
     return () => { off = true; };
   }, [pk, connection, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const funded = !!funds && funds.sol >= 5_000_000n && funds.usdc >= 1_000_000n; // 0.005 SOL for rent + fees, 1 TEST USDC
+  const funded = !!funds && funds.sol >= MIN_SOL && funds.usdc >= 1_000_000n; // 0.005 SOL for rent + fees, 1 TEST USDC
   const bought = !!pos && pos.length > 0;
   const triggered = !!pos && pos.some((p) => p.status === "Triggered" || p.status === "Claimed");
   const claimed = !!pos && pos.some((p) => p.status === "Claimed");

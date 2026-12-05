@@ -8,6 +8,7 @@ import { useConnectWallet, useConnection, useWallet } from "@ui/wallet";
 import { localTime, parseUnits6, pctBps, short, solscanAccount, solscanTx, tusdc, usd } from "@shared/format";
 import { api, Disclaimer, ErrorBox, ManualBadge, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
+import { TxSteps, useTxSteps } from "@ui/TxSteps";
 import { Cost } from "@ui/kit";
 import { PriceBar } from "@ui/TripwireChart";
 import { PLAIN_OTHER } from "@shared/errors";
@@ -25,6 +26,13 @@ interface Mine {
 const HORIZONS = [["3600", "1h"], ["28800", "8h"], ["86400", "24h"]] as const;
 const LIFETIMES = [["86400", "1 day"], ["604800", "7 days"]] as const;
 
+function Outcome({ err, done }: { err: { error: string; message: string } | null; done: { what: string; signature: string } | null }) {
+  return <>
+    <ErrorBox error={err} />
+    {done ? <div role="status" className="rounded-md border border-up bg-upbg px-3 py-2 text-sm">{done.what}. <a href={solscanTx(done.signature)} target="_blank" rel="noreferrer">Transaction on Solscan</a></div> : null}
+  </>;
+}
+
 export default function GuardPage() {
   const wallet = useWallet();
   const connectWallet = useConnectWallet();
@@ -41,7 +49,9 @@ export default function GuardPage() {
   const [maxStr, setMax] = useState("");
   const [est, setEst] = useState<Est | null>(null);
   const [estErr, setEstErr] = useState<{ error: string; message: string } | null>(null);
-  const [step, setStep] = useState<string | null>(null);
+  const armTx = useTxSteps(), revokeTx = useTxSteps(true);
+  const step = armTx.label ?? revokeTx.label;
+  const [which, setWhich] = useState<"arm" | "revoke">("arm");
   const [done, setDone] = useState<{ what: string; signature: string } | null>(null);
   const [txErr, setTxErr] = useState<{ error: string; message: string } | null>(null);
 
@@ -67,18 +77,18 @@ export default function GuardPage() {
 
   async function arm() {
     if (!params) return;
-    setTxErr(null); setDone(null);
-    const r = await buildSignSend(wallet, "/api/tx/rule", { ...params, rule_expiry_secs: lifetime }, setStep);
-    setStep(null);
+    setTxErr(null); setDone(null); setWhich("arm"); revokeTx.reset(); armTx.start("Checking the transaction on devnet…");
+    const r = await buildSignSend(wallet, "/api/tx/rule", { ...params, rule_expiry_secs: lifetime }, armTx.onStep);
+    armTx.end(r.ok);
     if (r.ok) { setDone({ what: "Autopilot armed", signature: r.sent.signature }); void reload(); } else setTxErr(r.error);
   }
   async function revoke() {
-    setTxErr(null); setDone(null);
+    setTxErr(null); setDone(null); setWhich("revoke"); armTx.reset();
     if (!connection) { setTxErr({ error: "WalletNotConnected", message: PLAIN_OTHER.WalletNotConnected }); return; }
     // Revoke code (web3.js + spl-token instructions) loads on this click, not with the page.
     const { revokeInBrowser } = await import("@ui/revoke");
-    const r = await revokeInBrowser(wallet, connection, !!mine?.rule, setStep);
-    setStep(null);
+    const r = await revokeInBrowser(wallet, connection, !!mine?.rule, revokeTx.onStep);
+    revokeTx.end(r.ok);
     if (r.ok) { setDone({ what: "Autopilot revoked and approval removed", signature: r.signature }); void reload(); } else setTxErr(r.error);
   }
 
@@ -125,9 +135,11 @@ export default function GuardPage() {
           <button className="btn-ghost w-full sm:w-auto" onClick={connectWallet}>Connect wallet to revoke</button>
         ) : (
           <button className="btn w-full border border-down bg-down text-paper sm:w-auto" disabled={!!step || !canRevoke} onClick={revoke}>
-            {step ?? (canRevoke ? "Revoke Autopilot" : mine ? "Nothing to revoke" : "Reading devnet…")}
+            {revokeTx.label ?? (canRevoke ? "Revoke Autopilot" : mine ? "Nothing to revoke" : "Reading devnet…")}
           </button>
         )}
+        <TxSteps phase={revokeTx.phase} />
+        {which === "revoke" ? <Outcome err={txErr} done={done} /> : null}
       </section>
 
       {/* rule form */}
@@ -203,10 +215,11 @@ export default function GuardPage() {
               <p className="text-xs text-sub">Estimate from live devnet prices and the program&apos;s own pricing; the actual cost is fixed at the moment it buys and can never exceed your max total cost.</p>
             </>
           )}
-          <button className="btn-primary w-full" disabled={!valid || !wallet.connected || !!step || est?.mode !== "LIVE"} onClick={arm}>{step ?? "Arm Autopilot"}</button>
+          {!wallet.connected ? <button className="btn-primary w-full" onClick={connectWallet}>Connect wallet to arm</button>
+            : <button className="btn-primary w-full" disabled={!valid || !!step || est?.mode !== "LIVE"} aria-busy={!!armTx.label} onClick={arm}>{armTx.label ?? "Arm Autopilot"}</button>}
           <p className="text-xs text-sub">One transaction: saves the rule and approves Tripwire to spend at most your max total cost of TEST USDC, once. Only the auto_buy instruction can use the approval, only to pay the vault, and the shield always belongs to you.</p>
-          <ErrorBox error={txErr} />
-          {done ? <div className="rounded-md border border-up bg-upbg px-3 py-2 text-sm">{done.what}. <a href={solscanTx(done.signature)} target="_blank" rel="noreferrer">Transaction on Solscan</a></div> : null}
+          <TxSteps phase={armTx.phase} />
+          {which === "arm" ? <Outcome err={txErr} done={done} /> : null}
         </section>
       </div>
     </div>
