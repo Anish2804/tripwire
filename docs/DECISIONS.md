@@ -94,7 +94,8 @@
 - D34 Trigger evidence (A9 fallback): the push-feed account itself (receiver-owned, Full). The watcher runs the same
   checks as the program off-chain (touchVerdict: Full, feed, conf, window, exact touch) and only sends when they
   pass, so refusals cost no fee (preflight). The Hermes post path (scripts/lib/trigger.ts) exists but is
-  [UNVERIFIED] end to end: Hermes still returns 429 for our key.
+  [UNVERIFIED] end to end: Hermes still returns 429 for our key. (Superseded by D85, 2026-12-05: with a new key,
+  posting an older Hermes update with Full verification is proven; no Hermes-evidenced trigger has landed yet.)
 - D35 Ladder batches are grouped by (tier, expiry_ts) with ±10 min tolerance on duration. Reason: created_ts is the
   chain clock at landing, so durations drift (3592–3600 s observed). The first two keeper trial runs used exact
   duration matching, failed to recognise the seeded tiers and created 44 extra (valid, harmless) series
