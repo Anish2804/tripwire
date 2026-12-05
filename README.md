@@ -173,6 +173,10 @@ It needs the toolchain in A21: solana 4.1.2, anchor 1.2.2, rust 1.99.1, node 22.
 lets `scripts/gen_phi_table.py --check` re-derive the pricing reference. Without it, that step is skipped and
 says so.
 
+The script hides two known-harmless messages from dependencies: Node's `punycode` deprecation warning (DEP0040)
+and `bigint: Failed to load bindings, pure JS will be used` (bigint-buffer's optional native addon). All other
+warnings and every error still print, and a failing build or test still fails the run.
+
 <!-- VERIFY TIMING START -->
 Measured runs of `npm run verify` on the author's laptop (WSL2):
 
@@ -192,6 +196,7 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 | pricing (vs Python/scipy reference) | 12 |
 | admin, setup, happy paths, events | 20 |
 | refusals (SPEC 1–20, 29–31, each refused with its named error) and the full lifecycle | 27 |
+| SPEC 32 (non-admin calls an admin instruction) is covered in the admin suite above: `init_vault`, `fund_vault`, `withdraw_free`, `upsert_market` and `set_paused` are each refused for a non-admin signer | (in admin 20) |
 | autopilot (SPEC's 8 + 5 more) | 13 |
 | fuzz: 300 random sequences × 40 steps, I1–I5 after every step | 1 |
 | **Rust total** | **73**, 0 failed |

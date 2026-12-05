@@ -4,6 +4,9 @@
 # `npm ci` done. Optional: .venv with scipy (re-derives the pricing reference from scipy).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Silence one known-harmless Node warning (DEP0040 `punycode`, from a dependency, not our code).
+# Only this warning id is hidden; every other warning and every error still prints.
+export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--disable-warning=DEP0040"
 T0=$SECONDS
 step() { echo; echo "== $1  (t+$((SECONDS - T0))s)"; }
 
@@ -28,7 +31,10 @@ npx tsx scripts/test_autopilot.ts
 
 if [ "${VERIFY_SKIP_APP:-0}" != "1" ]; then
   step "app typecheck + Next.js production build"
-  (cd app && ./node_modules/.bin/tsc -p . --noEmit && npx next build 2>&1 | grep -E "Compiled|Failed|rror" )
+  # "bigint: Failed to load bindings, pure JS will be used" comes from the bigint-buffer dependency when its
+  # optional native addon is absent; it falls back to pure JS and is harmless, so that one line is dropped.
+  # awk (not grep -v) keeps the exit status of `next build` under pipefail.
+  (cd app && ./node_modules/.bin/tsc -p . --noEmit && npx next build 2>&1 | grep -E "Compiled|Failed|rror" | awk '!/^bigint: Failed to load bindings, pure JS will be used/' )
 fi
 
 step "Rust tests: pricing, admin, refusals, autopilot, fuzz (LiteSVM)"
