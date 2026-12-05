@@ -105,12 +105,20 @@ I1, I2 and I5 are also checked live against devnet on `/proof`.
 - `trigger_position` accepts any Full-verified SOL/USD PriceUpdateV2 owned by the receiver program. It must be
   published in `(purchase_ts, expiry_ts]`, touch the strike and have confidence ≤ 1%. It has no age-versus-now
   check: the window is the rule.
-- Triggers in this build use the push-feed account, while its current update lies inside the position's window.
-  Posting older Hermes updates is coded but unverified, because our Hermes key returns HTTP 429 (last checked
-  2026-12-04 20:50 UTC).
-- **What this means:** a wick can be proven only if a push-feed update (about every 31 s on devnet) is published
-  while the price is past the strike. A wick that starts and ends between two push updates leaves no on-chain
-  proof in this build, and that position cannot be triggered.
+- Triggers in this build use the push-feed account while its current update lies inside the position's window.
+  The Trigger route then falls back to the latest Hermes update.
+- Posting an OLDER Hermes update works on devnet (2026-12-05, `scripts/verify_hermes_post.ts`): an update published
+  1,800 s earlier was posted with Full verification in 2 transactions
+  ([36kqQRWJhp…](https://solscan.io/tx/36kqQRWJhpkgDMgtt2m5Rcf9TPnCPsMwUC5v7EPgfjseF53qgvSUJiJPjM4iH253yzEYP6cpEZzQRDrmBtmUKuP2?cluster=devnet)).
+  A simulated `trigger_position` on an Active position whose window contained that time passed the owner,
+  verification, feed, confidence and window checks and was refused only with `NotTouched` (SOL had not crossed
+  that strike). The accounts were then closed. Hermes also returned exact updates from 1 hour, 1 day, 7 days and
+  8 days earlier (fetched, not posted). No position has been triggered on chain with a Hermes update yet.
+- **What this means:** the keeper and the Trigger button do not search Hermes history for the moment of a wick.
+  In the shipped app, a wick is proven only if a push-feed update (about every 31 s on devnet), or the latest Hermes
+  update at click time, shows the price past the strike. The program itself accepts an older in-window update from
+  anyone until expiry + grace, so a shorter wick can be proven by posting the update from that second; the app does
+  not do this for you.
 
 ## Autopilot (L1, shipped)
 
@@ -226,8 +234,9 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 - Positions are PDAs, not transferable tokens. There are no LP shares.
 - Phoenix: not done. The time-boxed check found no usable perp mark, so perp inputs are manual.
 - Trigger examples come from keeper test wallets and the project's UI test wallet, not independent users.
-- Hermes update posting is untested (HTTP 429). So only wicks that a push-feed update (about every 31 s) catches
-  can be proven; shorter wicks cannot.
+- The app does not search Hermes history for a wick. It catches only wicks that a push-feed update (about every
+  31 s) or the latest Hermes update shows. Posting an older update by hand is verified (see Pyth integration), but
+  no Hermes-evidenced trigger has landed on chain yet.
 - Not audited. No guarantee of any outcome.
 
 ## Trust assumptions

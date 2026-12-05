@@ -250,3 +250,12 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
 - D84 Keeper SOL burn: measured 34 create_series/h (about 0.018 SOL/h of locked rent) because drift refreshes were
   allowed every 20 min on every tier. MIN_TIER_REFRESH_SECS is now 60 min. Expiry-driven refreshes are
   unchanged, so every tier still has a live ladder.
+- D85 (2026-12-05) New Hermes key: HTTP 200 for latest and historical updates (up to 8 days back). Posting a
+  1,800 s-old update to devnet with Full verification is now PROVEN (`scripts/verify_hermes_post.ts`, PROOFS.md);
+  a simulated trigger_position passed every evidence check and stopped at NotTouched. This resolves the OPEN
+  late-proof question above: older updates can be posted. The shipped keeper and Trigger route still use only the
+  push feed and the latest Hermes update (no history search), so the README coverage statement stays. No
+  Hermes-evidenced trigger has landed on chain yet.
+- D86 (2026-12-05) OrbitFlare devnet RPC was tried: the key is accepted but the endpoint answers
+  "IP not whitelisted" (HTTP 403) from the dev machine. Vercel functions have no fixed IP, so an IP-whitelisted
+  RPC cannot serve the hosted app unless the whitelist is disabled. The running keeper still uses the public RPC.

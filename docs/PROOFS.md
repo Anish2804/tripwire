@@ -239,6 +239,20 @@ the purchase), preflight skipped so the failure lands:
 
 ## Not yet proven on devnet
 - The Phantom/Solflare extension click path is not exercised by any automated run (Gate 3 signs headlessly).
-- Posting a Hermes update to devnet is untested: Hermes still returns 429 for our key, so the Hermes branch of
-  POST /api/hermes/update has only returned "unavailable".
+- No position has been triggered on chain with Hermes evidence yet. Posting an older Hermes update IS proven
+  (next section); the app never searches Hermes history for a wick.
+
+## Older Hermes update posted to devnet (2026-12-05, new Hermes key)
+`RPC_URL=https://api.devnet.solana.com npx tsx scripts/verify_hermes_post.ts 1800`, real output:
+```
+1. Hermes: requested publish_time 1796444077 (1800s ago) -> got 1796444077, price 5707236129 e-8, conf 3303661
+2. Posted in 2 transactions; last: https://solscan.io/tx/36kqQRWJhpkgDMgtt2m5Rcf9TPnCPsMwUC5v7EPgfjseF53qgvSUJiJPjM4iH253yzEYP6cpEZzQRDrmBtmUKuP2?cluster=devnet
+3. Account 7MHgaHDh8NgAgRhTsFac4NJGR3qiQZ583i6N5ERC73Yz: owner = Pyth receiver: true, Full: true, feed matches: true, publish_time 1796444077 (1800s before this run; push feed now at 1796445621)
+4. Simulated trigger_position on Gzt3oZzQtNQY1skrVsDP2UVogfhCYqa1NZhAoKST5yzd (publish_time inside its window: true): refused: NotTouched
+5. Closed 2 account(s) in 1 tx; price account closed: true
+```
+`NotTouched` is checked after `oracle::read_in_window` (receiver owner, Full, feed id, confidence,
+purchase_ts < publish_time <= expiry_ts), so the 30-minute-old account passed every evidence check.
+Hermes `/v2/updates/price/<t>` also returned the exact requested publish_time for 3,600 s, 86,400 s,
+604,800 s and 691,200 s back (fetched only, not posted).
 - Sigma is the fixed fallback (Benchmarks 404). Phoenix is unavailable (D39).

@@ -2,8 +2,9 @@
 //  A) push feed: the devnet Pyth push-feed account (receiver-owned, Full) is itself valid evidence; when it
 //     shows a touch inside the position window, trigger_position is called with it directly. VERIFIED path.
 //  B) Hermes: fetch a signed update from Hermes, post it with the receiver SDK (Full verification, several
-//     transactions), call trigger_position, close the accounts. [UNVERIFIED end to end: the Hermes key has been
-//     rate-limited (429) since Phase 0, so this path has never completed on devnet.]
+//     transactions), call trigger_position, close the accounts. Posting an older update and trigger_position
+//     accepting it as evidence are proven on devnet (scripts/verify_hermes_post.ts, 2026-12-05). A trigger that
+//     lands with Hermes evidence has not happened yet (needs a real touch). Only the LATEST update is fetched here.
 import { Connection, Keypair, PublicKey, TransactionInstruction } from "@solana/web3.js";
 import * as c from "./client";
 import { sendIxs, touchVerdict, readState } from "./chain";
@@ -49,7 +50,7 @@ export async function fetchHermes(apiKey: string, publishTime?: bigint): Promise
   return (await res.json()) as HermesUpdate;
 }
 
-/** [UNVERIFIED] Hermes post + trigger. Returns "unavailable" on any Hermes error (e.g. 429). */
+/** Hermes post + trigger (post path proven; no Hermes-evidenced trigger has landed yet). Returns "unavailable" on any Hermes error (e.g. 429). */
 export async function triggerViaHermes(conn: Connection, payer: Keypair, position: PublicKey, apiKey: string, publishTime?: bigint): Promise<TriggerResult> {
   const h = await fetchHermes(apiKey, publishTime);
   if ("error" in h) return { status: "unavailable", reason: `hermes HTTP ${h.http}: ${h.error}`, evidence: "hermes" };
