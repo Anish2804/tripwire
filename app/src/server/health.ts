@@ -1,10 +1,13 @@
-// Health: keeper heartbeat (ADDENDUM A6) + chain/oracle state. The keeper is "ok" if its heartbeat is < 30 s old.
+// Health: keeper heartbeat (ADDENDUM A6) + chain/oracle state. The keeper is "ok" if its heartbeat is < 30 s old
+// (same machine) or, on the hosted app, if devnet shows it keeping up its duties. `ok` also requires buying open.
 import { readFileSync } from "fs";
 import { join } from "path";
 import { PublicKey } from "@solana/web3.js";
 import { devnet, getInputs } from "./cache";
 import { deployment } from "./wallets";
 import { breakerOf, nowFor } from "./markets";
+import { tierOf } from "../../../scripts/lib/ladder";
+import type { Inputs } from "./inputs";
 
 const KEEPER_URL = `http://127.0.0.1:${process.env.KEEPER_PORT ?? 8787}/health`;
 const HEARTBEAT_FILE = join(process.cwd().endsWith("app") ? join(process.cwd(), "..") : process.cwd(), "keeper", "state", "heartbeat.json");
@@ -46,6 +49,26 @@ async function keeperLastSignedTx(): Promise<Record<string, unknown>> {
   return value;
 }
 
+/**
+ * On-chain duties a running keeper always keeps up (keeper/crank.ts, keeper/feed.ts). When either lapses, the
+ * keeper is not doing its job, whatever its last transaction says:
+ *  - it rolls every ladder tier BEFORE it expires (5-min ladder loop), so the newest 1h batch never expires;
+ *  - it refreshes the push feed once it is > 30 s old (worst case 55 s), so a feed > 90 s old means no refresh.
+ */
+const LADDER_LAPSE_TOLERANCE_SECS = 300n; // one missed 5-min ladder tick
+const FEED_NOT_REFRESHED_SECS = 90n;
+export function keeperDutyProblems(i: Inputs, now: bigint): string[] {
+  if (i.mode !== "LIVE") return [];
+  const problems: string[] = [];
+  const newest1h = i.series.filter((s) => tierOf(s.created_ts, s.expiry_ts)?.label === "1h")
+    .reduce<bigint | null>((m, s) => (m === null || s.expiry_ts > m ? s.expiry_ts : m), null);
+  if (newest1h === null || newest1h + LADDER_LAPSE_TOLERANCE_SECS < now)
+    problems.push(newest1h === null ? "no 1h ladder series exists" : `the 1h ladder lapsed ${now - newest1h} s ago (a running keeper rolls it before expiry)`);
+  const feedAge = now - i.oracle.publish_time;
+  if (feedAge > FEED_NOT_REFRESHED_SECS) problems.push(`the SOL/USD feed is ${feedAge} s old (a running keeper refreshes it after 30 s)`);
+  return problems;
+}
+
 export async function buildHealth() {
   const [{ inputs, live_error }, k] = await Promise.all([getInputs(), keeperHeartbeat()]);
   const now = nowFor(inputs);
@@ -56,10 +79,12 @@ export async function buildHealth() {
     const last = await keeperLastSignedTx();
     const t = (last.last_keeper_signed_tx as { block_time?: number | null } | null | undefined)?.block_time;
     const ageS = typeof t === "number" ? Math.floor(Date.now() / 1000) - t : null;
+    const problems = keeperDutyProblems(inputs, now);
+    if (ageS === null || ageS > KEEPER_ACTIVE_SECS) problems.unshift("no keeper-signed transaction in the last 75 min");
     keeper = {
-      status: ageS !== null && ageS <= KEEPER_ACTIVE_SECS ? "active_on_chain" : "no_recent_keeper_tx",
-      via: "chain", last_signed_tx_age_seconds: ageS,
-      note: "The keeper runs on a separate machine, so this server cannot read its heartbeat. Evidence instead: the newest devnet transaction signed by the keeper wallet (active if under 75 min old; the 1h ladder needs a new batch every hour).",
+      status: problems.length === 0 ? "active_on_chain" : "not_keeping_up",
+      via: "chain", last_signed_tx_age_seconds: ageS, problems,
+      note: "The keeper runs on a separate machine, so this server cannot read its heartbeat. Evidence instead, all from devnet: a keeper-signed transaction in the last 75 min, a 1h ladder that has not lapsed, and a SOL/USD feed no older than 90 s (the keeper refreshes it after 30 s).",
       ...last,
     };
   }
@@ -67,17 +92,20 @@ export async function buildHealth() {
     const updated = Date.parse(String(k.hb.updated_at));
     const ageMs = Date.now() - updated;
     keeper = {
-      status: ageMs < STALE_MS ? "ok" : "stale", heartbeat_age_seconds: Math.floor(ageMs / 1000), via: k.via,
+      status: ageMs < STALE_MS ? "ok" : "stale", problems: keeperDutyProblems(inputs, now), heartbeat_age_seconds: Math.floor(ageMs / 1000), via: k.via,
       started_at: k.hb.started_at, last_loop: k.hb.last_loop, last_tx: k.hb.last_tx, last_error: k.hb.last_error,
       counters: k.hb.counters, sigma: k.hb.sigma, farm: k.hb.farm, phoenix: k.hb.phoenix,
     };
   }
   const breaker = breakerOf(inputs, now);
+  const keeperOk = (keeper.status === "ok" || keeper.status === "active_on_chain");
   return {
     mode: inputs.mode,
     as_of: inputs.as_of,
     network: "DEVNET",
-    ok: inputs.mode === "LIVE" && (keeper.status === "ok" || keeper.status === "active_on_chain"),
+    // ok only when a user can buy right now AND the keeper is doing its job (HTTP 503 otherwise)
+    ok: inputs.mode === "LIVE" && breaker === "LIVE" && keeperOk,
+    buying_open: breaker === "LIVE",
     chain: {
       reachable: inputs.mode === "LIVE", live_error, program: inputs.program,
       chain_time: inputs.chain_time.toString(), breaker,

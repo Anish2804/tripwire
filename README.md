@@ -266,9 +266,11 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 - The first load of `/proof` on the public devnet RPC can take about 45 s, because the RPC refuses batched
   transaction reads.
 - The app is on Vercel (https://tripwire-devnet.vercel.app). The keeper runs on one separate machine. Vercel
-  cannot read the keeper's heartbeat, so the hosted `/api/health` reports the keeper as
-  `active_on_chain` when the keeper wallet has signed a devnet transaction in the last 75 minutes (it must
-  create a new 1h ladder batch every hour), otherwise `no_recent_keeper_tx` with `ok: false` (HTTP 503).
+  cannot read the keeper's heartbeat, so the hosted `/api/health` judges the keeper from devnet. It reports
+  `active_on_chain` only when all three hold: the keeper wallet signed a transaction in the last 75 minutes, the
+  1h ladder has not lapsed (a running keeper rolls it before expiry; 5-minute tolerance), and the SOL/USD feed is
+  no older than 90 s (the keeper refreshes it after 30 s). Otherwise it reports `not_keeping_up` and lists the
+  problems. `ok` is true only when that holds and buying is open (breaker LIVE); otherwise HTTP 503.
 - On Vercel, the faucet's per-minute and per-hour cooldowns are held in memory per server instance, so they are
   weaker there. The faucet still refuses any wallet that already holds 0.02 SOL and 1,000 TEST USDC (checked on
   chain).
