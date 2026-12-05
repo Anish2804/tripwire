@@ -1,5 +1,5 @@
 // Tripwire keeper: one stateless Node process (devnet). Reads chain state only; no database.
-//   sigma 60 s · ladder 5 min · watcher 2 s (WebSocket price + 30 s position refresh) · expire 60 s
+//   feed refresh 10 s (only when the push feed is > 30 s old) · sigma 60 s · ladder 5 min · watcher 2 s (WebSocket price + 30 s position refresh) · expire 60 s
 //   farm 60 s ("keeper test wallet") · autopilot 2 s (rules re-read every 30 s; L1) · heartbeat file every 5 s + GET http://127.0.0.1:$KEEPER_PORT/health
 // Usage: npx tsx keeper/index.ts
 import { createServer } from "http";
@@ -11,6 +11,8 @@ import { farmTick } from "./farm";
 import { autopilotTick, refreshRules } from "./autopilot";
 import { sigmaTick } from "./sigma";
 import { phoenixTick } from "./phoenix";
+import { feedTick } from "./feed";
+import { FEED_REFRESH } from "../scripts/lib/feed";
 import { errored, flushHeartbeat, hb, heartbeatJson, log } from "./log";
 
 c.loadEnv();
@@ -48,6 +50,11 @@ async function main() {
   every("price_poll", 10_000, async () => {
     if (Date.now() - lastWs > 45_000) setPrice(await c.readPushFeed(conn), "rpc_poll");
   }, false);
+
+  // Feed refresher: push a fresh Hermes update into the shard-0 SOL/USD push feed when Pyth's pusher stalls.
+  const hermesKey = process.env.PYTH_API_KEY || undefined;
+  log("info", "feed", hermesKey ? "feed refresher on (stale > 30 s, at most once per 30 s)" : "feed refresher OFF: no PYTH_API_KEY");
+  every("feed_refresh", FEED_REFRESH.tickMs, () => feedTick(conn, keeper, hermesKey), false);
 
   let market = st.market, grace = st.vault.grace_secs;
   every("state", 60_000, async () => { const s = await readState(conn); market = s.market; grace = s.vault.grace_secs; }, false);

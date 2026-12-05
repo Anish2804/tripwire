@@ -259,3 +259,11 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
 - D86 (2026-12-05) OrbitFlare devnet RPC was tried: the key is accepted but the endpoint answers
   "IP not whitelisted" (HTTP 403) from the dev machine. Vercel functions have no fixed IP, so an IP-whitelisted
   RPC cannot serve the hosted app unless the whitelist is disabled. The running keeper still uses the public RPC.
+- D87 (2026-12-05) Feed refresher (keeper/feed.ts, scripts/lib/feed.ts). Observed: Pyth's devnet pusher stalled
+  for several minutes twice on 2026-12-05, blocking every buy. The account Tripwire reads is the push-oracle shard-0
+  SOL/USD feed, and `update_price_feed` is permissionless, so the keeper posts the latest Hermes update when the
+  feed is > 30 s old, at most once per 30 s, 5-min back-off after 429, only if the Hermes update is newer than
+  on chain. Worst-case age in a long stall: 30 + 10 (tick) + 15 (tx budget) = 55 s < 60 s buy limit (asserted in
+  scripts/test_feed.ts). Cost about 0.000015 SOL per refresh. Deviates from A17 (Hermes only at touch time):
+  approved by the author. No program change. A first version used 45 s / 60 s, which would have let the feed
+  reach ~62-70 s between refreshes; corrected before commit.

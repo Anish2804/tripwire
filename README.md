@@ -50,7 +50,8 @@ works even if our servers are offline.
  │ API: quote, tx/*,    │  reads chain state only       │ Keeper (keeper/, one Node    │
  │ hermes/update relay  │  (no database)                │ process): ladder 5 min,      │
  └──────────────────────┘                               │ watcher 2 s, expire 60 s,    │
-                                                        │ autopilot 2 s, touch farm    │
+                                                        │ autopilot 2 s, touch farm,   │
+                                                        │ feed refresh when stale      │
                                                         └──────────────────────────────┘
 ```
 
@@ -102,6 +103,12 @@ I1, I2 and I5 are also checked live against devnet on `/proof`.
   (PriceUpdateV2, Full verification).
 - `buy_shield` and `auto_buy` read the push-feed account: age ≤ 60 s, confidence ≤ 1% of price, publish time
   not in the future.
+- Pyth's own devnet pusher sometimes stalls for minutes, which would block every buy (`StaleOracle`). The keeper
+  then refreshes the same account itself: `update_price_feed` on the Pyth push oracle (shard 0) is permissionless,
+  so it posts the latest Full-verified Hermes update when the feed is more than 30 s old, at most once per 30 s,
+  with a 5-minute back-off after a Hermes 429. First run 2026-12-05: 209 s old to fresh in 2 transactions. This
+  deviates from the brief's "call Hermes only at touch time" (A17), by decision of the author. With the keeper
+  off, buys depend on Pyth's pusher alone.
 - `trigger_position` accepts any Full-verified SOL/USD PriceUpdateV2 owned by the receiver program. It must be
   published in `(purchase_ts, expiry_ts]`, touch the strike and have confidence ≤ 1%. It has no age-versus-now
   check: the window is the rule.
