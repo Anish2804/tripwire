@@ -112,19 +112,26 @@ export async function sendRawAndConfirm(conn: Connection, raw: Uint8Array, block
     const first = (e as Error).message.split("\n")[0];
     throw new TxFailed(first, logs, errorName(logs) ?? (/blockhash not found/i.test(first) ? "BlockhashExpired" : undefined));
   }
-  try {
-    const r = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
-    if (r.value.err) throw new TxFailed(`transaction ${sig} failed: ${JSON.stringify(r.value.err)}`);
-    return sig;
-  } catch (e) {
-    if (e instanceof TxFailed) throw e;
-    for (let i = 0; i < 10; i++) {
-      await new Promise((r) => setTimeout(r, 2_000));
-      const st = await conn.getSignatureStatus(sig, { searchTransactionHistory: true }).catch(() => null);
-      const v = st?.value;
-      if (v?.err) throw new TxFailed(`transaction ${sig} failed: ${JSON.stringify(v.err)}`);
-      if (v?.confirmationStatus === "confirmed" || v?.confirmationStatus === "finalized") return sig;
+  // Confirm by polling over HTTP, not with web3.js confirmTransaction: that waits on a websocket signatureSubscribe,
+  // which from Vercel's serverless functions took ~38-40 s per transaction (measured 2026-12-05; 1.3 s locally).
+  // Poll the status every 500 ms; every 3 s check whether the blockhash has expired (then one last status read).
+  void blockhash;
+  const status = async () => (await conn.getSignatureStatuses([sig], { searchTransactionHistory: true }).catch(() => null))?.value[0] ?? null;
+  const deadline = Date.now() + 120_000;
+  for (let i = 1; Date.now() < deadline; i++) {
+    const v = await status();
+    if (v?.err) throw new TxFailed(`transaction ${sig} failed: ${JSON.stringify(v.err)}`);
+    if (v?.confirmationStatus === "confirmed" || v?.confirmationStatus === "finalized") return sig;
+    if (i % 6 === 0) {
+      const height = await conn.getBlockHeight("confirmed").catch(() => 0);
+      if (height > lastValidBlockHeight) {
+        const last = await status();
+        if (last?.err) throw new TxFailed(`transaction ${sig} failed: ${JSON.stringify(last.err)}`);
+        if (last?.confirmationStatus === "confirmed" || last?.confirmationStatus === "finalized") return sig;
+        throw new TxFailed(`transaction ${sig} expired before it was confirmed (block height exceeded)`, [], "BlockhashExpired");
+      }
     }
-    throw new TxFailed(`confirmation unknown for ${sig}: ${(e as Error).message}`);
+    await new Promise((r) => setTimeout(r, 500));
   }
+  throw new TxFailed(`confirmation unknown for ${sig} after 120 s`);
 }

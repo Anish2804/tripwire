@@ -379,3 +379,14 @@ docs/PERF_REPORT.md.
   /positions table clipped its action column at 768 px (table now from 1024 px, two-column cards from 640 px);
   both /proof tables scrolled sideways at 390 px (signer and time now stack under the action on phones).
 - After the fixes: 0 of 36 views flagged.
+
+## D97: confirm transactions by HTTP polling, not a websocket (2026-12-05, bug fix)
+- Found by the fresh-judge E2E run against the live Vercel app: faucet 40 s, each buy 38-42 s, all in
+  `/api/tx/send` (build + simulate was 0.6 s). The same faucet route on a local server: 1.3 s.
+- Cause: `sendRawAndConfirm` (scripts/lib/chain.ts, shared by the app routes and the keeper) used web3.js 1.99.0
+  `confirmTransaction`, which waits for a websocket `signatureSubscribe` notification (index.cjs.js
+  getTransactionConfirmationPromise). From Vercel's serverless functions that websocket was the slow part.
+- Fix: poll `getSignatureStatuses` every 500 ms; every 3 s check the block height, and once it passes
+  lastValidBlockHeight do one last status read, then fail with BlockhashExpired (plain-English message already
+  mapped). 120 s overall cap. Transactions, instructions and accounts are unchanged; only how the server waits
+  for "confirmed". Local faucet after the change: 1.96 s. Live timings in docs/e2e/.
