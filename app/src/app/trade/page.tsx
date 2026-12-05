@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { usePrepareWallet, useWallet } from "@ui/wallet";
 import type { Markets, Quote, SeriesRow } from "@shared/types";
 import { localTime, parseUnits6, solscanTx, tusdc, usd } from "@shared/format";
 import { api, BreakerBadge, Disclaimer, ErrorBox, ModeBadge, usePoll } from "@ui/bits";
@@ -14,6 +14,7 @@ const SLIPPAGE_BPS = 200n; // max_cost = quoted total + 2%
 
 export default function TradePage() {
   const wallet = useWallet();
+  const prepareWallet = usePrepareWallet(); // picking a strike is buy intent: start loading the wallet code
   const { data: m, error: mErr, loading, reload } = usePoll<Markets>("/api/markets", 15_000);
   const [feedNote, setFeedNote] = useState<string | null>(null);
   // Phoenix SOL perp mark (mainnet, read-only): basis display only; Tripwire pays on Pyth.
@@ -83,8 +84,13 @@ export default function TradePage() {
     if (r.ok) setResult({ signature: r.sent.signature, position: r.built.position }); else setBuyErr(r.error);
   }
 
-  if (loading && !m) return <p className="text-sub">Loading live devnet data…</p>;
-  if (!m) return <ErrorBox error={mErr ?? { message: "Market data is unavailable." }} />;
+  // The disclaimer renders first in every state (server HTML), so it paints at once and never moves when data arrives.
+  if (!m) return (
+    <div className="space-y-4">
+      <Disclaimer />
+      {loading ? <p className="text-sub">Loading live devnet data…</p> : <ErrorBox error={mErr ?? { message: "Market data is unavailable." }} />}
+    </div>
+  );
 
   const util = BigInt(m.vault.locked.base_units) * 10_000n / (BigInt(m.vault.balance.base_units) || 1n);
   const strike = selected ? BigInt(selected.strike.value_1e6) : 0n;
@@ -92,6 +98,7 @@ export default function TradePage() {
 
   return (
     <div className="space-y-4">
+      <Disclaimer />
       {/* header */}
       <section className="card">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -113,17 +120,14 @@ export default function TradePage() {
         </div>
         {m.breaker.state !== "LIVE" ? <p className="mt-2 text-sm font-semibold text-warn">{m.breaker.message}</p> : null}
         {feedNote ? <p className="mt-1 text-xs text-sub">{feedNote}</p> : null}
-        {px ? (
-          <p className="mt-2 text-xs text-sub">
-            <span className="pill mr-1 border-sub text-sub">PHOENIX MAINNET · READ-ONLY</span>
-            {px.available && px.mark
+        {/* space reserved (3 lines on phones) so the line arriving after the price never pushes the ticket down */}
+        <p className="mt-2 min-h-[3.5rem] text-xs text-sub sm:min-h-[2.5rem]">
+          <span className="pill mr-1 border-sub text-sub">PHOENIX MAINNET · READ-ONLY</span>
+          {!px ? <>Reading the Phoenix SOL perp mark…</> : px.available && px.mark
               ? <>SOL perp mark <b className="num text-ink">{px.mark.display.replace(/(\.\d{4})\d+$/, "$1")}</b> · basis vs Pyth <b className="num text-ink">{px.basis}</b>{px.pyth?.mode === "SNAPSHOT" ? " (against the saved snapshot)" : ""}. Display only: Tripwire pays on the Pyth price, not on Phoenix.</>
               : <>Phoenix mark unavailable right now ({px.reason}).</>}
-          </p>
-        ) : null}
+        </p>
       </section>
-
-      <Disclaimer />
 
       <div className="grid gap-4 md:grid-cols-5">
         {/* selection */}
@@ -155,7 +159,7 @@ export default function TradePage() {
               <ul className="divide-y divide-line rounded-md border border-line">
                 {ladder.map((s) => (
                   <li key={s.address}>
-                    <button onClick={() => setSel(s.address)} className={`flex w-full items-center gap-2 px-3 py-2 sm:gap-3 text-left text-sm ${sel === s.address ? "bg-wash font-semibold" : ""}`}>
+                    <button onClick={() => { setSel(s.address); prepareWallet(); }} className={`flex w-full items-center gap-2 px-3 py-2 sm:gap-3 text-left text-sm ${sel === s.address ? "bg-wash font-semibold" : ""}`}>
                       <span className="w-16 shrink-0 num sm:w-20">{s.strike.display.replace(/(\.\d{2})\d+$/, "$1")}</span>
                       <span className="w-14 shrink-0 num text-sub sm:w-16">{s.ladder_pct}</span>
                       <span className="hidden w-24 shrink-0 num text-sub sm:inline">{s.distance_from_spot} away</span>

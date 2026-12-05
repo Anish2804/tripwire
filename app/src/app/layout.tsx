@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { WalletProviders } from "@ui/WalletProviders";
+import { WalletBridge } from "@ui/wallet";
 import { Nav } from "@ui/Nav";
 import { DISCLAIMER } from "@ui/bits";
 
@@ -11,14 +11,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <WalletProviders>
+        <WalletBridge>
           <Nav />
-          <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+          {/* at least one screen tall: the footer starts below the fold, so data arriving above it never shifts visible content */}
+          <main className="mx-auto min-h-[100svh] max-w-5xl px-4 py-6">{children}</main>
           <footer className="mx-auto max-w-5xl px-4 pb-10 text-xs text-sub">
             <p className="font-semibold text-ink">{DISCLAIMER}</p>
             <p>Pays on a Pyth SOL/USD touch, not on your venue&apos;s liquidation event (basis risk). It compensates after the touch; it does not prevent liquidation. Protection bought close to the level is expensive (one-touch odds are high). Autopilot uses the liquidation price you type in; it cannot read your venue. Devnet only · TEST USDC has no value · admin-funded vault · unaudited.</p>
           </footer>
-        </WalletProviders>
+        </WalletBridge>
       </body>
     </html>
   );

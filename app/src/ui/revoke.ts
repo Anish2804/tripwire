@@ -4,7 +4,7 @@
 import { PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
 import { createRevokeInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import type { Connection } from "@solana/web3.js";
-import type { WalletContextState } from "@solana/wallet-adapter-react";
+import type { WalletLike } from "./wallet";
 import idl from "../../../idl/tripwire.json";
 import dep from "../../../deployments/devnet.json";
 import { explainText, PLAIN_OTHER } from "@shared/errors";
@@ -15,7 +15,7 @@ const REVOKE_DISC = Uint8Array.from((idl.instructions as { name: string; discrim
 export const rulePda = (owner: PublicKey) => PublicKey.findProgramAddressSync([new TextEncoder().encode("rule"), owner.toBytes()], PROGRAM)[0];
 
 /** `hasRule`: include revoke_rule (false when only a leftover SPL approval exists and no rule account). */
-export async function revokeInBrowser(wallet: WalletContextState, connection: Connection, hasRule: boolean, onStep: (s: string) => void):
+export async function revokeInBrowser(wallet: WalletLike, connection: Connection, hasRule: boolean, onStep: (s: string) => void):
   Promise<{ ok: true; signature: string } | { ok: false; error: { error: string; message: string } }> {
   const owner = wallet.publicKey;
   if (!owner) return { ok: false, error: { error: "WalletNotConnected", message: PLAIN_OTHER.WalletNotConnected } };

@@ -2,7 +2,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useWallet } from "@ui/wallet";
 import type { PositionRow } from "@shared/types";
 import { localTime, pctBps, short, solscanAccount, solscanTx, timeLeft, tusdc, usd } from "@shared/format";
 import { api, Disclaimer, ErrorBox, usePoll } from "@ui/bits";
@@ -20,6 +20,25 @@ const PROJECT_WALLETS: Record<string, string> = {
 const STATUS_CLS: Record<string, string> = {
   Active: "border-brand text-brand", Triggered: "border-up bg-green-50 text-up", Claimed: "border-ink text-ink", Expired: "border-line text-sub",
 };
+
+// Shown when no wallet is connected and no ?owner= is given. Also the server-rendered fallback when the URL has no
+// ?owner=, so a first visit paints it from HTML (fast LCP) and nothing moves if the browser has no wallet either.
+function NoOwner() {
+  return (
+    <div className="space-y-3">
+      <div className="card text-sm">Connect Phantom or Solflare to see your shields, or open <code>/positions?owner=&lt;address&gt;</code> to view any wallet.</div>
+      {/* No wallet (e.g. a judge): real devnet positions to inspect, labelled as the project's own wallets, never as users. */}
+      <div className="card space-y-2 text-sm">
+        <h2 className="font-bold">No wallet? See real devnet positions</h2>
+        <p className="text-sub">These wallets belong to the Tripwire project, not to users. View only.</p>
+        <ul className="space-y-1">
+          <li><Link href={`/positions?owner=${dep.farm_keeper_test_wallet}`}>Keeper test wallet</Link> <span className="text-sub">· the touch-farm bot: buys, triggers and claims from the real Pyth feed</span></li>
+          <li><Link href={`/positions?owner=${dep.ui_test_wallet}`}>UI test wallet (project)</Link> <span className="text-sub">· signed through the app&apos;s own routes, including the Autopilot buy</span></li>
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 function Positions() {
   const wallet = useWallet();
@@ -52,20 +71,7 @@ function Positions() {
     void reload();
   }
 
-  if (!owner) return (
-    <div className="space-y-3">
-      <div className="card text-sm">Connect Phantom or Solflare to see your shields, or open <code>/positions?owner=&lt;address&gt;</code> to view any wallet.</div>
-      {/* No wallet (e.g. a judge): real devnet positions to inspect, labelled as the project's own wallets, never as users. */}
-      <div className="card space-y-2 text-sm">
-        <h2 className="font-bold">No wallet? See real devnet positions</h2>
-        <p className="text-sub">These wallets belong to the Tripwire project, not to users. View only.</p>
-        <ul className="space-y-1">
-          <li><Link href={`/positions?owner=${dep.farm_keeper_test_wallet}`}>Keeper test wallet</Link> <span className="text-sub">· the touch-farm bot: buys, triggers and claims from the real Pyth feed</span></li>
-          <li><Link href={`/positions?owner=${dep.ui_test_wallet}`}>UI test wallet (project)</Link> <span className="text-sub">· signed through the app&apos;s own routes, including the Autopilot buy</span></li>
-        </ul>
-      </div>
-    </div>
-  );
+  if (!owner) return <NoOwner />;
 
   const spot = data ? BigInt(data.spot_1e6) : null;
   return (
@@ -75,7 +81,6 @@ function Positions() {
         <span className="text-sm text-sub">wallet <a href={solscanAccount(owner)} target="_blank" rel="noreferrer">{short(owner, 6)}</a>{PROJECT_WALLETS[owner] ? ` · ${PROJECT_WALLETS[owner]}, not a user` : ""}{isOwner ? " (connected)" : " (view only)"}</span>
         {spot !== null ? <span className="ml-auto text-sm num">SOL/USD {usd(spot, 4)} · Pyth</span> : null}
       </div>
-      <Disclaimer />
       {error ? <ErrorBox error={error} /> : null}
       {loading && !data ? <p className="text-sub">Reading positions from devnet…</p> : null}
       {data && data.positions.length === 0 ? <div className="card text-sm">No shields for this wallet yet. <Link href="/trade">Buy one on /trade</Link>.</div> : null}
@@ -127,6 +132,12 @@ function Positions() {
   );
 }
 
-export default function PositionsPage() {
-  return <Suspense fallback={<p className="text-sub">Loading…</p>}><Positions /></Suspense>;
+export default function PositionsPage({ searchParams }: { searchParams?: { owner?: string } }) {
+  // The disclaimer sits outside the client-only boundary (useSearchParams), so it is in the server HTML.
+  return (
+    <div className="space-y-4">
+      <Disclaimer />
+      <Suspense fallback={searchParams?.owner ? <p className="text-sub">Reading positions from devnet…</p> : <NoOwner />}><Positions /></Suspense>
+    </div>
+  );
 }

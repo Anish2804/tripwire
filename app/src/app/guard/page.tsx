@@ -4,11 +4,11 @@
 // Revoke = rule revoke + SPL revoke, built and sent from the browser (works even if our servers are offline).
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { useConnection, useWallet } from "@ui/wallet";
 import { localTime, parseUnits6, pctBps, short, solscanAccount, solscanTx, tusdc, usd } from "@shared/format";
 import { api, Disclaimer, ErrorBox, ManualBadge, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
-import { revokeInBrowser } from "@ui/revoke";
+import { PLAIN_OTHER } from "@shared/errors";
 
 interface Est {
   mode: string; spot_1e6: string; danger_price_1e6: string; in_danger_zone_now: boolean; evaluated_at_1e6: string; eligible_count: number; agent: string;
@@ -71,6 +71,9 @@ export default function GuardPage() {
   }
   async function revoke() {
     setTxErr(null); setDone(null);
+    if (!connection) { setTxErr({ error: "WalletNotConnected", message: PLAIN_OTHER.WalletNotConnected }); return; }
+    // Revoke code (web3.js + spl-token instructions) loads on this click, not with the page.
+    const { revokeInBrowser } = await import("@ui/revoke");
     const r = await revokeInBrowser(wallet, connection, !!mine?.rule, setStep);
     setStep(null);
     if (r.ok) { setDone({ what: "Autopilot revoked and approval removed", signature: r.signature }); void reload(); } else setTxErr(r.error);
@@ -80,11 +83,11 @@ export default function GuardPage() {
   const e = est?.estimate;
   return (
     <div className="space-y-4">
+      <Disclaimer />
       <div className="flex flex-wrap items-baseline gap-3">
         <h1 className="text-xl font-bold">Autopilot</h1>
         <span className="text-sm text-sub">Buys one shield for you automatically when SOL nears your perp&apos;s liquidation price.</span>
       </div>
-      <Disclaimer />
 
       {/* current rule */}
       <section className="card space-y-2">

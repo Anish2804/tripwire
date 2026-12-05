@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useWallet } from "@ui/wallet";
 import tests from "../../../data/test-results.json";
 import milestones from "../../../data/milestones.json";
 import proofs from "../../../data/proofs.json";
@@ -57,8 +57,8 @@ export default function ProofPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">Proof</h1>
       <Disclaimer />
+      <h1 className="text-xl font-bold">Proof</h1>
 
       <section className="card space-y-2">
         <h2 className="font-bold">Faucet (devnet)</h2>
@@ -73,7 +73,9 @@ export default function ProofPage() {
       <section className="card space-y-1 text-sm">
         <h2 className="font-bold">Program</h2>
         <p>Program id <a className="num break-all" href={solscanAccount(a?.program ?? "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif")} target="_blank" rel="noreferrer">{a?.program ?? "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif"}</a> (devnet)</p>
-        {a ? <p className="text-sub">Positions on chain: {a.positions.total} ({a.positions.active} active, {a.positions.triggered} triggered, {a.positions.claimed} claimed, {a.positions.expired} expired)</p> : null}
+        {/* two lines reserved on phones (the counts wrap there) so the ledger arriving does not move the cards below */}
+        {!a ? <p className="min-h-[3rem] text-sub sm:min-h-0">Positions on chain: reading devnet…</p> : null}
+        {a ? <p className="min-h-[3rem] text-sub sm:min-h-0">Positions on chain: {a.positions.total} ({a.positions.active} active, {a.positions.triggered} triggered, {a.positions.claimed} claimed, {a.positions.expired} expired)</p> : null}
       </section>
 
       <section className="card">

@@ -291,3 +291,13 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
   "PHOENIX MAINNET · READ-ONLY" and "Display only". Not used for quotes, triggers or payouts; on any failure the
   line says "unavailable" with the reason. Reading a trader's position (SPEC line 165) is not done: perp inputs
   stay MANUAL. Test: scripts/test_phoenix.ts.
+- D91 (2026-12-05) UI upgrade Phase 1: wallet code on intent, zero layout shift. The wallet adapter, its modal,
+  web3.js and their crypto dependencies moved out of the root layout into one async chunk (app/src/ui/WalletRuntime.tsx)
+  loaded by a small bridge (app/src/ui/wallet.tsx) only on a Connect click, on picking a strike on /trade, or after
+  idle when the adapter's remembered wallet is in localStorage (key "walletName", the adapter's default, read from
+  the installed WalletProvider source). Pages read the same adapter state through the bridge; transaction contents,
+  build routes and signing are unchanged (web3.js is imported at the signing step; Revoke's code on the Revoke
+  click). Layout shift: the disclaimer renders first on every page in every state (server HTML), main is at least
+  one screen tall, late lines (Phoenix mark, ledger counts) have measured reserved heights, /positions renders its
+  no-wallet content on the server unless ?owner= is set, and "/" serves /trade by rewrite (a client redirect
+  rendered first and shifted). Measured in docs/PERF_REPORT.md against docs/PERF_BASELINE.md.

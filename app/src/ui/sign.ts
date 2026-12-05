@@ -1,7 +1,7 @@
 "use client";
 // Wallet signs the server-built transaction; the server submits it. Errors come back in plain English.
-import { VersionedTransaction } from "@solana/web3.js";
-import type { WalletContextState } from "@solana/wallet-adapter-react";
+import type { VersionedTransaction } from "@solana/web3.js";
+import type { WalletLike } from "./wallet";
 import type { Built, Sent } from "@shared/types";
 import { explainText, PLAIN_OTHER } from "@shared/errors";
 import { api } from "./bits";
@@ -11,7 +11,7 @@ const bytesToB64 = (u: Uint8Array) => { let s = ""; u.forEach((x) => { s += Stri
 
 export type Outcome = { ok: true; sent: Sent; built: Built } | { ok: false; error: { error: string; message: string } };
 
-export async function buildSignSend(wallet: WalletContextState, buildUrl: string, body: Record<string, unknown>, onStep: (s: string) => void): Promise<Outcome> {
+export async function buildSignSend(wallet: WalletLike, buildUrl: string, body: Record<string, unknown>, onStep: (s: string) => void): Promise<Outcome> {
   if (!wallet.publicKey) return { ok: false, error: { error: "WalletNotConnected", message: PLAIN_OTHER.WalletNotConnected } };
   if (!wallet.signTransaction) return { ok: false, error: { error: "WalletCannotSign", message: PLAIN_OTHER.WalletCannotSign } };
   onStep("Checking the transaction on devnet…");
@@ -20,7 +20,9 @@ export async function buildSignSend(wallet: WalletContextState, buildUrl: string
   onStep("Approve in your wallet…");
   let signed: VersionedTransaction;
   try {
-    signed = await wallet.signTransaction(VersionedTransaction.deserialize(b64ToBytes(b.data.tx_base64)));
+    // web3.js is loaded here, on a real signing step, not with the page (it is already loaded with the wallet).
+    const { VersionedTransaction: VT } = await import("@solana/web3.js");
+    signed = await wallet.signTransaction(VT.deserialize(b64ToBytes(b.data.tx_base64)));
   } catch (e) {
     return { ok: false, error: explainText((e as Error).message || "user rejected") };
   }

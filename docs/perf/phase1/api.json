@@ -1,0 +1,182 @@
+{
+ "series": "Ezv4fgM8smzNxSM34z8SAfQBupPjGPxMvPrrHbNY2oca",
+ "results": [
+  {
+   "route": "GET /api/health",
+   "n": 20,
+   "p50_ms": 7,
+   "p95_ms": 11,
+   "max_ms": 26,
+   "status": {
+    "200": 20
+   }
+  },
+  {
+   "route": "GET /api/markets",
+   "n": 20,
+   "p50_ms": 4,
+   "p95_ms": 8,
+   "max_ms": 9,
+   "status": {
+    "200": 20
+   }
+  },
+  {
+   "route": "GET /api/phoenix",
+   "n": 20,
+   "p50_ms": 3,
+   "p95_ms": 9,
+   "max_ms": 622,
+   "status": {
+    "200": 20
+   }
+  },
+  {
+   "route": "GET /api/quote",
+   "n": 20,
+   "p50_ms": 3,
+   "p95_ms": 5,
+   "max_ms": 6,
+   "status": {
+    "200": 20
+   }
+  },
+  {
+   "route": "GET /api/activity?part=ledger",
+   "n": 20,
+   "p50_ms": 3,
+   "p95_ms": 4,
+   "max_ms": 648,
+   "status": {
+    "200": 20
+   }
+  },
+  {
+   "route": "GET /api/activity?part=rows",
+   "n": 20,
+   "p50_ms": 3,
+   "p95_ms": 7,
+   "max_ms": 266,
+   "status": {
+    "200": 20
+   }
+  },
+  {
+   "route": "GET /api/activity",
+   "n": 20,
+   "p50_ms": 3,
+   "p95_ms": 4,
+   "max_ms": 5,
+   "status": {
+    "200": 20
+   }
+  },
+  {
+   "route": "GET /api/positions?owner",
+   "n": 20,
+   "p50_ms": 630,
+   "p95_ms": 9082,
+   "max_ms": 9428,
+   "status": {
+    "200": 19,
+    "503": 1
+   }
+  },
+  {
+   "route": "GET /api/positions/[pda]",
+   "n": 20,
+   "p50_ms": 1220,
+   "p95_ms": 9010,
+   "max_ms": 13764,
+   "status": {
+    "200": 19,
+    "503": 1
+   }
+  },
+  {
+   "route": "GET /api/guard?owner",
+   "n": 20,
+   "p50_ms": 1014,
+   "p95_ms": 4755,
+   "max_ms": 9285,
+   "status": {
+    "200": 20
+   }
+  },
+  {
+   "route": "GET /api/guard (estimate)",
+   "n": 20,
+   "p50_ms": 5,
+   "p95_ms": 6,
+   "max_ms": 7,
+   "status": {
+    "200": 20
+   }
+  },
+  {
+   "route": "POST /api/tx/buy (build + simulate)",
+   "n": 10,
+   "p50_ms": 1640,
+   "p95_ms": 8546,
+   "max_ms": 8546,
+   "status": {
+    "200": 10
+   }
+  },
+  {
+   "route": "POST /api/tx/rule (build + simulate)",
+   "n": 10,
+   "p50_ms": 269,
+   "p95_ms": 2247,
+   "max_ms": 2247,
+   "status": {
+    "200": 10
+   }
+  },
+  {
+   "route": "POST /api/tx/claim (refusal: already claimed)",
+   "n": 10,
+   "p50_ms": 434,
+   "p95_ms": 9357,
+   "max_ms": 9357,
+   "status": {
+    "409": 10
+   }
+  },
+  {
+   "route": "POST /api/faucet (refusal: already funded)",
+   "n": 10,
+   "p50_ms": 1629,
+   "p95_ms": 4722,
+   "max_ms": 4722,
+   "status": {
+    "409": 10
+   }
+  },
+  {
+   "route": "POST /api/feed/refresh",
+   "n": 10,
+   "p50_ms": 115,
+   "p95_ms": 17590,
+   "max_ms": 17590,
+   "status": {
+    "200": 9,
+    "502": 1
+   }
+  },
+  {
+   "route": "POST /api/hermes/update (refusal: already claimed)",
+   "n": 5,
+   "p50_ms": 618,
+   "p95_ms": 729,
+   "max_ms": 729,
+   "status": {
+    "409": 5
+   }
+  },
+  {
+   "route": "POST /api/tx/send",
+   "note": "not measured: it broadcasts a signed transaction; only real wallet use exercises it"
+  }
+ ]
+}

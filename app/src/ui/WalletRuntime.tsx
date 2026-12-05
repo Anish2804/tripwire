@@ -1,0 +1,34 @@
+"use client";
+// The wallet runtime: loaded on demand by ui/wallet.tsx (its own async chunk). Solflare + Phantom via the Solana
+// wallet adapter. The wallet only SIGNS; the Tripwire server builds, simulates and submits transactions to devnet,
+// so the connection below is used by the adapter and by the browser-only Revoke.
+import { useEffect, useMemo } from "react";
+import { ConnectionProvider, WalletProvider, useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { WalletModalProvider, useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { PhantomWalletAdapter } from "@solana/wallet-adapter-phantom";
+import { SolflareWalletAdapter } from "@solana/wallet-adapter-solflare";
+import "@solana/wallet-adapter-react-ui/styles.css";
+import type { RuntimeState } from "./wallet";
+
+const DEVNET = "https://api.devnet.solana.com";
+
+function Reporter({ onState }: { onState: (s: RuntimeState) => void }) {
+  const wallet = useWallet();
+  const { connection } = useConnection();
+  const { setVisible } = useWalletModal();
+  useEffect(() => { onState({ wallet, connection, setModalVisible: setVisible }); }, [wallet, connection, setVisible, onState]);
+  return null;
+}
+
+export default function WalletRuntime({ onState }: { onState: (s: RuntimeState) => void }) {
+  const wallets = useMemo(() => [new PhantomWalletAdapter(), new SolflareWalletAdapter()], []);
+  return (
+    <ConnectionProvider endpoint={DEVNET}>
+      <WalletProvider wallets={wallets} autoConnect>
+        <WalletModalProvider>
+          <Reporter onState={onState} />
+        </WalletModalProvider>
+      </WalletProvider>
+    </ConnectionProvider>
+  );
+}

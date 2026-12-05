@@ -44,7 +44,7 @@ for (let run = 1; run <= RUNS; run++) {
   await page.waitForSelector(strikeSel);
   const strikeMs = await timeUntil(page, strikeSel, () => /You pay|cannot be (sold|bought)|Model estimate only/.test(document.body.innerText));
   // 1c. wallet button -> picker visible
-  const walletMs = await timeUntil(page, "button:has-text('Select Wallet')", () => !!document.querySelector(".wallet-adapter-modal, .wallet-adapter-modal-wrapper"));
+  const walletMs = await timeUntil(page, "button:has-text('Select Wallet'), button:has-text('Connect wallet')", () => !!document.querySelector(".wallet-adapter-modal, .wallet-adapter-modal-wrapper"));
   const interLong = await page.evaluate(() => window.__lt.slice());
   res.interactions.push({ run, tier_click_to_paint_ms: tierMs, strike_click_to_quote_ms: strikeMs, wallet_click_to_modal_ms: walletMs,
     long_tasks_load: loadLong, long_tasks_interactions: interLong });

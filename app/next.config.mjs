@@ -7,6 +7,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // "/" serves the /trade page directly (no redirect round trip; a browser-side redirect rendered first and shifted
+  // layout). Replaced by a static landing page in the UI upgrade's Phase 3.
+  async rewrites() { return [{ source: "/", destination: "/trade" }]; },
   experimental: {
     // shared protocol code lives in ../scripts/lib (one source of truth with the keeper and tests)
     externalDir: true,

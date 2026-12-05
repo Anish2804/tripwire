@@ -34,18 +34,22 @@ const oracleNum = (v: string, expo: number) => {
 
 export default function ProofExplorer({ params }: { params: { pda: string } }) {
   const { data: p, error, loading } = usePoll<Proof>(`/api/positions/${params.pda}`, 30_000);
-  if (loading && !p) return <p className="text-sub">Reading the position from devnet…</p>;
-  if (!p) return <ErrorBox error={error ?? { message: "Position not found." }} />;
+  if (!p) return (
+    <div className="space-y-4">
+      <Disclaimer />
+      {loading ? <p className="text-sub">Reading the position from devnet…</p> : <ErrorBox error={error ?? { message: "Position not found." }} />}
+    </div>
+  );
   const e = p.evidence;
   const txs = [[p.autopilot ? "Buy (auto_buy by Autopilot)" : "Buy (buy_shield)", p.transactions.buy], ["Trigger (trigger_position)", p.transactions.trigger], ["Claim (claim_payout, no oracle account)", p.transactions.claim], ["Expire (expire_position)", p.transactions.expire]] as const;
   return (
     <div className="space-y-4">
+      <Disclaimer />
       <div className="flex flex-wrap items-baseline gap-3">
         <h1 className="text-xl font-bold">Proof explorer</h1>
         <span className="pill border-ink">{p.position.status}</span>
         <Link className="ml-auto text-sm" href={`/positions?owner=${p.position.owner}`}>All positions of this wallet</Link>
       </div>
-      <Disclaimer />
 
       <section className="card">
         <h2 className="font-bold">Position</h2>
