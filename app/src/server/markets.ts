@@ -19,6 +19,13 @@ export function nowFor(i: Inputs): bigint {
   return i.chain_time + BigInt(Math.max(0, Math.floor((Date.now() - Date.parse(i.as_of)) / 1000)));
 }
 
+/** Real age of the oracle price. In SNAPSHOT mode `nowFor` is the snapshot's own clock (so quotes replay the
+ *  snapshot), which would make a day-old price look seconds old; the age shown to people uses the wall clock. */
+export function oracleAgeSecs(i: Inputs, now: bigint): bigint {
+  const ref = i.mode === "SNAPSHOT" ? BigInt(Math.floor(Date.now() / 1000)) : now;
+  return ref - i.oracle.publish_time;
+}
+
 export function breakerOf(i: Inputs, now: bigint): Breaker {
   if (i.mode === "SNAPSHOT") return "SNAPSHOT";
   if (i.vault.paused) return "PAUSED";
@@ -119,7 +126,7 @@ export function buildMarkets(i: Inputs) {
     market: { symbol: i.market.symbol, address: i.market.address, sigma_bps: i.market.sigma_bps, sigma_source: "fixed fallback (Pyth Benchmarks unavailable)" },
     oracle: {
       source: "Pyth push feed account (devnet)", account: i.oracle.account, spot: usd(spot),
-      publish_time: i.oracle.publish_time.toString(), age_seconds: (now - i.oracle.publish_time).toString(), fully_verified: i.oracle.full,
+      publish_time: i.oracle.publish_time.toString(), age_seconds: oracleAgeSecs(i, now).toString(), fully_verified: i.oracle.full,
     },
     vault: {
       address: i.vault.address, balance: money(i.vault.balance), locked: money(i.vault.locked),

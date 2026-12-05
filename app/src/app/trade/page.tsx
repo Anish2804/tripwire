@@ -95,7 +95,7 @@ export default function TradePage() {
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className="text-xl font-bold">SOL/USD</h1>
           <span className="text-2xl font-bold num">{m.oracle.spot.display.replace(/(\.\d{4})\d+$/, "$1")}</span>
-          <span className="text-xs text-sub">Pyth mark · published {m.oracle.age_seconds}s ago{m.oracle.fully_verified ? " · fully verified" : ""}</span>
+          <span className="text-xs text-sub">Pyth mark · {m.mode === "SNAPSHOT" ? `saved snapshot, published ${localTime(BigInt(m.oracle.publish_time))}` : `published ${m.oracle.age_seconds}s ago`}{m.oracle.fully_verified ? " · fully verified" : ""}</span>
           <div className="ml-auto flex flex-wrap gap-2"><ModeBadge mode={m.mode} asOf={m.as_of} /><BreakerBadge state={m.breaker.state} /><span className="pill border-ink text-ink">DEVNET · TEST USDC</span></div>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">

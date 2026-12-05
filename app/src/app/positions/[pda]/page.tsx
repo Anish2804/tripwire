@@ -24,7 +24,7 @@ const Check = ({ ok }: { ok: boolean | null }) =>
   ok === null ? <span className="text-sub">n/a</span> : ok ? <span className="font-semibold text-up">✓ holds</span> : <span className="font-semibold text-down">✗ fails</span>;
 
 function Row({ k, children }: { k: string; children: React.ReactNode }) {
-  return <div className="grid grid-cols-1 gap-1 border-t border-line py-2 text-sm sm:grid-cols-3"><dt className="text-sub">{k}</dt><dd className="num break-all sm:col-span-2">{children}</dd></div>;
+  return <div className="grid grid-cols-1 gap-1 border-t border-line py-2 text-sm sm:grid-cols-3"><dt className="text-sub">{k}</dt><dd className="num [overflow-wrap:anywhere] sm:col-span-2">{children}</dd></div>;
 }
 
 const oracleNum = (v: string, expo: number) => {

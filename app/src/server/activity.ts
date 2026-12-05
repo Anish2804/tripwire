@@ -1,9 +1,10 @@
-// /proof data: the latest Tripwire transactions on devnet (decoded events, labelled signers) and the
-// ledger invariants checked live against chain state. 30 s cache (public RPC).
+// /proof data, in two parts so the fast one never waits for the slow one (30 s cache each, public RPC):
+//  - ledger(): live invariants and position counts (a few account reads, ~1-2 s);
+//  - recentRows(): the latest Tripwire transactions, decoded and labelled (one getTransaction each; slow when cold).
 import * as c from "../../../scripts/lib/client";
 import { listPositions, readState } from "../../../scripts/lib/chain";
 import { cached, devnet } from "./cache";
-import { eventsFor } from "./positions";
+import { eventsForPartial } from "./positions";
 import { knownWallets } from "./wallets";
 
 const ACTION: Record<string, string> = {
@@ -13,14 +14,10 @@ const ACTION: Record<string, string> = {
   RuleArmed: "create_or_update_rule", RuleDisarmed: "revoke_rule",
 };
 
-export async function activity() {
-  const { value } = await cached("activity", 30_000, async () => {
+export async function recentRows() {
+  const { value } = await cached("activity_rows", 30_000, async () => {
     const conn = await devnet();
-    const [evs, st, all] = await Promise.all([eventsFor(conn, c.PROGRAM_ID, 25), readState(conn), listPositions(conn)]);
-    // I5 (L1): the Autopilot agent is the keeper wallet; it must hold no TEST USDC and own no Position
-    const agentUsdc = (await conn.getParsedTokenAccountsByOwner(st.vault.keeper, { mint: st.vault.usdc_mint }, "confirmed")).value
-      .reduce((a, t) => a + BigInt((t.account.data as { parsed: { info: { tokenAmount: { amount: string } } } }).parsed.info.tokenAmount.amount), 0n);
-    const agentPositions = all.filter((p) => p.owner.equals(st.vault.keeper)).length;
+    const { events: evs, missing } = await eventsForPartial(conn, c.PROGRAM_ID, 25);
     const labels = knownWallets();
     // an auto_buy transaction emits ShieldBought + AutoBought: show it once, as auto_buy
     const autoSigs = new Set(evs.filter((e) => e.name === "AutoBought").map((e) => e.signature));
@@ -30,6 +27,20 @@ export async function activity() {
       position: typeof e.data.position === "string" ? e.data.position : e.data.position ? String(e.data.position) : null,
       amount: e.data.payout !== undefined ? String(e.data.payout) : e.data.amount !== undefined ? String(e.data.amount) : null,
     }));
+    // missing > 0: the public RPC kept rate-limiting; the newest transactions are shown, older ones are retried in 30 s
+    return { as_of: new Date().toISOString(), program: c.PROGRAM_ID.toBase58(), rows, missing };
+  });
+  return value;
+}
+
+export async function ledger() {
+  const { value } = await cached("activity_ledger", 30_000, async () => {
+    const conn = await devnet();
+    const [st, all] = await Promise.all([readState(conn), listPositions(conn)]);
+    // I5 (L1): the Autopilot agent is the keeper wallet; it must hold no TEST USDC and own no Position
+    const agentUsdc = (await conn.getParsedTokenAccountsByOwner(st.vault.keeper, { mint: st.vault.usdc_mint }, "confirmed")).value
+      .reduce((a, t) => a + BigInt((t.account.data as { parsed: { info: { tokenAmount: { amount: string } } } }).parsed.info.tokenAmount.amount), 0n);
+    const agentPositions = all.filter((p) => p.owner.equals(st.vault.keeper)).length;
     const active = all.filter((p) => p.status === "Active");
     const triggered = all.filter((p) => p.status === "Triggered");
     const lockedExpected = [...active, ...triggered].reduce((a, p) => a + p.payout, 0n);
@@ -46,10 +57,16 @@ export async function activity() {
       { id: "I4", rule: "total TEST USDC conserved (checked by tests and fuzz)", holds: null, detail: "see test counts" },
     ];
     return {
-      as_of: new Date().toISOString(), program: c.PROGRAM_ID.toBase58(), rows, invariants,
+      as_of: new Date().toISOString(), program: c.PROGRAM_ID.toBase58(), invariants,
       positions: { total: all.length, active: active.length, triggered: triggered.length,
         claimed: all.filter((p) => p.status === "Claimed").length, expired: all.filter((p) => p.status === "Expired").length },
     };
   });
   return value;
+}
+
+/** Both parts (the original /api/activity response shape). */
+export async function activity() {
+  const [l, r] = await Promise.all([ledger(), recentRows()]);
+  return { ...l, rows: r.rows };
 }

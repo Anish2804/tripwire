@@ -8,11 +8,14 @@ import proofs from "../../../data/proofs.json";
 import { short, solscanAccount, solscanTx } from "@shared/format";
 import { api, Disclaimer, ErrorBox, usePoll } from "@ui/bits";
 
-interface Activity {
+interface Ledger {
   as_of: string; program: string;
-  rows: { action: string; signature: string; block_time: number | null; signer: string; signer_label: string; position: string | null }[];
   invariants: { id: string; rule: string; holds: boolean | null; detail: string }[];
   positions: Record<string, number>;
+}
+interface Rows {
+  as_of: string; missing?: number;
+  rows: { action: string; signature: string; block_time: number | null; signer: string; signer_label: string; position: string | null }[];
 }
 
 const REAL = [
@@ -35,7 +38,9 @@ const NOT_REAL = [
 
 export default function ProofPage() {
   const wallet = useWallet();
-  const { data: a, error } = usePoll<Activity>("/api/activity", 30_000);
+  // Two requests: the ledger (invariants, counts) is fast; the transaction list is slow when the server is cold.
+  const { data: a, error } = usePoll<Ledger>("/api/activity?part=ledger", 30_000);
+  const { data: rw, error: rwError } = usePoll<Rows>("/api/activity?part=rows", 30_000);
   const [addr, setAddr] = useState("");
   const [faucet, setFaucet] = useState<{ ok: boolean; text: string; sig?: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -133,12 +138,12 @@ export default function ProofPage() {
 
       <section className="card">
         <h2 className="font-bold">Latest program transactions (live)</h2>
-        {error && !a ? <ErrorBox error={error} /> : !a ? <p className="text-sm text-sub">Reading devnet…</p> : (
+        {rwError && !rw ? <ErrorBox error={rwError} /> : !rw ? <p className="text-sm text-sub">Reading recent transactions from devnet (can take up to a minute on the public RPC)…</p> : (
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="text-left text-sub"><th className="py-1 pr-2">Action</th><th className="pr-2">Signed by</th><th className="pr-2">Time</th><th className="pr-2">Signature</th><th /></tr></thead>
               <tbody>
-                {a.rows.map((r) => (
+                {rw.rows.map((r) => (
                   <tr key={r.signature + r.action} className="border-t border-line">
                     <td className="py-2 pr-2 font-mono text-xs">{r.action}</td>
                     <td className="pr-2">{r.signer_label}{r.signer_label === "user wallet" ? ` ${short(r.signer)}` : ""}</td>
@@ -149,13 +154,14 @@ export default function ProofPage() {
                 ))}
               </tbody>
             </table>
+            {rw.missing ? <p className="mt-1 text-xs text-sub">{rw.missing} older transaction{rw.missing === 1 ? "" : "s"} could not be read yet (the public devnet RPC is rate-limiting); retrying every 30 s.</p> : null}
           </div>
         )}
       </section>
 
       <section className="card">
         <h2 className="font-bold">Invariants (checked live against chain)</h2>
-        {!a ? <p className="text-sm text-sub">Reading devnet…</p> : (
+        {error && !a ? <ErrorBox error={error} /> : !a ? <p className="text-sm text-sub">Reading devnet…</p> : (
           <ul className="mt-2 space-y-1 text-sm">
             {a.invariants.map((i) => (
               <li key={i.id}><b>{i.id}</b> {i.rule}: {i.holds === null ? <span className="text-sub">{i.detail}</span> : i.holds ? <span className="text-up">holds ({i.detail})</span> : <span className="font-semibold text-down">VIOLATED ({i.detail})</span>}</li>

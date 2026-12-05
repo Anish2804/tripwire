@@ -65,21 +65,39 @@ async function fetchTx(conn: Connection, sig: string) {
 }
 
 async function eventsFor(conn: Connection, address: PublicKey, limit: number): Promise<Ev[]> {
+  return (await loadEvents(conn, address, limit, false)).events;
+}
+
+/** Like eventsFor, but if the RPC keeps rate-limiting, returns the transactions read so far and how many are
+ *  missing, instead of failing (for the /proof list; the proof explorer stays strict so no signature is dropped). */
+export async function eventsForPartial(conn: Connection, address: PublicKey, limit: number) {
+  return loadEvents(conn, address, limit, true);
+}
+
+async function loadEvents(conn: Connection, address: PublicKey, limit: number, partialOk: boolean): Promise<{ events: Ev[]; missing: number }> {
   const sigs = await conn.getSignaturesForAddress(address, { limit }, "confirmed");
   const ok = sigs.filter((s) => !s.err).map((s) => s.signature);
+  // The public RPC refuses batched reads and rate-limits parallel ones (3 at a time ended in HTTP 429 after 44 s,
+  // 2026-12-05), so fetch one transaction per request, one after another.
   for (const sig of ok) {
     if (txCache.has(sig)) continue;
-    const t = await fetchTx(conn, sig);
-    if (t) txCache.set(sig, t);
+    try {
+      const t = await fetchTx(conn, sig);
+      if (t) txCache.set(sig, t);
+    } catch (e) {
+      if (!partialOk) throw e;
+      break; // still rate-limited after fetchTx's retries: stop asking, show what was read
+    }
     await sleep(120);
   }
+  const missing = ok.filter((sig) => !txCache.has(sig)).length;
   const out: Ev[] = [];
   for (const sig of ok) {
     const t = txCache.get(sig);
     if (!t) continue;
     for (const e of t.events) out.push({ name: e.name, signature: sig, slot: t.slot, block_time: t.block_time, fee_payer: t.fee_payer, data: e.data });
   }
-  return out.sort((a, b) => a.slot - b.slot);
+  return { events: out.sort((a, b) => a.slot - b.slot), missing };
 }
 
 /** ADDENDUM A5: everything needed to check a position by hand. */

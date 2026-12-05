@@ -5,7 +5,7 @@ import { join } from "path";
 import { PublicKey } from "@solana/web3.js";
 import { devnet, getInputs } from "./cache";
 import { deployment } from "./wallets";
-import { breakerOf, nowFor } from "./markets";
+import { breakerOf, nowFor, oracleAgeSecs } from "./markets";
 import { tierOf } from "../../../scripts/lib/ladder";
 import type { Inputs } from "./inputs";
 
@@ -91,8 +91,10 @@ export async function buildHealth() {
   else {
     const updated = Date.parse(String(k.hb.updated_at));
     const ageMs = Date.now() - updated;
+    // Same machine: a fresh heartbeat is required, and so are the on-chain duties (same rule as the hosted path).
+    const problems = keeperDutyProblems(inputs, now);
     keeper = {
-      status: ageMs < STALE_MS ? "ok" : "stale", problems: keeperDutyProblems(inputs, now), heartbeat_age_seconds: Math.floor(ageMs / 1000), via: k.via,
+      status: ageMs >= STALE_MS ? "stale" : problems.length ? "not_keeping_up" : "ok", problems, heartbeat_age_seconds: Math.floor(ageMs / 1000), via: k.via,
       started_at: k.hb.started_at, last_loop: k.hb.last_loop, last_tx: k.hb.last_tx, last_error: k.hb.last_error,
       counters: k.hb.counters, sigma: k.hb.sigma, farm: k.hb.farm, phoenix: k.hb.phoenix,
     };
@@ -112,7 +114,7 @@ export async function buildHealth() {
     },
     oracle: {
       account: inputs.oracle.account, publish_time: inputs.oracle.publish_time.toString(),
-      age_seconds: (now - inputs.oracle.publish_time).toString(), fully_verified: inputs.oracle.full,
+      age_seconds: oracleAgeSecs(inputs, now).toString(), fully_verified: inputs.oracle.full,
     },
     hermes: { key_configured: Boolean(process.env.PYTH_API_KEY), note: "Not polled by health checks (key quota); see POST /api/hermes/update." },
     keeper,
