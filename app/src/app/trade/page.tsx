@@ -57,6 +57,8 @@ export default function TradePage() {
   const [sel, setSel] = useState<string | null>(null);
   const [payoutStr, setPayoutStr] = useState("100");
   const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteKey, setQuoteKey] = useState(0); // bumped to fetch a new quote after a "price moved" refusal
+  const keepBuyErr = useRef(false); // that one re-quote keeps the refusal on screen
   const [qErr, setQErr] = useState<{ error: string; message: string } | null>(null);
   const tx = useTxSteps();
   const { connection } = useConnection();
@@ -114,14 +116,14 @@ export default function TradePage() {
   const payoutValid = payout !== null && payout >= 1_000_000n && payout <= 1_000_000_000n;
 
   useEffect(() => {
-    setQuote(null); setQErr(null); setResult(null); setBuyErr(null); tx.reset();
+    setQuote(null); setQErr(null); setResult(null); if (keepBuyErr.current) keepBuyErr.current = false; else { setBuyErr(null); tx.reset(); }
     if (!selected || !payoutValid) return;
     const t = setTimeout(async () => {
       const r = await api<Quote>(`/api/quote?series=${selected.address}&payout=${payout}`);
       if (r.ok) setQuote(r.data); else setQErr(r.error);
     }, 250);
     return () => clearTimeout(t);
-  }, [selected?.address, payoutStr, breakerState]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selected?.address, payoutStr, breakerState, quoteKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = quote?.quote ? BigInt(quote.quote.total.base_units) : null;
   const maxCost = total !== null ? total + (total * SLIPPAGE_BPS + 9_999n) / 10_000n : null;
@@ -137,6 +139,13 @@ export default function TradePage() {
     if (refusal) { tx.end(false); setBuyErr(refusal); return; }
     const r = await buildSignSend(wallet, "/api/tx/buy", { series: selected.address, payout: payout.toString(), max_cost: maxCost.toString() }, tx.onStep);
     tx.end(r.ok);
+    if (!r.ok && r.error.error === "SlippageExceeded") {
+      // nothing was sent; fetch a fresh quote so the next press uses the new price
+      setBuyErr({ error: r.error.error, message: "The price moved and the shield now costs more than your maximum. Nothing was sent. A new quote is shown below: check it and press Buy again." });
+      keepBuyErr.current = true;
+      setQuoteKey((k) => k + 1);
+      return;
+    }
     if (r.ok) setResult({ signature: r.sent.signature, position: r.built.position }); else setBuyErr(r.error);
   }
 

@@ -390,3 +390,18 @@ docs/PERF_REPORT.md.
   lastValidBlockHeight do one last status read, then fail with BlockhashExpired (plain-English message already
   mapped). 120 s overall cap. Transactions, instructions and accounts are unchanged; only how the server waits
   for "confirmed". Local faucet after the change: 1.96 s. Live timings in docs/e2e/.
+
+## D98: demo-stall pass, plain-English failures (2026-12-05)
+- Ten first-time-user failures provoked or checked; results and exact texts in docs/STALL_TESTS.md.
+- Fixed:
+  - Faucet: a missing faucet token account crashed the route (empty 500); it now counts as empty. Devnet trouble
+    while reading balances is now in plain English.
+  - Routes that read or build (positions, position proof, activity, buy/claim/rule builds) map rate limits (429)
+    and unreachable RPC through `devnetTrouble` (server/http.ts). The message says what failed and that nothing was
+    sent, instead of the raw RPC error.
+  - The client error map: InvalidAccountForFee/AccountNotFound now mean "needs devnet SOL"; 429 means rate limited;
+    a bare HTTP 5xx means a server error.
+  - Wording: second faucet claim, and Trigger pressed before a touch ("nothing was sent; shield still active").
+  - /trade re-quotes by itself after a SlippageExceeded refusal (before, the message said "Refresh the quote" with
+    no way to do it).
+- Not provoked (and why) is listed per row. Transactions, accounts and the program are unchanged.

@@ -72,7 +72,8 @@ function Positions() {
     if (res.status === "triggered") setMsg((m) => ({ ...m, [p.address]: { ok: true, text: "Triggered (relayed by keeper wallet). You can claim now.", sig: res.signature } }));
     else {
       const hermes = r.data.attempts.find((a) => a.evidence === "hermes");
-      setMsg((m) => ({ ...m, [p.address]: { ok: false, text: `${res.message ?? res.reason}${hermes ? ` (Hermes: ${hermes.reason})` : ""}` } }));
+      const notYet = res.reason === "NotTouched" ? " Nothing was sent and your shield is still active: press Trigger again once SOL reaches the strike." : "";
+      setMsg((m) => ({ ...m, [p.address]: { ok: false, text: `${res.message ?? res.reason}${hermes ? ` (Hermes: ${hermes.reason})` : ""}${notYet}` } }));
     }
     void reload();
   }

@@ -7,6 +7,7 @@ import {
 import * as c from "../../../scripts/lib/client";
 import { sendIxs, TxFailed } from "../../../scripts/lib/chain";
 import { devnet, invalidate } from "./cache";
+import { devnetTrouble } from "./http";
 
 export const SOL_GRANT = 20_000_000n; // 0.02 SOL in lamports
 export const USDC_GRANT = 1_000n * c.USDC; // 1,000 TEST USDC
@@ -29,10 +30,10 @@ export async function runFaucet(walletStr: unknown, ip: string): Promise<FaucetR
   if (!PublicKey.isOnCurve(wallet.toBytes())) return refuse(400, "NotAWallet", "That address is a program account, not a wallet.");
   const now = Date.now();
   if (now - (lastByIp.get(ip) ?? 0) < IP_COOLDOWN_MS) return refuse(429, "TooFast", "One faucet request per minute. Try again shortly.");
-  if (now - (lastByWallet.get(wallet.toBase58()) ?? 0) < WALLET_COOLDOWN_MS) return refuse(429, "WalletCooldown", "This wallet was funded in the last hour.");
+  if (now - (lastByWallet.get(wallet.toBase58()) ?? 0) < WALLET_COOLDOWN_MS) return refuse(429, "WalletCooldown", "This wallet already got test funds in the last hour (one drip per wallet per hour). If it still holds TEST USDC and a little SOL, you can buy now.");
 
   // serialise faucet sends so two requests never race on the same faucet balance
-  const run = busy.then(() => send(wallet, ip));
+  const run = busy.then(() => send(wallet, ip)).catch((e): FaucetResult => { const t = devnetTrouble(e, "send test funds"); return refuse(503, t.error, t.message); });
   busy = run.then(() => undefined, () => undefined);
   return run;
 }
@@ -49,7 +50,8 @@ async function send(wallet: PublicKey, ip: string): Promise<FaucetResult> {
 
   const [lamports, ataInfo, faucetLamports, faucetTok] = await Promise.all([
     conn.getBalance(wallet, "confirmed"), conn.getAccountInfo(userAta, "confirmed"),
-    conn.getBalance(faucet.publicKey, "confirmed"), conn.getTokenAccountBalance(faucetAta, "confirmed"),
+    conn.getBalance(faucet.publicKey, "confirmed"),
+    conn.getTokenAccountBalance(faucetAta, "confirmed").catch(() => ({ value: { amount: "0" } })), // no account = empty
   ]);
   const usdc = ataInfo ? BigInt((await conn.getTokenAccountBalance(userAta, "confirmed")).value.amount) : 0n;
   const needSol = BigInt(lamports) < SOL_GRANT;

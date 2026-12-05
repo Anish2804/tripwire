@@ -68,6 +68,8 @@ export const PLAIN_OTHER: Record<string, string> = {
   WalletNotConnected: "Connect Phantom or Solflare first.",
   WalletCannotSign: "This wallet cannot sign transactions here. Try Phantom or Solflare.",
   NetworkError: "Could not reach the Tripwire server. Check your connection and try again.",
+  RateLimited: "Solana's public devnet RPC is rate-limiting requests right now. Nothing was sent. Wait a few seconds and try again.",
+  ServerError: "The Tripwire server hit an error. Nothing was sent. Please try again in a minute.",
   Snapshot: "Devnet could not be reached; showing a saved snapshot. Buying is disabled.",
 };
 
@@ -79,9 +81,11 @@ export function explainText(text: string): { error: string; message: string } {
   if (hex) { const e = explain(parseInt(hex, 16)); if (e) return e; }
   if (/user rejected|rejected the request|declined/i.test(text)) return { error: "UserRejected", message: PLAIN_OTHER.UserRejected };
   if (/blockhash not found|block height exceeded|expired/i.test(text)) return { error: "BlockhashExpired", message: PLAIN_OTHER.BlockhashExpired };
-  if (/insufficient lamports|insufficient funds for rent|Attempt to debit an account but found no record of a prior credit/i.test(text))
+  if (/insufficient lamports|insufficient funds for rent|Attempt to debit an account but found no record of a prior credit|InvalidAccountForFee|AccountNotFound/i.test(text))
     return { error: "InsufficientSol", message: PLAIN_OTHER.InsufficientSol };
   if (/insufficient funds/i.test(text)) return { error: "InsufficientTestUsdc", message: PLAIN_OTHER.InsufficientTestUsdc };
+  if (/429|too many requests|rate limit/i.test(text)) return { error: "RateLimited", message: PLAIN_OTHER.RateLimited };
+  if (/^HTTP 5\d\d$/.test(text)) return { error: "ServerError", message: PLAIN_OTHER.ServerError };
   if (/failed to fetch|networkerror/i.test(text)) return { error: "NetworkError", message: PLAIN_OTHER.NetworkError };
   return { error: "Unknown", message: `Something went wrong: ${text.slice(0, 160)}` };
 }
