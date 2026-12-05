@@ -162,7 +162,7 @@ claimed 18:01:32.
   0.02 SOL and 1000 TEST USDC; repeat → 429.
 - POST /api/hermes/update: active Up position → push feed NotTouched, Hermes HTTP 429 (status unavailable);
   claimed position → 409 PositionNotActive; bad address → 400.
-- SNAPSHOT fallback: a second server with RPC_URL=http://127.0.0.1:9 served /api/markets with mode SNAPSHOT
+- SNAPSHOT fallback: a second server with `RPC_URL=http://127.0.0.1:9` served /api/markets with mode SNAPSHOT
   (as_of 2026-12-04T18:01:13.277Z), every series buyable=false, and /api/health 503.
 
 ## 7. One refused transaction, landed on devnet with its log (SPEC "TESTS AND PROOF")

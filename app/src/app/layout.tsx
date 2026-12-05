@@ -4,7 +4,14 @@ import { WalletBridge } from "@ui/wallet";
 import { Nav } from "@ui/Nav";
 import { DISCLAIMER } from "@ui/bits";
 
-export const metadata: Metadata = { title: "Tripwire · wick protection (devnet)", description: "Fixed-payout touch protection on SOL/USD. Devnet, TEST USDC, unaudited." };
+const DESCRIPTION = "A fixed USDC payout if SOL wicks to your level: one-touch protection on SOL/USD, priced and settled by a Solana program against the Pyth price. Compensates a wick-out; does not stop liquidation. Devnet, TEST USDC, unaudited.";
+export const metadata: Metadata = {
+  metadataBase: new URL("https://tripwire-devnet.vercel.app"),
+  title: "Tripwire · wick protection for SOL perp traders (devnet)",
+  description: DESCRIPTION,
+  openGraph: { type: "website", siteName: "Tripwire", url: "/", title: "Tripwire · wick protection for SOL perp traders", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: "Tripwire · wick protection for SOL perp traders", description: DESCRIPTION },
+};
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 // Runs before first paint: applies a saved theme choice so there is no flash of the wrong theme.

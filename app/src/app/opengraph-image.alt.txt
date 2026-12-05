@@ -1,0 +1,1 @@
+Tripwire: a fixed USDC payout if SOL wicks to your level. Devnet, TEST USDC. Compensates a wick-out; does not stop liquidation.
