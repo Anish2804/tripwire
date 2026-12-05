@@ -2,17 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Design tokens (RGB triplets so Tailwind opacity modifiers work). Light by default; dark from the system setting
+   unless the user picked a theme (data-theme on <html>, set before first paint by the inline script in layout).
+   Every text colour is AA (>= 4.5:1) on paper, wash and its tinted background in both themes; "edge" (form
+   borders) is >= 3:1. Green and red are only for direction and outcome, always with a sign or word. */
+:root {
+  color-scheme: light;
+  --wash: 247 246 242; --paper: 255 254 251; --ink: 28 27 25; --sub: 87 83 77; --line: 222 218 210; --edge: 138 133 124;
+  --brand: 30 64 175; --up: 6 118 71; --down: 180 35 24; --warn: 138 75 0;
+  --upbg: 232 245 237; --downbg: 253 236 234; --warnbg: 253 243 225;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --wash: 20 19 18; --paper: 29 28 26; --ink: 237 235 230; --sub: 168 163 154; --line: 56 54 50; --edge: 122 117 108;
+    --brand: 147 170 245; --up: 74 201 140; --down: 255 128 112; --warn: 240 182 80;
+    --upbg: 22 48 35; --downbg: 58 28 25; --warnbg: 56 42 18;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --wash: 20 19 18; --paper: 29 28 26; --ink: 237 235 230; --sub: 168 163 154; --line: 56 54 50; --edge: 122 117 108;
+  --brand: 147 170 245; --up: 74 201 140; --down: 255 128 112; --warn: 240 182 80;
+  --upbg: 22 48 35; --downbg: 58 28 25; --warnbg: 56 42 18;
+}
+
 @layer base {
   body { @apply bg-wash text-ink antialiased; font-variant-numeric: tabular-nums; }
   a { @apply text-brand underline-offset-2 hover:underline; }
+  /* links inside running text are underlined, not told apart by colour alone (WCAG 1.4.1) */
+  :where(p, li, dd, td, label, small) a { text-decoration-line: underline; }
+  :focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 }
 @layer components {
   .card { @apply rounded-lg border border-line bg-paper p-4; }
-  .btn { @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-ink text-white hover:bg-black; }
-  .btn-ghost { @apply btn border border-line bg-paper text-ink hover:bg-wash; }
-  .pill { @apply inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center rounded-md px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-ink text-paper hover:opacity-90; }
+  .btn-ghost { @apply btn border border-edge bg-paper text-ink hover:bg-wash; }
+  .pill { @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold; }
   .label { @apply text-xs font-semibold uppercase tracking-wide text-sub; }
   .num { font-variant-numeric: tabular-nums; }
-  .input { @apply w-full rounded-md border border-line bg-paper px-3 py-2 text-ink focus:border-ink focus:outline-none; }
+  .input { @apply w-full rounded-md border border-edge bg-paper px-3 py-2 text-ink focus:border-ink focus:outline-none; }
+}
+
+/* theme toggle icons: chosen by CSS from the same rules as the tokens, so server HTML is right in either theme */
+.when-dark { display: none; }
+:root[data-theme="dark"] .when-dark { display: inline; }
+:root[data-theme="dark"] .when-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .when-dark { display: inline; }
+  :root:not([data-theme="light"]) .when-light { display: none; }
 }

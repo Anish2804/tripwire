@@ -8,6 +8,7 @@ import { useConnection, useWallet } from "@ui/wallet";
 import { localTime, parseUnits6, pctBps, short, solscanAccount, solscanTx, tusdc, usd } from "@shared/format";
 import { api, Disclaimer, ErrorBox, ManualBadge, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
+import { Cost } from "@ui/kit";
 import { PLAIN_OTHER } from "@shared/errors";
 
 interface Est {
@@ -102,7 +103,7 @@ export default function GuardPage() {
               </div>
               <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
                 <dt className="text-sub">Buys when SOL is within</dt><dd className="num">{pctBps(BigInt(rule.trigger_distance_bps))} of liquidation</dd>
-                <dt className="text-sub">Payout / max cost</dt><dd className="num">{tusdc(BigInt(rule.payout))} / {tusdc(BigInt(rule.max_total_cost), 4)}</dd>
+                <dt className="text-sub">Payout / max cost</dt><dd className="num">{tusdc(BigInt(rule.payout))} / <Cost v={BigInt(rule.max_total_cost)} /></dd>
                 <dt className="text-sub">Shield must last at least</dt><dd className="num">{rule.min_horizon_secs / 3600} h</dd>
                 <dt className="text-sub">Rule ends</dt><dd>{localTime(BigInt(rule.expiry_ts))}</dd>
                 <dt className="text-sub">Agent (only it can buy)</dt><dd className="num"><a href={solscanAccount(rule.agent)} target="_blank" rel="noreferrer">{short(rule.agent, 6)}</a>{rule.agent === mine.agent_default ? " · Tripwire keeper" : ""}</dd>
@@ -113,7 +114,7 @@ export default function GuardPage() {
           )}
         {owner && (rule?.state === "Armed" || mine?.token?.delegate_is_tripwire) ? (
           <div className="pt-1">
-            <button className="btn w-full border border-down bg-down text-white sm:w-auto" disabled={!!step} onClick={revoke}>{step ?? "Revoke Autopilot"}</button>
+            <button className="btn w-full border border-down bg-down text-paper sm:w-auto" disabled={!!step} onClick={revoke}>{step ?? "Revoke Autopilot"}</button>
             <p className="mt-1 text-xs text-sub">Works even if our servers are offline: your wallet signs and sends it straight to Solana devnet (revoke_rule + SPL Revoke).</p>
           </div>
         ) : null}
@@ -127,7 +128,7 @@ export default function GuardPage() {
             <div className="label mb-1">My perp is</div>
             <div className="grid grid-cols-2 gap-2">
               {(["long", "short"] as const).map((k) => (
-                <button key={k} onClick={() => setSide(k)} className={`btn border ${side === k ? "border-ink bg-ink text-white" : "border-line bg-paper"}`}>
+                <button key={k} onClick={() => setSide(k)} className={`btn border ${side === k ? "border-ink bg-ink text-paper" : "border-edge bg-paper"}`}>
                   {k === "long" ? "Long (buys a Down shield)" : "Short (buys an Up shield)"}
                 </button>
               ))}
@@ -145,7 +146,7 @@ export default function GuardPage() {
           <div>
             <div className="label mb-1">Shield must last at least</div>
             <div className="grid grid-cols-3 gap-2">
-              {HORIZONS.map(([v, l]) => <button key={v} onClick={() => setHorizon(v)} className={`btn border ${horizon === v ? "border-ink bg-ink text-white" : "border-line bg-paper"}`}>{l}</button>)}
+              {HORIZONS.map(([v, l]) => <button key={v} onClick={() => setHorizon(v)} className={`btn border ${horizon === v ? "border-ink bg-ink text-paper" : "border-edge bg-paper"}`}>{l}</button>)}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -155,7 +156,7 @@ export default function GuardPage() {
           <div>
             <div className="label mb-1">Rule lasts</div>
             <div className="grid grid-cols-2 gap-2">
-              {LIFETIMES.map(([v, l]) => <button key={v} onClick={() => setLifetime(v)} className={`btn border ${lifetime === v ? "border-ink bg-ink text-white" : "border-line bg-paper"}`}>{l}</button>)}
+              {LIFETIMES.map(([v, l]) => <button key={v} onClick={() => setLifetime(v)} className={`btn border ${lifetime === v ? "border-ink bg-ink text-paper" : "border-edge bg-paper"}`}>{l}</button>)}
             </div>
           </div>
           {!valid && liqStr ? <p className="text-xs text-down">Check the inputs: payout 1–1,000, max cost above 0 and at most the payout, distance 0.01–30%.</p> : null}
@@ -172,7 +173,7 @@ export default function GuardPage() {
               {e ? (
                 <>
                   <p className="text-sm leading-6">
-                    If SOL were at {usd(BigInt(est.evaluated_at_1e6), 4)} right now, the cheapest shield it could buy pays <b className="num">{tusdc(payout ?? 0n)}</b> if SOL touches <b className="num">{usd(BigInt(e.strike_1e6), 4)}</b> before {localTime(BigInt(e.expiry_ts))}, for about <b className="num">{tusdc(BigInt(e.total), 4)}</b>.
+                    If SOL were at {usd(BigInt(est.evaluated_at_1e6), 4)} right now, the cheapest shield it could buy pays <b className="num">{tusdc(payout ?? 0n)}</b> if SOL touches <b className="num">{usd(BigInt(e.strike_1e6), 4)}</b> before {localTime(BigInt(e.expiry_ts))}, for about <Cost v={BigInt(e.total)} bold />.
                   </p>
                   {!e.within_max_cost ? <p className="text-xs font-semibold text-warn">That is above your max total cost, so Autopilot would not buy at this price.</p> : null}
                 </>
@@ -185,7 +186,7 @@ export default function GuardPage() {
           <button className="btn-primary w-full" disabled={!valid || !wallet.connected || !!step || est?.mode !== "LIVE"} onClick={arm}>{step ?? "Arm Autopilot"}</button>
           <p className="text-xs text-sub">One transaction: saves the rule and approves Tripwire to spend at most your max total cost of TEST USDC, once. Only the auto_buy instruction can use the approval, only to pay the vault, and the shield always belongs to you.</p>
           <ErrorBox error={txErr} />
-          {done ? <div className="rounded-md border border-up bg-green-50 px-3 py-2 text-sm">{done.what}. <a href={solscanTx(done.signature)} target="_blank" rel="noreferrer">Transaction on Solscan</a></div> : null}
+          {done ? <div className="rounded-md border border-up bg-upbg px-3 py-2 text-sm">{done.what}. <a href={solscanTx(done.signature)} target="_blank" rel="noreferrer">Transaction on Solscan</a></div> : null}
         </section>
       </div>
     </div>

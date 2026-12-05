@@ -1,6 +1,14 @@
 // Every Tripwire program error mapped to plain English (CLAUDE.md rule 9). Codes come from idl/tripwire.json.
 import idl from "../../../idl/tripwire.json";
 
+/** One-line labels for the /trade strike ladder (the full sentence from PLAIN shows on hover and in the ticket).
+ *  Kept short so a row never changes height when the live price moves a strike from one state to another. */
+export const SHORT: Record<string, string> = {
+  StaleOracle: "Price feed stale", OracleConfidenceTooWide: "Price too uncertain", TooCloseToStrike: "Too close to price",
+  WrongSideOfStrike: "Already crossed", TooLateToBuy: "Closes in < 10 min", UtilizationCapExceeded: "Vault at its cap",
+  Paused: "Paused", Snapshot: "Snapshot",
+};
+
 export const PLAIN: Record<string, string> = {
   StaleOracle: "The SOL price feed is too old right now. Wait for the next Pyth update and try again.",
   OracleConfidenceTooWide: "The SOL price is too uncertain right now (Pyth confidence band too wide). Try again shortly.",

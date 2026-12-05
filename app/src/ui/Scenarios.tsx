@@ -1,8 +1,8 @@
 "use client";
-// Perp + shield scenario table (SPEC FRONTEND A-D). Inputs are MANUAL (Phoenix unavailable, D39).
+// Perp + shield scenario table (SPEC FRONTEND A-D). Inputs are MANUAL: no venue position is read (D39; the Phoenix mark on /trade is display only, D90).
 // bigint, 1e6 fixed point. Estimates: ignore fees, funding and maintenance margin.
 import { useState } from "react";
-import { parseUnits6, usd } from "@shared/format";
+import { parseUnits6, usd, usdOutcome } from "@shared/format";
 import { ManualBadge } from "./bits";
 
 const E6 = 1_000_000n;
@@ -42,7 +42,7 @@ export function Scenarios({ kind, strike, payout, cost }: { kind: "Down" | "Up";
                 <tr key={name} className="border-t border-line align-top">
                   <td className="py-2 pr-2"><div className="font-semibold">{name}</div><div className="text-xs text-sub">{note}</div></td>
                   <td className={`pr-2 text-right num ${perp < 0n ? "text-down" : ""}`}>≈ {usd(perp)}</td>
-                  <td className={`pr-2 text-right num ${shield < 0n ? "text-down" : "text-up"}`}>{usd(shield)}</td>
+                  <td className={`pr-2 text-right num ${shield < 0n ? "text-down" : "text-up"}`}>{usdOutcome(shield)}</td>
                   <td className={`text-right num font-semibold ${perp + shield < 0n ? "text-down" : ""}`}>≈ {usd(perp + shield)}</td>
                 </tr>
               ))}

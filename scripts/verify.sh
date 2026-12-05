@@ -31,6 +31,7 @@ npx tsx scripts/test_autopilot.ts
 npx tsx scripts/test_feed.ts
 npx tsx scripts/test_health.ts
 npx tsx scripts/test_phoenix.ts
+npx tsx scripts/test_format.ts
 
 if [ "${VERIFY_SKIP_APP:-0}" != "1" ]; then
   step "app typecheck + Next.js production build"

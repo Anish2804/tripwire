@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePrepareWallet, useWallet } from "@ui/wallet";
 import type { Markets, Quote, SeriesRow } from "@shared/types";
-import { localTime, parseUnits6, solscanTx, tusdc, usd } from "@shared/format";
+import { SHORT } from "@shared/errors";
+import { localTime, parseUnits6, solscanTx, tusdc, tusdcUp, usd } from "@shared/format";
+import { Cost } from "@ui/kit";
 import { api, BreakerBadge, Disclaimer, ErrorBox, ModeBadge, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
 import { Scenarios } from "@ui/Scenarios";
@@ -111,7 +113,7 @@ export default function TradePage() {
           <div><div className="label">Volatility (sigma)</div><div className="num">{m.market.sigma_bps / 100}% a year · fixed default</div></div>
           <div>
             <div className="label">Vault utilisation</div>
-            <div className="mt-1 h-2 w-full rounded bg-wash" aria-label={`utilisation ${m.vault.utilisation}`}>
+            <div className="mt-1 h-2 w-full rounded bg-wash" role="img" aria-label={`Vault utilisation ${m.vault.utilisation}`}>
               <div className="h-2 rounded bg-ink" style={{ width: `${Math.min(100, Number(util) / 80)}%` }} />
             </div>
             <div className="num text-xs text-sub">{m.vault.utilisation} of {m.vault.max_utilisation} cap · {m.vault.locked.display} locked</div>
@@ -136,7 +138,7 @@ export default function TradePage() {
             <div className="label mb-1">Protect a</div>
             <div className="grid grid-cols-2 gap-2">
               {(["Down", "Up"] as const).map((k) => (
-                <button key={k} onClick={() => { setKind(k); setSel(null); }} className={`btn border ${kind === k ? (k === "Down" ? "border-down bg-down text-white" : "border-up bg-up text-white") : "border-line bg-paper"}`}>
+                <button key={k} onClick={() => { setKind(k); setSel(null); }} className={`btn border ${kind === k ? (k === "Down" ? "border-down bg-down text-paper" : "border-up bg-up text-paper") : "border-edge bg-paper"}`}>
                   {k === "Down" ? "Down move (hedges a long)" : "Up move (hedges a short)"}
                 </button>
               ))}
@@ -146,7 +148,7 @@ export default function TradePage() {
             <div className="label mb-1">Expiry</div>
             <div className="grid grid-cols-4 gap-2">
               {PRESETS.map(([t, label]) => (
-                <button key={t} onClick={() => { setTier(t); setSel(null); }} className={`btn border ${tier === t ? "border-ink bg-ink text-white" : "border-line bg-paper"}`}>{label}</button>
+                <button key={t} onClick={() => { setTier(t); setSel(null); }} className={`btn border ${tier === t ? "border-ink bg-ink text-paper" : "border-edge bg-paper"}`}>{label}</button>
               ))}
             </div>
             {tierRow?.expiry_ts ? <p className="mt-1 text-xs text-sub">Ends {localTime(BigInt(tierRow.expiry_ts))}</p> : null}
@@ -164,7 +166,7 @@ export default function TradePage() {
                       <span className="w-14 shrink-0 num text-sub sm:w-16">{s.ladder_pct}</span>
                       <span className="hidden w-24 shrink-0 num text-sub sm:inline">{s.distance_from_spot} away</span>
                       <span className="min-w-0 flex-1 text-right num">
-                        {s.indicative.buyable && s.indicative.quote ? `${s.indicative.quote.total.display.replace(" TEST USDC", "")} · ${s.indicative.quote.touch_probability}` : <span className="text-xs text-warn">{s.indicative.refusal?.error === "Snapshot" ? "snapshot" : s.indicative.refusal?.message}</span>}
+                        {s.indicative.buyable && s.indicative.quote ? `${s.indicative.quote.total.display.replace(" TEST USDC", "")} · ${s.indicative.quote.touch_probability}` : <span className="block truncate text-xs text-warn" title={s.indicative.refusal?.message}>{SHORT[s.indicative.refusal?.error ?? ""] ?? s.indicative.refusal?.message}</span>}
                       </span>
                     </button>
                   </li>
@@ -189,9 +191,9 @@ export default function TradePage() {
               {quote.buyable && quote.quote && total !== null && maxCost !== null && expiry !== null ? (
                 <p className="text-sm leading-6">
                   Protect against SOL touching <b className="num">{usd(strike)}</b> before <b>{localTime(expiry)}</b>.
-                  You pay <b className="num">{tusdc(total, 4)}</b> now (at most {tusdc(maxCost, 4)} if the price moves before you sign).
+                  You pay <Cost v={total} bold /> now (at most <Cost v={maxCost} /> if the price moves before you sign).
                   If touched you can claim <b className="num">{tusdc(BigInt(quote.payout.base_units))}</b>.
-                  If never touched you lose <b className="num">{tusdc(total, 4)}</b>.
+                  If never touched you lose <Cost v={total} bold />.
                   This does not stop liquidation. Pays on a Pyth SOL/USD touch.
                 </p>
               ) : null}
@@ -202,7 +204,7 @@ export default function TradePage() {
                 <p className="text-xs font-semibold text-sub">Model estimate only, not an offer: this strike cannot be bought right now.</p>
               ) : null}
               {quote.quote ? (
-                <dl className={`grid grid-cols-2 gap-1 text-xs text-sub ${quote.buyable ? "" : "opacity-60"}`}>
+                <dl className="grid grid-cols-2 gap-1 text-xs text-sub">
                   <dt>Touch probability (model)</dt><dd className="text-right num">{quote.quote.touch_probability}</dd>
                   <dt>Premium</dt><dd className="text-right num">{quote.quote.premium.display}</dd>
                   <dt>Fee (0.30%)</dt><dd className="text-right num">{quote.quote.fee.display}</dd>
@@ -210,12 +212,12 @@ export default function TradePage() {
               ) : null}
               {!wallet.connected ? <p className="text-sm text-sub">Connect Phantom or Solflare (set to devnet) to buy. Need test funds? <Link href="/proof">Faucet</Link></p> : null}
               <button className="btn-primary w-full" disabled={!canBuy || !wallet.connected} onClick={buy}>
-                {step ?? (!quote.buyable ? "Not available right now" : total !== null ? `Buy shield · ${tusdc(total, 2)}` : "Buy shield")}
+                {step ?? (!quote.buyable ? "Not available right now" : total !== null ? `Buy shield · ${tusdcUp(total, 2)}` : "Buy shield")}
               </button>
               <p className="text-xs text-sub">One transaction: buy_shield prices against the devnet Pyth SOL/USD push feed (no price update to post). Your wallet signs; Tripwire submits it to devnet.</p>
               <ErrorBox error={buyErr} />
               {result ? (
-                <div className="rounded-md border border-up bg-green-50 px-3 py-2 text-sm">
+                <div className="rounded-md border border-up bg-upbg px-3 py-2 text-sm">
                   Shield bought. <a href={solscanTx(result.signature)} target="_blank" rel="noreferrer">Transaction on Solscan</a>
                   {result.position ? <> · <Link href={`/positions/${result.position}`}>Position proof</Link></> : null} · <Link href="/positions">My positions</Link>
                 </div>

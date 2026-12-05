@@ -7,9 +7,13 @@ import { DISCLAIMER } from "@ui/bits";
 export const metadata: Metadata = { title: "Tripwire · wick protection (devnet)", description: "Fixed-payout touch protection on SOL/USD. Devnet, TEST USDC, unaudited." };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
+// Runs before first paint: applies a saved theme choice so there is no flash of the wrong theme.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body>
         <WalletBridge>
           <Nav />

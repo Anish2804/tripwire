@@ -301,3 +301,15 @@ Phase 1 asked for 500 vectors; the reference has 1,170 touch vectors (superset).
   one screen tall, late lines (Phoenix mark, ledger counts) have measured reserved heights, /positions renders its
   no-wallet content on the server unless ?owner= is set, and "/" serves /trade by rewrite (a client redirect
   rendered first and shifted). Measured in docs/PERF_REPORT.md against docs/PERF_BASELINE.md.
+
+
+## D92: Design tokens, dark theme, conservative rounding of displayed costs (2026-12-05)
+Colours are CSS variables (light and dark) behind the existing Tailwind names, so pages needed no class renames
+beyond five hard-coded colours. Dark follows the system setting unless the user picks a theme with the header
+toggle (stored in localStorage "theme", applied by a tiny inline script before first paint, so no flash). Every
+text colour meets 4.5:1 in both themes (checked by formula and by axe). Money shown with fewer than 6 decimals is
+now rounded against the user: costs, fees and maximums round up (fmt6Up/Cost, full 6-decimal value on hover), and
+the scenario table rounds losses up and gains down (usdOutcome). Display only: the program, quotes, max_cost and
+transactions are unchanged. Tested by scripts/test_format.ts, now part of npm run verify. Polling (usePoll) pauses
+while the tab is hidden and refreshes once on return if stale: never more requests than before. Measured in
+docs/PERF_REPORT.md.

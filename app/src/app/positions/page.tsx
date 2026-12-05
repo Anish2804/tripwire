@@ -7,6 +7,7 @@ import type { PositionRow } from "@shared/types";
 import { localTime, pctBps, short, solscanAccount, solscanTx, timeLeft, tusdc, usd } from "@shared/format";
 import { api, Disclaimer, ErrorBox, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
+import { Cost } from "@ui/kit";
 import dep from "../../../../deployments/devnet.json";
 
 interface Resp { owner: string; as_of: string; spot_1e6: string; oracle_publish_time: string; positions: PositionRow[] }
@@ -18,7 +19,7 @@ const PROJECT_WALLETS: Record<string, string> = {
 };
 
 const STATUS_CLS: Record<string, string> = {
-  Active: "border-brand text-brand", Triggered: "border-up bg-green-50 text-up", Claimed: "border-ink text-ink", Expired: "border-line text-sub",
+  Active: "border-brand text-brand", Triggered: "border-up bg-upbg text-up", Claimed: "border-ink text-ink", Expired: "border-line text-sub",
 };
 
 // Shown when no wallet is connected and no ?owner= is given. Also the server-rendered fallback when the URL has no
@@ -96,7 +97,7 @@ function Positions() {
                 <span className={`pill ${STATUS_CLS[p.status]}`}>{p.status}</span>
                 <span className={`font-semibold ${p.kind === "Down" ? "text-down" : "text-up"}`}>{p.kind}</span>
                 <span className="font-semibold num">{usd(BigInt(p.strike_1e6))}</span>
-                <span className="text-sm text-sub">pays {tusdc(BigInt(p.payout))} · cost {tusdc(BigInt(p.cost), 4)}</span>
+                <span className="text-sm text-sub">pays {tusdc(BigInt(p.payout))} · cost <Cost v={BigInt(p.cost)} /></span>
                 <Link className="ml-auto text-sm" href={`/positions/${p.address}`}>Proof explorer</Link>
                 <a className="text-sm" href={solscanAccount(p.address)} target="_blank" rel="noreferrer">Solscan</a>
               </div>

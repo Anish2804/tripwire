@@ -5,10 +5,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#0b1220", sub: "#475467", line: "#d0d5dd", paper: "#ffffff", wash: "#f5f7fa",
-        down: "#b42318", up: "#067647", brand: "#1849a9", warn: "#93370d",
+        // tokens live in src/app/globals.css (light and dark)
+        ...Object.fromEntries(["ink", "sub", "line", "edge", "paper", "wash", "brand", "up", "down", "warn", "upbg", "downbg", "warnbg"]
+          .map((k) => [k, `rgb(var(--${k}) / <alpha-value>)`])),
       },
-      fontFamily: { sans: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"] },
+      fontFamily: {
+        // system fonts only: 0 bytes to download (no web font)
+        sans: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+      },
     },
   },
   plugins: [],

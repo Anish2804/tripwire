@@ -98,7 +98,7 @@ export function WalletButton() {
   const w = rt?.wallet;
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const base = "btn-primary h-9 min-w-[9.5rem] px-3";
+  const base = "btn-primary min-w-[9.5rem] px-3";
   if (!w?.connected || !w.publicKey) {
     const busy = status === "loading" || w?.connecting;
     return (
