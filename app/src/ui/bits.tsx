@@ -10,9 +10,11 @@ export function Disclaimer() {
 }
 
 export function ModeBadge({ mode, asOf }: { mode: "LIVE" | "SNAPSHOT"; asOf?: string }) {
+  // Where the numbers come from (LIVE devnet read vs saved SNAPSHOT). Neutral grey for LIVE so it is never read as
+  // a buying status next to the breaker badge (e.g. "LIVE" beside "Paused: stale oracle").
   return mode === "LIVE"
-    ? <span className="pill border-up text-up" title={asOf}>LIVE</span>
-    : <span className="pill border-warn bg-orange-50 text-warn" title={asOf}>SNAPSHOT {asOf ? `· ${new Date(asOf).toLocaleString()}` : ""}</span>;
+    ? <span className="pill border-sub text-sub" title={`Read from devnet${asOf ? ` at ${asOf}` : ""}`}>LIVE DATA</span>
+    : <span className="pill border-warn bg-orange-50 text-warn" title={asOf}>SNAPSHOT DATA {asOf ? `· ${new Date(asOf).toLocaleString()}` : ""}</span>;
 }
 
 const BREAKER: Record<BreakerState, [string, string]> = {
