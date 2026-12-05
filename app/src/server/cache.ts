@@ -1,9 +1,12 @@
 // 30-second in-memory cache with in-flight de-duplication, and the LIVE -> SNAPSHOT fallback.
+// The SOL/USD price alone is re-read every 5 s (one getAccountInfo), so the breaker badge tracks the chain:
+// with a 30 s price, a feed the keeper had already refreshed could still be shown as STALE_ORACLE.
 import { Connection } from "@solana/web3.js";
 import * as c from "../../../scripts/lib/client";
 import { Inputs, readLiveInputs, readSnapshot } from "./inputs";
 
 export const CACHE_MS = 30_000;
+export const ORACLE_CACHE_MS = 5_000;
 const GENESIS_DEVNET = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
 
 let conn: Connection | null = null;
@@ -46,9 +49,20 @@ export interface Sourced { inputs: Inputs; live_error?: string }
 export async function getInputs(): Promise<Sourced> {
   try {
     const { value } = await cached("inputs", CACHE_MS, async () => readLiveInputs(await devnet()));
-    return { inputs: value };
+    return { inputs: await withFreshOracle(value) };
   } catch (e) {
     return { inputs: readSnapshot(), live_error: (e as Error).message.slice(0, 200) };
+  }
+}
+
+/** Overlay a 5 s-cached read of the push-feed account if it is newer. On any error keep the 30 s value. */
+async function withFreshOracle(i: Inputs): Promise<Inputs> {
+  try {
+    const { value: px } = await cached("oracle", ORACLE_CACHE_MS, async () => c.readPushFeed(await devnet()));
+    if (px.publishTime <= i.oracle.publish_time) return i;
+    return { ...i, oracle: { ...i.oracle, full: px.full, price: px.price, conf: px.conf, expo: px.expo, publish_time: px.publishTime } };
+  } catch {
+    return i;
   }
 }
 
