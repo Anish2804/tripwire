@@ -1,3 +1,4 @@
+import { createRequire } from "module";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 
@@ -17,4 +18,9 @@ const nextConfig = {
     outputFileTracingIncludes: { "/**": ["./data/snapshot.json"] },
   },
 };
-export default nextConfig;
+// Dev-only: ANALYZE=1 npx next build writes bundle-analyzer treemaps. The plugin lives in ../perf (outside the app and
+// its deploy); without ANALYZE=1 this config is unchanged.
+const withAnalyzer = process.env.ANALYZE === "1"
+  ? createRequire(join(here, "..", "perf", "package.json"))("@next/bundle-analyzer")({ enabled: true, openAnalyzer: false })
+  : (c) => c;
+export default withAnalyzer(nextConfig);

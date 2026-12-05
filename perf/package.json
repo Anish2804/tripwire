@@ -1,0 +1,12 @@
+{
+  "name": "tripwire-perf",
+  "private": true,
+  "description": "Dev-only measurement tools (Lighthouse, Playwright, axe, bundle analyzer). Not part of the app or its deploy.",
+  "type": "module",
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@next/bundle-analyzer": "14.2.35",
+    "lighthouse": "13.7.0",
+    "playwright": "1.65.2"
+  }
+}
