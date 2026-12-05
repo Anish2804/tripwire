@@ -7,9 +7,15 @@ import type { PositionRow } from "@shared/types";
 import { localTime, pctBps, short, solscanAccount, solscanTx, timeLeft, tusdc, usd } from "@shared/format";
 import { api, Disclaimer, ErrorBox, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
+import dep from "../../../../deployments/devnet.json";
 
 interface Resp { owner: string; as_of: string; spot_1e6: string; oracle_publish_time: string; positions: PositionRow[] }
 interface TriggerResp { result: { status: string; signature?: string; reason?: string; message?: string; evidence?: string }; attempts: { status: string; reason?: string; evidence?: string; message?: string }[] }
+
+/** The project's own wallets (public keys from the deployment record), labelled wherever their positions are shown. */
+const PROJECT_WALLETS: Record<string, string> = {
+  [dep.farm_keeper_test_wallet]: "keeper test wallet", [dep.ui_test_wallet]: "UI test wallet (project)",
+};
 
 const STATUS_CLS: Record<string, string> = {
   Active: "border-brand text-brand", Triggered: "border-up bg-green-50 text-up", Claimed: "border-ink text-ink", Expired: "border-line text-sub",
@@ -46,14 +52,27 @@ function Positions() {
     void reload();
   }
 
-  if (!owner) return <div className="card text-sm">Connect Phantom or Solflare to see your shields, or open <code>/positions?owner=&lt;address&gt;</code> to view any wallet.</div>;
+  if (!owner) return (
+    <div className="space-y-3">
+      <div className="card text-sm">Connect Phantom or Solflare to see your shields, or open <code>/positions?owner=&lt;address&gt;</code> to view any wallet.</div>
+      {/* No wallet (e.g. a judge): real devnet positions to inspect, labelled as the project's own wallets, never as users. */}
+      <div className="card space-y-2 text-sm">
+        <h2 className="font-bold">No wallet? See real devnet positions</h2>
+        <p className="text-sub">These wallets belong to the Tripwire project, not to users. View only.</p>
+        <ul className="space-y-1">
+          <li><Link href={`/positions?owner=${dep.farm_keeper_test_wallet}`}>Keeper test wallet</Link> <span className="text-sub">· the touch-farm bot: buys, triggers and claims from the real Pyth feed</span></li>
+          <li><Link href={`/positions?owner=${dep.ui_test_wallet}`}>UI test wallet (project)</Link> <span className="text-sub">· signed through the app&apos;s own routes, including the Autopilot buy</span></li>
+        </ul>
+      </div>
+    </div>
+  );
 
   const spot = data ? BigInt(data.spot_1e6) : null;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline gap-3">
         <h1 className="text-xl font-bold">Positions</h1>
-        <span className="text-sm text-sub">wallet <a href={solscanAccount(owner)} target="_blank" rel="noreferrer">{short(owner, 6)}</a>{isOwner ? " (connected)" : " (view only)"}</span>
+        <span className="text-sm text-sub">wallet <a href={solscanAccount(owner)} target="_blank" rel="noreferrer">{short(owner, 6)}</a>{PROJECT_WALLETS[owner] ? ` · ${PROJECT_WALLETS[owner]}, not a user` : ""}{isOwner ? " (connected)" : " (view only)"}</span>
         {spot !== null ? <span className="ml-auto text-sm num">SOL/USD {usd(spot, 4)} · Pyth</span> : null}
       </div>
       <Disclaimer />
