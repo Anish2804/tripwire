@@ -1,5 +1,5 @@
 {
- "captured_at": "2026-12-04T20:25:39.294Z",
+ "captured_at": "2026-12-05T09:55:08.857Z",
  "cluster": "devnet",
  "program": "TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif",
  "rpc": "api.devnet.solana.com",
@@ -225,6 +225,46 @@
    "oracle_accounts": 0,
    "events": [
     "RuleDisarmed"
+   ]
+  },
+  {
+   "step": "trigger_position (Autopilot shield)",
+   "note": "the auto_buy shield above: real SOL/USD touch, sent by the keeper",
+   "signature": "pAqNmvJvH16JJRbFiDQWfosWMhoAFLC4XcZadSmtG7uV6JCWAdsKsJZ3EXNzHQNhZSFq1L1F68c3q5uH2xnqLQx",
+   "explorer": "https://solscan.io/tx/pAqNmvJvH16JJRbFiDQWfosWMhoAFLC4XcZadSmtG7uV6JCWAdsKsJZ3EXNzHQNhZSFq1L1F68c3q5uH2xnqLQx?cluster=devnet",
+   "slot": 529504065,
+   "block_time": 1796416175,
+   "result": "ok",
+   "instructions": [
+    "TriggerPosition"
+   ],
+   "tripwire_compute_units": 13192,
+   "total_compute_units": 13342,
+   "signer": "13Bfg1SxnWabzcVaoVSm6AQ3RGuoaUbFTTshtBuUThYG",
+   "signer_label": "keeper wallet",
+   "oracle_accounts": 1,
+   "events": [
+    "PositionTriggered"
+   ]
+  },
+  {
+   "step": "claim_payout (Autopilot shield)",
+   "note": "rule owner claims via the app Claim route: arm, auto_buy, trigger, claim all on chain",
+   "signature": "pr9G41e2VMT9KGeBHL8W3Y1os5S9XdUuFPa7YQ5jdKzLjDqZTSMm3or8m32aK4bUMVtM67UpoYKp4QeG2xX7S3c",
+   "explorer": "https://solscan.io/tx/pr9G41e2VMT9KGeBHL8W3Y1os5S9XdUuFPa7YQ5jdKzLjDqZTSMm3or8m32aK4bUMVtM67UpoYKp4QeG2xX7S3c?cluster=devnet",
+   "slot": 529704569,
+   "block_time": 1796464362,
+   "result": "ok",
+   "instructions": [
+    "ClaimPayout"
+   ],
+   "tripwire_compute_units": 14138,
+   "total_compute_units": 20126,
+   "signer": "9f4qDyPt8Eo5nWmzdkmBHd2rrhqoFjQL6iUqkwrpLgaj",
+   "signer_label": "UI test wallet (project)",
+   "oracle_accounts": 0,
+   "events": [
+    "PayoutClaimed"
    ]
   }
  ]

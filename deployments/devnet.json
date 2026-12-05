@@ -309,7 +309,9 @@
     "arm_signature": "RbiqUvTGfhpDQ8iTfopjdYQ9xS7jdHgya7XfzsPqXjvX5EawrYJSifcSLpjzdP1MWWYqGbYBpSKK4g64jjCqMu5",
     "auto_buy_signature": "4X9w5LEUjsRH9aUdg6UPL4NjCZYRKjZVNxqv4GghJtAndrRQYfeFDCaDV8wt13UFvG8GjiHAnBtAciUoKhZSbUZT",
     "position": "C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp",
-    "revoke_signature": "2XuGun1UViQUokcWiSBX3ReyabT9dR3KFBZVtmoMNRHAqvNhYV7WJc8AKqcAR3dXULW5t3d6iBu9Bir6FB6ecgU6"
+    "revoke_signature": "2XuGun1UViQUokcWiSBX3ReyabT9dR3KFBZVtmoMNRHAqvNhYV7WJc8AKqcAR3dXULW5t3d6iBu9Bir6FB6ecgU6",
+    "trigger_signature": "pAqNmvJvH16JJRbFiDQWfosWMhoAFLC4XcZadSmtG7uV6JCWAdsKsJZ3EXNzHQNhZSFq1L1F68c3q5uH2xnqLQx",
+    "claim_signature": "pr9G41e2VMT9KGeBHL8W3Y1os5S9XdUuFPa7YQ5jdKzLjDqZTSMm3or8m32aK4bUMVtM67UpoYKp4QeG2xX7S3c"
   },
   "attack_tx": {
     "what": "Retroactive proof (SPEC A1 / test 6): trigger with a price update published before the purchase",

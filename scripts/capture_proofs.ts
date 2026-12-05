@@ -27,6 +27,8 @@ const ROWS: { step: string; signature: string; expect: "ok" | string; note: stri
   { step: "create_or_update_rule + ApproveChecked", signature: dep.autopilot_demo.arm_signature, expect: "ok", note: "Autopilot arm (one transaction)" },
   { step: "auto_buy", signature: dep.autopilot_demo.auto_buy_signature, expect: "ok", note: "keeper agent buys for the rule owner; owner = rule owner" },
   { step: "revoke_rule + SPL Revoke", signature: dep.autopilot_demo.revoke_signature, expect: "ok", note: "sent straight to the public devnet RPC" },
+  { step: "trigger_position (Autopilot shield)", signature: dep.autopilot_demo.trigger_signature, expect: "ok", note: "the auto_buy shield above: real SOL/USD touch, sent by the keeper" },
+  { step: "claim_payout (Autopilot shield)", signature: dep.autopilot_demo.claim_signature, expect: "ok", note: "rule owner claims via the app Claim route: arm, auto_buy, trigger, claim all on chain" },
 ];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -81,7 +83,7 @@ async function retry<T>(f: () => Promise<T>): Promise<T> {
     "|---|---|---:|---|---|---|",
     ...out.map((r) => `| ${r.step} | ${r.result} | ${r.tripwire_compute_units} | ${r.signer_label} | [${r.signature.slice(0, 10)}…](${r.explorer}) | ${day(r.block_time)} |`),
     "",
-    `Claims touched ${claims.map((r) => r.oracle_accounts).join(" and ")} Pyth accounts. Refused attack log: \`${out.find((r) => r.result.startsWith("refused"))!.error_log!.find((l) => l.includes("Error Code"))}\``,
+    `Pyth accounts touched by each of the ${claims.length} claims: ${claims.map((r) => r.oracle_accounts).join(", ")}. Refused attack log: \`${out.find((r) => r.result.startsWith("refused"))!.error_log!.find((l) => l.includes("Error Code"))}\``,
   ].join("\n");
   const readme = "README.md";
   try {

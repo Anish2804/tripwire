@@ -149,7 +149,7 @@ It fires once. The keeper wallet is the agent and pays only the position's SOL r
 ## Proof table (real devnet signatures)
 
 <!-- PROOF TABLE START -->
-Captured 2026-12-04T20:25:39.294Z by `npx tsx scripts/capture_proofs.ts` (reads each transaction from devnet). CU = compute units used by the Tripwire program.
+Captured 2026-12-05T09:55:08.857Z by `npx tsx scripts/capture_proofs.ts` (reads each transaction from devnet). CU = compute units used by the Tripwire program.
 
 | Step | Result | CU | Signed by | Signature | When |
 |---|---|---:|---|---|---|
@@ -164,8 +164,10 @@ Captured 2026-12-04T20:25:39.294Z by `npx tsx scripts/capture_proofs.ts` (reads 
 | create_or_update_rule + ApproveChecked | ok | 10765 | UI test wallet (project) | [RbiqUvTGfh…](https://solscan.io/tx/RbiqUvTGfhpDQ8iTfopjdYQ9xS7jdHgya7XfzsPqXjvX5EawrYJSifcSLpjzdP1MWWYqGbYBpSKK4g64jjCqMu5?cluster=devnet) | 2026-12-04 20:04:08 UTC |
 | auto_buy | ok | 43090 | keeper wallet | [4X9w5LEUjs…](https://solscan.io/tx/4X9w5LEUjsRH9aUdg6UPL4NjCZYRKjZVNxqv4GghJtAndrRQYfeFDCaDV8wt13UFvG8GjiHAnBtAciUoKhZSbUZT?cluster=devnet) | 2026-12-04 20:04:32 UTC |
 | revoke_rule + SPL Revoke | ok | 4361 | UI test wallet (project) | [2XuGun1UVi…](https://solscan.io/tx/2XuGun1UViQUokcWiSBX3ReyabT9dR3KFBZVtmoMNRHAqvNhYV7WJc8AKqcAR3dXULW5t3d6iBu9Bir6FB6ecgU6?cluster=devnet) | 2026-12-04 20:06:10 UTC |
+| trigger_position (Autopilot shield) | ok | 13192 | keeper wallet | [pAqNmvJvH1…](https://solscan.io/tx/pAqNmvJvH16JJRbFiDQWfosWMhoAFLC4XcZadSmtG7uV6JCWAdsKsJZ3EXNzHQNhZSFq1L1F68c3q5uH2xnqLQx?cluster=devnet) | 2026-12-04 20:29:35 UTC |
+| claim_payout (Autopilot shield) | ok | 14138 | UI test wallet (project) | [pr9G41e2VM…](https://solscan.io/tx/pr9G41e2VMT9KGeBHL8W3Y1os5S9XdUuFPa7YQ5jdKzLjDqZTSMm3or8m32aK4bUMVtM67UpoYKp4QeG2xX7S3c?cluster=devnet) | 2026-12-05 09:52:42 UTC |
 
-Claims touched 0 and 0 Pyth accounts. Refused attack log: `Program log: AnchorError thrown in programs/tripwire/src/oracle.rs:82. Error Code: ProofBeforePurchase. Error Number: 6012. Error Message: Price update was published before the purchase.`
+Pyth accounts touched by each of the 3 claims: 0, 0, 0. Refused attack log: `Program log: AnchorError thrown in programs/tripwire/src/oracle.rs:82. Error Code: ProofBeforePurchase. Error Number: 6012. Error Message: Price update was published before the purchase.`
 <!-- PROOF TABLE END -->
 
 Rows before 18:44 UTC ran on the first deployed binary, before two upgrades that added the shared buy path and

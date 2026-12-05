@@ -46,6 +46,12 @@
    "signer": "UI test wallet (project)"
   },
   {
+   "what": "Autopilot shield paid out: the auto_buy shield was triggered by a real SOL/USD touch ($60.485 <= $60.55) and claimed by the rule owner (5 TEST USDC)",
+   "signature": "pr9G41e2VMT9KGeBHL8W3Y1os5S9XdUuFPa7YQ5jdKzLjDqZTSMm3or8m32aK4bUMVtM67UpoYKp4QeG2xX7S3c",
+   "signer": "UI test wallet (project)",
+   "position": "C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp"
+  },
+  {
    "what": "First expire_position: untouched farm shield expired after expiry + 1 h grace; collateral released",
    "signature": "3cnyP2txwHWSD1guihnoE3qXedJdH2962V8YZvbZGQHgnQJC5Btn5c9qj4BTSuL3hRXC66Aa82f94rNWCfTFrpxg",
    "signer": "keeper wallet",

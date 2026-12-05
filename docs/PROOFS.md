@@ -220,6 +220,7 @@ Demo rule (owner: "UI test wallet (project)" 9f4q…, NOT a user; agent: keeper 
 Checks read from chain afterwards: owner TEST USDC 1002.304576 → 998.623044 (−3.681532 = the cost exactly);
 delegated amount 5.000000 → 1.318468 after the buy, then none after Revoke; rule state Fired → Revoked; position
 C3ccd8fS… Active, owner "UI test wallet (project)"; the agent (keeper wallet) has no TEST USDC token account (I5).
+(It was later triggered and claimed: see "Autopilot shield paid out" below.)
 The Phantom/Solflare click path for Arm/Revoke is not exercised (headless signing, as in Gate 3).
 
 ## 10. First expire_position on devnet (keeper, 2026-12-04 19:53:32 UTC)
@@ -255,4 +256,20 @@ the purchase), preflight skipped so the failure lands:
 purchase_ts < publish_time <= expiry_ts), so the 30-minute-old account passed every evidence check.
 Hermes `/v2/updates/price/<t>` also returned the exact requested publish_time for 3,600 s, 86,400 s,
 604,800 s and 691,200 s back (fetched only, not posted).
-- Sigma is the fixed fallback (Benchmarks 404). Phoenix is unavailable (D39).
+- Sigma is the fixed fallback (Benchmarks 404). Phoenix: only a display-only mainnet mark is read (D90); no Phoenix
+  position is read, so perp inputs stay MANUAL.
+
+## Autopilot shield paid out: arm → auto_buy → trigger → claim (2026-12-04/05)
+The shield bought by the Autopilot agent in section 9 (position `C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp`,
+24h Down, strike $60.55, payout 5 TEST USDC, owner "UI test wallet (project)") was touched and paid:
+
+| Step | Signature | Decoded (scripts/show_tx.ts, err=null) |
+|---|---|---|
+| Trigger (keeper watcher, 2026-12-04 20:29:35 UTC, slot 529504065) | `pAqNmvJvH16JJRbFiDQWfosWMhoAFLC4XcZadSmtG7uV6JCWAdsKsJZ3EXNzHQNhZSFq1L1F68c3q5uH2xnqLQx` | PositionTriggered price 6048500000e-8 ($60.485 ≤ $60.55), publish_time 1796416171 inside purchase_ts 1796414672 … expiry_ts 1796496871 |
+| Claim (`APP_URL=https://tripwire-devnet.vercel.app npx tsx scripts/ui_claim.ts`, the app Claim route, 2026-12-05 09:52:42 UTC, slot 529704569) | `pr9G41e2VMT9KGeBHL8W3Y1os5S9XdUuFPa7YQ5jdKzLjDqZTSMm3or8m32aK4bUMVtM67UpoYKp4QeG2xX7S3c` | PayoutClaimed 5000000 |
+
+Checks afterwards: owner TEST USDC 998.623044 → 1003.623044 (+5.000000 exactly); proof explorer
+`/api/positions/C3ccd8fS…` status Claimed, window inside ✓, touch ✓, confidence ✓; buy and trigger fee-paid by
+"keeper wallet", claim signed by "UI test wallet (project)". The position stayed Triggered (unclaimed) from
+2026-12-04 20:29 to 2026-12-05 09:52 UTC, because only the owner can claim. Owner and agent are project wallets,
+not users.
