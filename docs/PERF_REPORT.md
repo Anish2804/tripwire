@@ -410,3 +410,17 @@ under 12 px); the wide landing tables stack into cards below 640 px.
 `perf/lh.mjs` on `/` only, 4 runs, local `next start`: mobile 98, 91, 99, 99 (LCP 871–899 ms; the 91 run had TBT
 368 ms, and the animation adds no JavaScript), desktop 100, 99, 100, 100 (LCP 242–263 ms). CLS 0 in all runs.
 Before D114 (same setup): mobile 94–99, LCP about 900 ms. `perf/responsive.mjs`: 36 of 36 views pass.
+
+## D115: scroll/hover motion, simulator, quadrant, footer, Dec 6
+
+Local `next start`, `perf/lh.mjs`, 2 runs × 6 routes (other routes): mobile 93–100, desktop 100, CLS 0; JS per route
++2.6 KB (141.6 KB). Home only, after `content-visibility` on below-fold rows: mobile 88, 98, 92, 90 (LCP 1,007–1,147
+ms, TBT 168–398 ms), desktop 100 ×4 (LCP 300–314 ms). D114 on the same setup: mobile 91–99, LCP 871–899 ms. So the
+home page pays about 110–150 ms of simulated mobile LCP for the extra content (HTML 206 → 246 KB raw, 36 → 44 KB
+gzip; locally the gzip page needs one more simulated round trip). Long-task tracing under 4x CPU throttle showed the
+same single hydration task with all motion on, the marquee off, or all motion off: the motion itself costs no
+main-thread time.
+Live (Vercel, brotli 33.6 KB), 4 runs, network noisy at the time (unchanged /trade scored 83–97 in the same batch):
+home mobile 80 (first run after deploy), 92, 91, 98; desktop 99, 100, 100, 100. CLS 0 in every run except the
+first desktop request after the deploy (0.0345); 9 further live runs (5 desktop, 4 mobile) gave CLS 0.
+`perf/responsive.mjs`: 36 of 36 views pass.
