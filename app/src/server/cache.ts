@@ -1,9 +1,10 @@
 // 30-second in-memory cache with in-flight de-duplication, and the LIVE -> SNAPSHOT fallback.
 // The SOL/USD price alone is re-read every 5 s (one getAccountInfo), so the breaker badge tracks the chain:
 // with a 30 s price, a feed the keeper had already refreshed could still be shown as STALE_ORACLE.
-import { Connection } from "@solana/web3.js";
+import { Connection, type ConnectionConfig } from "@solana/web3.js";
 import * as c from "../../../scripts/lib/client";
 import { Inputs, readLiveInputs, readSnapshot } from "./inputs";
+import { failoverFetch, type FailoverState } from "../../../scripts/lib/rpc";
 
 export const CACHE_MS = 30_000;
 export const ORACLE_CACHE_MS = 5_000;
@@ -11,12 +12,19 @@ const GENESIS_DEVNET = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
 
 let conn: Connection | null = null;
 let genesisOk: Promise<void> | null = null;
+/** Failover counters for /api/health (null until the first connection). */
+export let rpcFailover: FailoverState | null = null;
 
 /** Devnet connection from RPC_URL / WS_URL (.env). Refuses any non-devnet cluster (ADDENDUM A16). */
 export async function devnet(): Promise<Connection> {
   if (!conn) {
     c.loadEnv();
-    conn = new Connection(c.requireEnv("RPC_URL"), { commitment: "confirmed", wsEndpoint: process.env.WS_URL });
+    const f = failoverFetch();
+    rpcFailover = f.state;
+    conn = new Connection(c.requireEnv("RPC_URL"), {
+      commitment: "confirmed", wsEndpoint: process.env.WS_URL, disableRetryOnRateLimit: true,
+      fetch: f.fetch as unknown as ConnectionConfig["fetch"],
+    });
   }
   const cn = conn;
   genesisOk ??= cn.getGenesisHash().then((g) => { if (g !== GENESIS_DEVNET) throw new Error("RPC_URL is not devnet"); });

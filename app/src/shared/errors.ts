@@ -51,6 +51,7 @@ export const PLAIN: Record<string, string> = {
   WrongPriceAccount: "Buys must use the official Pyth SOL/USD price account. Nothing was charged.",
   FeedIdImmutable: "A market's price feed cannot be changed once it exists.",
   ConfidenceTightenedWithOpenPositions: "The price-confidence limit cannot be tightened while shields are open, because that could block payouts.",
+  InsufficientFees: "That is more than the fees collected so far.",
 };
 
 const BY_CODE = new Map<number, string>((idl as { errors: { code: number; name: string }[] }).errors.map((e) => [e.code, e.name]));

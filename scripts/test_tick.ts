@@ -3,7 +3,7 @@ import assert from "assert";
 import { ComputeBudgetProgram, Keypair, PublicKey, Transaction } from "@solana/web3.js";
 import * as c from "./lib/client";
 import { LADDER, MIN_TIER_REFRESH_SECS, needsRefresh, strikeFor } from "./lib/ladder";
-import { expireDue, ladderBatch, secretMatches } from "./lib/tick";
+import { expireDue, ladderBatch, nearStrike, secretMatches, WICK_STEP_SECS, WICK_WINDOW_SECS, wickSampleTimes } from "./lib/tick";
 import type { PositionRow, SeriesRow } from "./lib/chain";
 
 const tier = (l: string) => LADDER.find((t) => t.label === l)!;
@@ -39,6 +39,20 @@ const sm = new Map([[s.key.toBase58(), s]]);
 assert.equal(expireDue([pos("Active"), pos("Triggered")], sm, 3_600, now).length, 1);
 assert.equal(expireDue([pos("Active")], sm, 3_600, now - 1n).length, 0, "one second early");
 
+// ---- wick scan: sample grid and near-strike filter
+const g1 = wickSampleTimes(null, now);
+assert.equal(g1.length, Number(WICK_WINDOW_SECS / WICK_STEP_SECS), "first scan covers the window");
+assert.equal(g1[g1.length - 1], now); assert.ok(g1[0] > now - WICK_WINDOW_SECS);
+assert.deepEqual(wickSampleTimes(now - 10n, now), [now - 8n, now - 4n, now], "resumes after the last scan, never repeats it");
+assert.equal(wickSampleTimes(now - 3_600n, now).length, g1.length, "a long gap is capped to the window");
+assert.deepEqual(wickSampleTimes(now, now), [], "nothing new");
+const near = (strike: bigint, status: "Active" | "Triggered" = "Active") => {
+  const se = { ...s, key: Keypair.generate().publicKey, strike };
+  return nearStrike([{ ...pos(status), series: se.key }], new Map([[se.key.toBase58(), se]]), spot).length;
+};
+assert.equal(near(59_100_000n), 1, "1.5% below spot"); assert.equal(near(59_099_999n), 0, "just over 1.5%");
+assert.equal(near(60_900_000n), 1, "1.5% above spot"); assert.equal(near(59_500_000n, "Triggered"), 0, "only Active");
+
 // ---- secret check
 assert.equal(secretMatches("a-long-secret-value-1234", "a-long-secret-value-1234"), true);
 assert.equal(secretMatches("a-long-secret-value-1235", "a-long-secret-value-1234"), false);
@@ -58,4 +72,4 @@ tx.sign(keeper);
 const size = tx.serialize().length;
 assert.ok(size <= 1_232, `24h batch transaction is ${size} bytes`);
 
-console.log(`keeper tick OK: ladder batch order and ids, refresh rule, expiry rule, secret check; 24h batch = one ${size}-byte transaction`);
+console.log(`keeper tick OK: ladder batch order and ids, refresh rule, expiry rule, secret check, wick-scan grid; 24h batch = one ${size}-byte transaction`);

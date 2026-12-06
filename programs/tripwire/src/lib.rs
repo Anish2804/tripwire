@@ -180,6 +180,41 @@ pub mod tripwire {
         Ok(())
     }
 
+    /// Admin: move collected fees out of fee_token (audit 2 #13). Fees are never part of the vault's collateral
+    /// (locked_usdc and the solvency invariants only count vault_token), so this cannot touch money owed to buyers.
+    pub fn withdraw_fees(ctx: Context<WithdrawFees>, amount: u64) -> Result<()> {
+        require!(amount > 0, TripwireError::InvalidConfig);
+        require!(amount <= ctx.accounts.fee_token.amount, TripwireError::InsufficientFees);
+        let seeds: &[&[u8]] = &[VAULT_SEED, &[ctx.accounts.vault_state.bump]];
+        token::transfer_checked(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.key(),
+                TransferChecked {
+                    from: ctx.accounts.fee_token.to_account_info(),
+                    mint: ctx.accounts.usdc_mint.to_account_info(),
+                    to: ctx.accounts.admin_token.to_account_info(),
+                    authority: ctx.accounts.vault_state.to_account_info(),
+                },
+                &[seeds],
+            ),
+            amount,
+            USDC_DECIMALS,
+        )?;
+        ctx.accounts.fee_token.reload()?;
+        emit!(FeesWithdrawn { amount, fee_balance: ctx.accounts.fee_token.amount });
+        Ok(())
+    }
+
+    /// Admin: replace the keeper key (audit 2 #14), e.g. if it leaks. The keeper only creates ladder series;
+    /// existing Autopilot rules keep the agent their owner named.
+    pub fn set_keeper(ctx: Context<AdminOnly>, keeper: Pubkey) -> Result<()> {
+        require!(keeper != Pubkey::default(), TripwireError::InvalidConfig);
+        let old = ctx.accounts.vault_state.keeper;
+        ctx.accounts.vault_state.keeper = keeper;
+        emit!(KeeperSet { old, new: keeper });
+        Ok(())
+    }
+
     /// Buy fixed-payout touch protection. All SPEC buy rules are enforced in buy::execute_buy.
     pub fn buy_shield(mut ctx: Context<BuyShield>, payout: u64, max_cost: u64, nonce: u64) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
@@ -519,6 +554,23 @@ pub struct CreateSeries<'info> {
 }
 
 #[derive(Accounts)]
+pub struct WithdrawFees<'info> {
+    pub admin: Signer<'info>,
+    #[account(seeds = [VAULT_SEED], bump = vault_state.bump,
+        has_one = admin @ TripwireError::NotAdmin)]
+    pub vault_state: Account<'info, VaultState>,
+    #[account(address = vault_state.usdc_mint @ TripwireError::WrongMint)]
+    pub usdc_mint: Account<'info, Mint>,
+    #[account(mut, address = vault_state.fee_token)]
+    pub fee_token: Account<'info, TokenAccount>,
+    #[account(mut,
+        constraint = admin_token.mint == vault_state.usdc_mint @ TripwireError::WrongMint,
+        constraint = admin_token.owner == admin.key() @ TripwireError::NotAdmin)]
+    pub admin_token: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[derive(Accounts)]
 pub struct AdminOnly<'info> {
     pub admin: Signer<'info>,
     #[account(mut, seeds = [VAULT_SEED], bump = vault_state.bump,
@@ -695,6 +747,18 @@ pub struct SeriesCreated {
 #[event]
 pub struct PausedSet {
     pub paused: bool,
+}
+
+#[event]
+pub struct FeesWithdrawn {
+    pub amount: u64,
+    pub fee_balance: u64,
+}
+
+#[event]
+pub struct KeeperSet {
+    pub old: Pubkey,
+    pub new: Pubkey,
 }
 
 #[derive(Accounts)]

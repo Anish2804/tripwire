@@ -47,3 +47,18 @@ export function eligibleSeries<S extends Pick<Series, "kind" | "strike" | "expir
   }
   return out.sort((a, b) => (a.quote.total < b.quote.total ? -1 : a.quote.total > b.quote.total ? 1 : 0));
 }
+
+/**
+ * Keeper-side fire cap (audit 2 #7). Each auto_buy makes the keeper wallet pay the new Position's rent, and TEST
+ * USDC is free, so a stream of throwaway rules could drain keeper SOL. The program allows any number of fires; the
+ * hosted keeper stops firing once this many Autopilot buys happened in the last hour. Counted from chain: Active
+ * positions bought in the last hour by an owner whose rule (with this keeper as agent) has fired. A fired shield
+ * that already triggered is not Active, so this can undercount slightly; it still bounds the drain.
+ */
+export const AUTOPILOT_FIRES_PER_HOUR = 6;
+export function autopilotFiresLastHour(
+  rules: { owner: { toBase58(): string }; fired: boolean }[], active: { owner: { toBase58(): string }; purchase_ts: bigint }[], now: bigint,
+): number {
+  const firedOwners = new Set(rules.filter((r) => r.fired).map((r) => r.owner.toBase58()));
+  return active.filter((p) => firedOwners.has(p.owner.toBase58()) && now - p.purchase_ts < 3_600n).length;
+}

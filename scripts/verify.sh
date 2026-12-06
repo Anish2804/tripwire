@@ -36,6 +36,7 @@ npx tsx scripts/test_vol.ts
 npx tsx scripts/test_custom.ts
 npx tsx scripts/test_faucet.ts
 npx tsx scripts/test_tick.ts
+npx tsx scripts/test_rpc.ts
 
 if [ "${VERIFY_SKIP_APP:-0}" != "1" ]; then
   step "app typecheck + Next.js production build"

@@ -88,7 +88,9 @@ export default function TradePage() {
   const feedBusy = useRef(false);
   const history = usePriceHistory(m ?? null);
   const [kind, setKind] = useState<"Down" | "Up">("Down");
-  const [tier, setTier] = useState<Tier>("1h");
+  // Opens on Sleep 8h (audit 2 #12): its default strike is a few percent away, so the first price shown is a small
+  // share of the payout, not the ~50% of a 1h strike 0.6% away.
+  const [tier, setTier] = useState<Tier>("8h");
   const [sel, setSel] = useState<string | null>(null);
   const [pendingSel, setPendingSel] = useState<string | null>(null); // a custom strike just added, until /api/markets lists it
   const [payoutStr, setPayoutStr] = useState("100");
@@ -100,7 +102,7 @@ export default function TradePage() {
   const step = tx.label;
   const [result, setResult] = useState<{ signature: string; position?: string } | null>(null);
   const [buyErr, setBuyErr] = useState<{ error: string; message: string } | null>(null);
-  // First load only: if the default (1h drop) has no buyable strike, open on the nearest expiry/direction that has
+  // First load only: if the default (8h drop) has no buyable strike, open on the nearest expiry/direction that has
   // one. Done during render (React re-renders before painting), so the first painted frame is already final: no shift.
   const [picked, setPicked] = useState(false);
   const [autoNote, setAutoNote] = useState<string | null>(null);

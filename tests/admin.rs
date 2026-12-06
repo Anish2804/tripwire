@@ -221,6 +221,68 @@ fn p2_feed_id_is_immutable_and_confidence_cannot_tighten_with_open_positions() {
 }
 
 #[test]
+fn withdraw_fees_moves_only_fees_and_only_for_the_admin() {
+    // audit 2 #13: fees were stuck in fee_token; collateral (vault_token, locked) must stay untouched.
+    let mut h = Harness::new();
+    let admin_token = h.setup_vault(10_000 * USDC);
+    let admin = h.admin.insecure_clone();
+    let series = h.series(Kind::Down, 95_000_000, START_TS + 86_400);
+    let (buyer, buyer_token) = h.user(1_000 * USDC);
+    let px = h.sol_price(100_000_000, h.now() - 1);
+    h.buy(&buyer, &buyer_token, &series, &px, 100 * USDC, u64::MAX, 0).expect("buy");
+    let fees = h.balance(&fee_token_pda());
+    assert!(fees > 0, "the buy paid a fee");
+    let (vault_before, locked_before) = (h.balance(&vault_token_pda()), h.vault().locked_usdc);
+
+    let ix = h.ix_withdraw_fees(&admin.pubkey(), &admin_token, fees + 1);
+    expect_err(h.send(&[ix], &admin, &[]), "InsufficientFees");
+    let ix = h.ix_withdraw_fees(&admin.pubkey(), &admin_token, 0);
+    expect_err(h.send(&[ix], &admin, &[]), "InvalidConfig");
+    let attacker = Kp::new();
+    h.svm.airdrop(&attacker.pubkey(), 10_000_000_000).unwrap();
+    let t = h.token_account(&h.usdc_mint.clone(), &attacker.pubkey(), 0);
+    let ix = h.ix_withdraw_fees(&attacker.pubkey(), &t, 1);
+    expect_err(h.send(&[ix], &attacker, &[]), "NotAdmin");
+    let ix = h.ix_withdraw_fees(&admin.pubkey(), &t, 1);
+    expect_err(h.send(&[ix], &admin, &[]), "NotAdmin"); // destination must be the admin's own account
+
+    let before = h.balance(&admin_token);
+    let ix = h.ix_withdraw_fees(&admin.pubkey(), &admin_token, fees);
+    let meta = h.send(&[ix], &admin, &[]).expect("withdraw_fees");
+    assert!(meta.logs.iter().any(|l| l.starts_with("Program data: ")), "FeesWithdrawn event");
+    h.fees_withdrawn += fees;
+    assert_eq!(h.balance(&admin_token), before + fees);
+    assert_eq!(h.balance(&fee_token_pda()), 0);
+    assert_eq!((h.balance(&vault_token_pda()), h.vault().locked_usdc), (vault_before, locked_before), "collateral untouched");
+    h.assert_invariants();
+}
+
+#[test]
+fn set_keeper_replaces_the_series_authority_admin_only() {
+    // audit 2 #14: a leaked keeper key can be replaced without redeploying.
+    let mut h = Harness::new();
+    h.setup_vault(0);
+    let (admin, old) = (h.admin.insecure_clone(), h.keeper.insecure_clone());
+    let new = Kp::new();
+    h.svm.airdrop(&new.pubkey(), 10_000_000_000).unwrap();
+    let ix = h.ix_set_keeper(&old.pubkey(), new.pubkey());
+    expect_err(h.send(&[ix], &old, &[]), "NotAdmin");
+    let ix = h.ix_set_keeper(&admin.pubkey(), anchor_lang::prelude::Pubkey::default());
+    expect_err(h.send(&[ix], &admin, &[]), "InvalidConfig");
+    let ix = h.ix_set_keeper(&admin.pubkey(), new.pubkey());
+    h.send(&[ix], &admin, &[]).expect("set_keeper");
+    assert_eq!(h.vault().keeper, new.pubkey());
+
+    let m = sol_market();
+    let expiry = START_TS + 3_600;
+    let ix = h.ix_create_series(&old.pubkey(), &m, &series_pda(&m, 0), 0, Kind::Down, 62_000_000, expiry);
+    expect_err(h.send(&[ix], &old, &[]), "NotAdminOrKeeper");
+    let ix = h.ix_create_series(&new.pubkey(), &m, &series_pda(&m, 0), 0, Kind::Down, 62_000_000, expiry);
+    h.send(&[ix], &new, &[]).expect("new keeper creates a series");
+    h.assert_invariants();
+}
+
+#[test]
 fn upsert_market_refused_for_non_admin() {
     // A14 #32 (upsert_market)
     let mut h = Harness::new();

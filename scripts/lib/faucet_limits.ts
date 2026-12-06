@@ -1,10 +1,13 @@
 // Faucet limits read from chain (D103), so they hold across every server instance without a database (SPEC 14):
 //  - per wallet: no second drip within an hour (a transaction in the wallet's history signed by the faucet wallet);
-//  - global: at most GLOBAL_PER_MINUTE / GLOBAL_PER_HOUR transactions touching the faucet wallet (caps draining).
+//  - global: at most GLOBAL_PER_MINUTE / GLOBAL_PER_HOUR / GLOBAL_PER_DAY transactions touching the faucet wallet.
+//    The day cap keeps the faucet alive through judging (audit 2 #6): 4.6 SOL / (20 x 0.02 SOL) is about 11.5 days
+//    even if someone drains it with fresh wallets every day from 2026-12-06.
 // Pure decision function here; the server reads the signatures and passes block times in.
 export const WALLET_COOLDOWN_SECS = 3_600;
 export const GLOBAL_PER_MINUTE = 5;
-export const GLOBAL_PER_HOUR = 30;
+export const GLOBAL_PER_HOUR = 10;
+export const GLOBAL_PER_DAY = 20;
 
 export type LimitVerdict = { ok: true } | { ok: false; status: number; error: string; message: string };
 
@@ -20,5 +23,7 @@ export function faucetVerdict(faucetTxTimes: number[], walletDripTimes: number[]
     return { ok: false, status: 429, error: "FaucetBusy", message: "The faucet is busy right now (a few drips a minute for everyone). Try again in a minute." };
   if (faucetTxTimes.filter((t) => nowS - t < 3_600).length >= GLOBAL_PER_HOUR)
     return { ok: false, status: 429, error: "FaucetHourlyCap", message: "The faucet has reached its hourly limit for everyone. Try again later, or ask the team for test funds." };
+  if (faucetTxTimes.filter((t) => nowS - t < 86_400).length >= GLOBAL_PER_DAY)
+    return { ok: false, status: 429, error: "FaucetDailyCap", message: "The faucet has reached its daily limit for everyone (it is shared by all testers until judging ends). Try again tomorrow, or ask the team for test funds." };
   return { ok: true };
 }

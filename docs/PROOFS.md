@@ -290,3 +290,18 @@ not users.
   `WrongPriceAccount` case, a genuine price account at another address, is covered by the LiteSVM tests);
   upsert_market with another feed id refused `FeedIdImmutable`; max_conf_bps 100 -> 99 with 5 active shields refused
   `ConfidenceTightenedWithOpenPositions`; unchanged values ok (9,011 CU).
+
+## Upgrade 4 (2026-12-06, D112, asked for by the user: "whatever u can solve, solve that")
+- Adds `withdraw_fees` (admin; fee_token only, `InsufficientFees`) and `set_keeper` (admin). No account layout
+  changed. 79 Rust tests pass on it (2 new).
+- `solana program deploy --buffer ~/keys/upgrade-buffer-4.json --upgrade-authority admin` (0.6 SOL lent by the keeper
+  wallet, 0.56 returned): signature
+  `2ANDD84mjhmr5heK1MTrZkPyt8e2qQSHdGKG3BNH3kxDGgaNTJeopionazj1iZQeSTxcnWrDof3yvY4fhnh97ZuD`, slot 530175979.
+  ProgramData extended to 504,888 bytes by the CLI. Buffer closed.
+- Binary sha256 `b005c4ef582da7bb0b348e4bc9bd3ea8de2aaabf62c9ddd0a5d9cbfcb6d86c0d`, identical for the local build and
+  `solana program dump`.
+- Post-upgrade on devnet: `withdraw_fees` of 0.01 TEST USDC by the admin, sent:
+  `3T5nKbwGtZnTD2E7yqWPxv3V1vqoi8R6e8AfGCryX5goHQBWEhmnprikyDmsz9TfkvXQNEYMymKCRF2G1nGKbpiH` (fee_token $0.310409 ->
+  $0.300409; vault_token unchanged at $50,003.454077). Simulated: withdraw_fees by a non-admin refused `NotAdmin`,
+  more than collected refused `InsufficientFees`; set_keeper by a non-admin refused `NotAdmin`; set_keeper to the
+  current keeper ok (4,679 CU; not sent, the keeper key is unchanged).

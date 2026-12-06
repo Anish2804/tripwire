@@ -3,7 +3,7 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { PublicKey } from "@solana/web3.js";
-import { devnet, getInputs } from "./cache";
+import { devnet, getInputs, rpcFailover } from "./cache";
 import { deployment } from "./wallets";
 import { breakerOf, nowFor, oracleAgeSecs } from "./markets";
 import { tierOf } from "../../../scripts/lib/ladder";
@@ -116,6 +116,8 @@ export async function buildHealth() {
       account: inputs.oracle.account, publish_time: inputs.oracle.publish_time.toString(),
       age_seconds: oracleAgeSecs(inputs, now).toString(), fully_verified: inputs.oracle.full,
     },
+    rpc: { failovers_to_public_devnet: rpcFailover?.failovers ?? 0, last_reason: rpcFailover?.lastReason ?? null,
+      using_fallback_now: rpcFailover ? Date.now() < rpcFailover.primaryDownUntil : false },
     hermes: { key_configured: Boolean(process.env.PYTH_API_KEY), note: "Not polled by health checks (key quota); see POST /api/hermes/update." },
     keeper,
   };

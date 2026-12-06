@@ -238,7 +238,8 @@ Pyth accounts touched by each of the 3 claims: 0, 0, 0. Refused attack log: `Pro
 <!-- PROOF TABLE END -->
 
 Rows before 18:44 UTC ran on the first deployed binary, before two upgrades that added the shared buy path and
-then Autopilot. All rows above predate upgrade 3 (2026-12-06, D110: buy price pinning, age buffer, feed-id lock);
+then Autopilot. All rows above predate upgrades 3 (2026-12-06, D110: buy price pinning, age buffer, feed-id lock) and 4 (D112:
+withdraw_fees, set_keeper);
 [docs/PROOFS.md](docs/PROOFS.md) lists each upgrade with its sha256. Farm rows are the project's own
 bot ("keeper test wallet"), not users. "UI test wallet (project)" is a
 project-controlled wallet that signed through the app's own routes, the way a browser wallet would. Full details:
@@ -254,9 +255,10 @@ npm run verify
 
 It needs no keys, no funds and no RPC. It runs:
 - the Anchor build, and a check that the committed IDL matches it;
-- the TypeScript typecheck and seven TypeScript test scripts: math parity (1,213 vectors), ladder grouping,
-  Autopilot logic, feed-refresh rules, health keeper-duty rules, Phoenix mark parsing and money formatting
-  (costs round up);
+- the TypeScript typecheck and twelve TypeScript test scripts: math parity (1,213 vectors), ladder grouping,
+  Autopilot logic and fire cap, feed-refresh rules, health keeper-duty rules, Phoenix mark parsing, money formatting
+  (costs round up), volatility, custom strikes, faucet limits, the keeper pass (incl. the wick-scan grid) and RPC
+  failover;
 - the app typecheck and Next.js production build;
 - all Rust tests in LiteSVM against the real compiled program.
 
@@ -287,13 +289,13 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 | Suite | Passed |
 |---|---:|
 | pricing (vs Python/scipy reference) | 12 |
-| admin, setup, happy paths, events, feed-id and confidence locks (D110) | 21 |
+| admin, setup, happy paths, events, feed-id and confidence locks (D110), withdraw_fees and set_keeper (D112) | 23 |
 | refusals (SPEC 1–20, 29–31, each refused with its named error), the full lifecycle, buy price pinning and age buffer (D110) | 29 |
-| SPEC 32 (non-admin calls an admin instruction) is covered in the admin suite above: `init_vault`, `fund_vault`, `withdraw_free`, `upsert_market` and `set_paused` are each refused for a non-admin signer | (in admin 21) |
+| SPEC 32 (non-admin calls an admin instruction) is covered in the admin suite above: `init_vault`, `fund_vault`, `withdraw_free`, `upsert_market`, `set_paused`, `withdraw_fees` and `set_keeper` are each refused for a non-admin signer | (in admin 23) |
 | autopilot (SPEC's 8 + 6 more) | 14 |
 | fuzz: 300 random sequences × 40 steps, I1–I5 after every step | 1 |
-| **Rust total** | **77**, 0 failed |
-| TypeScript: math parity (1,213 vectors + the first devnet buy), ladder grouping, Autopilot logic, feed-refresh rules, health keeper-duty rules, Phoenix mark parsing | 6 scripts pass |
+| **Rust total** | **79**, 0 failed |
+| TypeScript: the 12 scripts listed above (the 6 recorded on `/proof`: math parity incl. the first devnet buy, ladder grouping, Autopilot logic, feed-refresh rules, health keeper-duty rules, Phoenix mark parsing) | 12 scripts pass |
 
 ## Labels used in the app
 
@@ -305,7 +307,7 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 
 ## What's real
 
-- Anchor program on Solana devnet (13 instructions). The proof table lists the ones exercised on devnet;
+- Anchor program on Solana devnet (15 instructions). The proof table lists the ones exercised on devnet;
   `withdraw_free` and `set_paused` are covered by tests only.
 - Live Pyth SOL/USD feed, checked on chain at buy and trigger.
 - Permissionless trigger, used by the keeper and by the app route with the keeper stopped.
@@ -360,13 +362,22 @@ perp venue.
   2026-12-06: with no keeper process running, the scheduled pass rolled the 1h ladder at 15:33 UTC in one transaction
   ([3bVTTuM1ZB…](https://solscan.io/tx/3bVTTuM1ZBhyQ6MfJHiRBbAZrfLtBS71RANPocDxU7pppASyKFVx2YjveyTYeFhHp7cWMA3KrWyzTkUmM7Zdckfh?cluster=devnet)). If both
   stop calling it, the keeper stops; anyone with the secret can also call it by hand.
+- The keeper pass stops making Autopilot buys after 6 in an hour (D112). Each Autopilot buy makes the keeper wallet
+  pay the new position's rent, so this bounds what throwaway rules could cost it. Rules over the cap are retried on
+  the next pass, so a rule can fire a little later than its danger price in that case.
+- The app's server reads devnet through a dedicated RPC (Helius). If it answers 401/403/429/5xx or cannot be
+  reached, the same request goes to the public devnet RPC and Helius is skipped for 60 s (D112); `/api/health`
+  shows how many times that happened (`rpc.failovers_to_public_devnet`).
 
 ## Limitations
 
 - Devnet only, SOL/USD only, admin-funded vault, σ a fixed 80% default.
-- The keeper pass checks for touches about once a minute, not every 2 s (the devnet push feed itself updates
-  about every 31 s). A wick shorter than that can be missed by the keeper; the Trigger button and anyone else can
-  still prove it until expiry + 1 h.
+- The keeper pass reads the push feed about once a minute, not every 2 s (the devnet push feed itself updates
+  about every 31 s). Between passes, for shields whose strike is within 1.5% of spot, it also samples signed Hermes
+  prices every 4 s since the previous pass and triggers with any sample that touched, posting that signed update
+  (D112). A wick shorter than 4 s between samples can still be missed by the keeper; the Trigger button and anyone
+  else can still prove it until expiry + 1 h. This uses about 16 Hermes requests a minute while such shields are
+  open; the Hermes key's quota is [UNVERIFIED], and the scan pauses for 10 minutes after any Hermes error.
 - When Pyth's own devnet pusher stalls, the once-a-minute keeper pass lets the SOL/USD price age past the 60 s buy
   limit for up to about a minute (seen 2026-12-06: 64-73 s, then refreshed). During that time /api/health returns
   503 (STALE_ORACLE); pressing Buy or opening /trade refreshes the price first, so buying still works. The old
@@ -383,7 +394,7 @@ perp venue.
   no older than 90 s (the keeper refreshes it after 30 s). Otherwise it reports `not_keeping_up` and lists the
   problems. `ok` is true only when that holds and buying is open (breaker LIVE); otherwise HTTP 503.
 - Faucet limits are read from chain (D103), so every Vercel instance enforces them: one drip per wallet per hour,
-  5 a minute and 30 an hour for everyone, and no drip to a wallet that already holds 0.02 SOL and 1,000 TEST
+  5 a minute, 10 an hour and 20 a day for everyone (the day cap keeps it funded until judging ends), and no drip to a wallet that already holds 0.02 SOL and 1,000 TEST
   USDC. Only the extra per-IP minute limit is in memory.
 - Until 2026-12-06 the app and keeper used Solana's public devnet RPC (`api.devnet.solana.com`), which rate-limits
   by IP. On 2026-12-05, during six parallel test runs, the live app got `429 Connection rate limits exceeded` on two

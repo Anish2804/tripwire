@@ -3,7 +3,8 @@
 // (keeper/*.ts); differences:
 //  - a ladder tier is created in ONE transaction (all its create_series instructions), so a tier is never left
 //    half-built by a timeout (needsRefresh waits for expiry on a partial batch);
-//  - touches are checked once per tick (about every 60 s) against the push-feed account, not every 2 s;
+//  - touches are checked once per tick (about every 60 s) against the push-feed account, not every 2 s; between
+//    ticks, a wick scan samples signed Hermes prices every WICK_STEP_SECS for positions near their strike (below);
 //  - no measured sigma (it needs hours of persisted samples): the market keeps its on-chain sigma.
 // No local files, no logger: everything that happened is returned in the report.
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
@@ -13,8 +14,8 @@ import * as c from "./client";
 import * as m from "./math";
 import { listPositions, listRules, listSeries, PositionRow, readState, SeriesRow, sendIxs, touchVerdict, TxFailed } from "./chain";
 import { LADDER, latestGroups, needsRefresh, strikeFor, Tier } from "./ladder";
-import { eligibleSeries, inDangerZone, ruleState } from "./autopilot";
-import { triggerIx } from "./trigger";
+import { AUTOPILOT_FIRES_PER_HOUR, autopilotFiresLastHour, eligibleSeries, inDangerZone, ruleState } from "./autopilot";
+import { fetchHermes, triggerIx, triggerViaHermes } from "./trigger";
 
 /** Constant-time check of the scheduler's secret header. Empty or missing secrets never match. */
 export function secretMatches(given: string | null | undefined, expected: string | undefined): boolean {
@@ -36,6 +37,39 @@ export function expireDue(positions: PositionRow[], series: Map<string, SeriesRo
   return positions.filter((p) => {
     const s = series.get(p.series.toBase58());
     return p.status === "Active" && !!s && now >= s.expiry_ts + BigInt(graceSecs) + 5n;
+  });
+}
+
+/**
+ * Wick scan (audit 2 #9). The push feed is read once a minute and Pyth's devnet pusher posts about every 31 s, so a
+ * wick that touches a strike and recovers between two reads would never be paid. For Active positions whose strike is
+ * within WICK_SCAN_BPS of spot, the tick fetches signed Hermes updates for past seconds (GET /v2/updates/price/<t>,
+ * which returns the update published at that second) every WICK_STEP_SECS since the last scan, and if one touches,
+ * posts it and triggers with it (the same Hermes path as D106). A touch shorter than the step can still be missed.
+ * The scan is skipped for WICK_BACKOFF_MS after any Hermes error, to protect the key's quota.
+ */
+export const WICK_SCAN_BPS = 150n;
+export const WICK_STEP_SECS = 4n;
+export const WICK_WINDOW_SECS = 64n;
+export const WICK_BACKOFF_MS = 10 * 60_000;
+let wickScannedTo: bigint | null = null; // in memory: a fresh server instance rescans the last WICK_WINDOW_SECS
+let wickBackoffUntil = 0;
+
+/** Sample seconds in (from, to], WICK_STEP_SECS apart, ending at `to`; never more than the window. */
+export function wickSampleTimes(from: bigint | null, to: bigint): bigint[] {
+  const start = from === null || to - from > WICK_WINDOW_SECS ? to - WICK_WINDOW_SECS : from;
+  const out: bigint[] = [];
+  for (let t = to; t > start; t -= WICK_STEP_SECS) out.push(t);
+  return out.reverse();
+}
+
+/** Positions worth scanning: Active, and the strike within WICK_SCAN_BPS of spot. */
+export function nearStrike(positions: PositionRow[], series: Map<string, SeriesRow>, spot1e6: bigint): PositionRow[] {
+  return positions.filter((p) => {
+    const s = series.get(p.series.toBase58());
+    if (p.status !== "Active" || !s) return false;
+    const gap = s.strike > spot1e6 ? s.strike - spot1e6 : spot1e6 - s.strike;
+    return gap * 10_000n <= spot1e6 * WICK_SCAN_BPS;
   });
 }
 
@@ -107,6 +141,41 @@ export async function runTick(conn: Connection, keeper: Keypair, farm: Keypair |
     active = active.filter((p) => p.status === "Active");
   });
 
+  // 2b. wick scan: signed Hermes prices between ticks, for positions near their strike
+  await step("wick", async (s) => {
+    const apiKey = process.env.PYTH_API_KEY;
+    if (!apiKey) { s.skipped = "PYTH_API_KEY not set"; return; }
+    if (Date.now() < wickBackoffUntil) { s.skipped = "Hermes backoff after an error"; return; }
+    const to = nowS() - 2n; // Hermes may not have the last second yet
+    const near = nearStrike(active, byKey(), st.spot1e6);
+    if (!near.length) { wickScannedTo = to; return; }
+    const times = wickSampleTimes(wickScannedTo, to);
+    const sm = byKey();
+    const prices: c.PythPrice[] = [];
+    for (let i = 0; i < times.length; i += 4) {
+      if (over()) { s.skipped = "time budget used up"; break; }
+      const got = await Promise.all(times.slice(i, i + 4).map((t) => fetchHermes(apiKey, t)));
+      for (const h of got) {
+        if ("error" in h) { wickBackoffUntil = Date.now() + WICK_BACKOFF_MS; s.error = `hermes HTTP ${h.http}: ${h.error}`; return; }
+        const pp = h.parsed[0].price;
+        prices.push({ full: true, feedIdHex: h.parsed[0].id.replace(/^0x/, ""), price: BigInt(pp.price), conf: BigInt(pp.conf), expo: pp.expo, publishTime: BigInt(pp.publish_time), postedSlot: 0n });
+      }
+    }
+    wickScannedTo = to;
+    s.done.push({ scanned_seconds: times.length, from: times[0]?.toString(), to: to.toString(), near_strike: near.length });
+    for (const p of near) {
+      const se = sm.get(p.series.toBase58())!;
+      const hit = prices.find((px) => touchVerdict(p, se, px, st.market, st.vault.grace_secs, nowS()).ok);
+      if (!hit || over()) continue;
+      try {
+        const r = await triggerViaHermes(conn, keeper, p.key, apiKey, hit.publishTime);
+        if (r.status === "triggered") p.status = "Triggered";
+        s.done.push({ position: p.key.toBase58(), evidence_publish_time: hit.publishTime.toString(), price: hit.price.toString(), expo: hit.expo, result: r });
+      } catch (e) { s.done.push({ position: p.key.toBase58(), failed: msg(e) }); }
+    }
+    active = active.filter((p) => p.status === "Active");
+  });
+
   // 3. expire untouched positions after expiry + grace (several per transaction)
   await step("expire", async (s) => {
     const due = expireDue(active, byKey(), st.vault.grace_secs, nowS());
@@ -124,8 +193,10 @@ export async function runTick(conn: Connection, keeper: Keypair, farm: Keypair |
   await step("autopilot", async (s) => {
     const rules = await listRules(conn, keeper.publicKey);
     const now = nowS();
+    let fires = autopilotFiresLastHour(rules, active, now);
     for (const r of rules) {
       if (ruleState(r, now) !== "Armed" || !inDangerZone(r, st.spot1e6)) continue;
+      if (fires >= AUTOPILOT_FIRES_PER_HOUR) { s.done.push({ rule: r.key.toBase58(), not_bought: `keeper cap: ${fires} Autopilot buys in the last hour (max ${AUTOPILOT_FIRES_PER_HOUR}); retried next pass` }); continue; }
       if (over()) { s.skipped = "time budget used up; next tick continues"; return; }
       const cands = eligibleSeries(r, series, st.spot1e6, st.chainTime, {
         sigmaBps: BigInt(st.market.sigma_bps), locked: st.vault.locked_usdc, vaultBalance: st.vaultBalance,
@@ -147,6 +218,7 @@ export async function runTick(conn: Connection, keeper: Keypair, farm: Keypair |
           authority: c.authorityPda(), vault_token: c.vaultTokenPda(), fee_token: c.feeTokenPda(),
           position: c.positionPda(best.series.key, r.owner, nonce),
         }, { nonce })], [keeper], 200_000);
+        fires += 1;
         s.done.push({ rule: r.key.toBase58(), series: best.series.key.toBase58(), total: best.quote.total.toString(), signature: sig });
       } catch (e) { s.done.push({ rule: r.key.toBase58(), failed: msg(e) }); }
     }

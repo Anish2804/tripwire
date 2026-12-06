@@ -42,8 +42,8 @@ them. Revoke is one transaction from the wallet and works without our servers.
 
 - Program `TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif` on devnet. The proof table has 13 real signatures, from
   create_series through buy, a refused attack, trigger, claim, expire, Autopilot arm, auto_buy and revoke.
-- 73 Rust tests (LiteSVM, against the compiled program), including the refusal tests and 300 random fuzz
-  sequences with the invariants checked after every step, plus 7 TypeScript test scripts.
+- 79 Rust tests (LiteSVM, against the compiled program), including the refusal tests and 300 random fuzz
+  sequences with the invariants checked after every step, plus 12 TypeScript test scripts.
   `npm run verify` needs no keys, funds or RPC.
 - Pricing matches a Python/scipy reference on all 1,213 vectors, in Rust and TypeScript.
 - Fresh-wallet end-to-end runs through the live app: 6 of 7 runs completed faucet → buy → trigger → claim on
@@ -52,7 +52,7 @@ them. Revoke is one transaction from the wallet and works without our servers.
 
 ## What's not real
 
-TEST USDC on devnet (no value); the vault is admin-funded; volatility is measured by our own keeper from the Pyth price and written by a job holding the admin key (one key, also the upgrade authority); triggers in the proof
+TEST USDC on devnet (no value); the vault is admin-funded; volatility is a fixed 80% default set by the admin (not measured; one admin key, also the upgrade authority); triggers in the proof
 table come from our keeper test wallet and project test wallet, not independent users; not audited. It pays on a
 Pyth SOL/USD touch, not on a venue's liquidation event (basis risk). Protection bought close to the level is
 expensive.
@@ -70,7 +70,7 @@ One developer. MIT licensed.
 Tripwire: wick protection for SOL perp traders. Pick a SOL/USD level and expiry, pay a premium, and if a verified
 Pyth price touches the level before expiry, claim a fixed USDC payout. Max loss = premium. An Anchor program prices
 it with integer math, checks Pyth on chain, refuses proofs published before purchase, and lets anyone trigger.
-Claims read no oracle. 73 Rust tests + fuzz, live devnet app. Compensates a wick-out; does not stop liquidation.
+Claims read no oracle. 79 Rust tests + fuzz, live devnet app. Compensates a wick-out; does not stop liquidation.
 
 ## Tweet (one line)
 

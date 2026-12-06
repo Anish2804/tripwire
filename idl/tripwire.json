@@ -1026,6 +1026,56 @@
       "args": []
     },
     {
+      "name": "set_keeper",
+      "docs": [
+        "Admin: replace the keeper key (audit 2 #14), e.g. if it leaks. The keeper only creates ladder series;",
+        "existing Autopilot rules keep the agent their owner named."
+      ],
+      "discriminator": [
+        102,
+        94,
+        23,
+        78,
+        157,
+        222,
+        243,
+        214
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "vault_state"
+          ]
+        },
+        {
+          "name": "vault_state",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "keeper",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
       "name": "set_paused",
       "docs": [
         "Pause blocks only buys; trigger/claim/expire never check it."
@@ -1295,6 +1345,70 @@
       ]
     },
     {
+      "name": "withdraw_fees",
+      "docs": [
+        "Admin: move collected fees out of fee_token (audit 2 #13). Fees are never part of the vault's collateral",
+        "(locked_usdc and the solvency invariants only count vault_token), so this cannot touch money owed to buyers."
+      ],
+      "discriminator": [
+        198,
+        212,
+        171,
+        109,
+        144,
+        215,
+        174,
+        89
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "vault_state"
+          ]
+        },
+        {
+          "name": "vault_state",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "fee_token",
+          "writable": true
+        },
+        {
+          "name": "admin_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "withdraw_free",
       "docs": [
         "Admin can only move collateral that is not locked behind live positions (A5)."
@@ -1440,6 +1554,19 @@
       ]
     },
     {
+      "name": "FeesWithdrawn",
+      "discriminator": [
+        234,
+        15,
+        0,
+        119,
+        148,
+        241,
+        40,
+        21
+      ]
+    },
+    {
       "name": "FreeWithdrawn",
       "discriminator": [
         42,
@@ -1450,6 +1577,19 @@
         124,
         130,
         17
+      ]
+    },
+    {
+      "name": "KeeperSet",
+      "discriminator": [
+        116,
+        85,
+        200,
+        22,
+        76,
+        163,
+        56,
+        243
       ]
     },
     {
@@ -1801,6 +1941,11 @@
       "code": 6040,
       "name": "ConfidenceTightenedWithOpenPositions",
       "msg": "The confidence limit cannot be tightened while positions are open"
+    },
+    {
+      "code": 6041,
+      "name": "InsufficientFees",
+      "msg": "Amount exceeds the collected fees"
     }
   ],
   "types": [
@@ -1841,6 +1986,22 @@
       }
     },
     {
+      "name": "FeesWithdrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "fee_balance",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "FreeWithdrawn",
       "type": {
         "kind": "struct",
@@ -1852,6 +2013,22 @@
           {
             "name": "vault_balance",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KeeperSet",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "old",
+            "type": "pubkey"
+          },
+          {
+            "name": "new",
+            "type": "pubkey"
           }
         ]
       }

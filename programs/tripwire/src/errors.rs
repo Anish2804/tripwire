@@ -85,4 +85,6 @@ pub enum TripwireError {
     FeedIdImmutable,
     #[msg("The confidence limit cannot be tightened while positions are open")]
     ConfidenceTightenedWithOpenPositions,
+    #[msg("Amount exceeds the collected fees")]
+    InsufficientFees,
 }

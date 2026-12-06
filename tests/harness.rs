@@ -47,6 +47,8 @@ pub struct Harness {
     /// funded - withdrawn + sum(premium) - sum(payout of Claimed)  (catches any double payment, I3).
     pub funded: u64,
     pub withdrawn: u64,
+    /// Fees moved out by withdraw_fees (the fee account must equal sum(fee_paid) - this).
+    pub fees_withdrawn: u64,
     /// Successful claim count per position, as observed by the harness (I3).
     pub claims: std::collections::HashMap<Pubkey, u32>,
     /// Off for tests that move vault funds with raw instructions.
@@ -118,7 +120,7 @@ impl Harness {
         }
         let mut h = Harness {
             svm, admin, keeper, mint_authority, usdc_mint: Pubkey::default(), tracked_token_accounts: vec![],
-            positions: vec![], funded: 0, withdrawn: 0, claims: Default::default(), strict_ledger: true,
+            positions: vec![], funded: 0, withdrawn: 0, fees_withdrawn: 0, claims: Default::default(), strict_ledger: true,
             agents: vec![], agent_tokens: vec![],
         };
         // On devnet the deployer is the upgrade authority; LiteSVM leaves it None, so set it.
@@ -278,7 +280,7 @@ impl Harness {
         }
         assert_eq!(v.locked_usdc, locked, "I2 violated: locked != sum(payout of Active+Triggered)");
         assert_eq!(v.active_count, active, "active_count mismatch");
-        assert_eq!(self.balance(&fee_token_pda()), fees, "fee account != sum(fee_paid)");
+        assert_eq!(self.balance(&fee_token_pda()), fees - self.fees_withdrawn, "fee account != sum(fee_paid) - fees withdrawn");
         if self.strict_ledger {
             assert_eq!(
                 self.balance(&vault_token_pda()) as i128,
@@ -368,6 +370,30 @@ impl Harness {
                 system_program: system_program::ID,
             }
             .to_account_metas(None),
+        )
+    }
+
+    pub fn ix_withdraw_fees(&self, admin: &Pubkey, admin_token: &Pubkey, amount: u64) -> Instruction {
+        Instruction::new_with_bytes(
+            tripwire::ID,
+            &tripwire::instruction::WithdrawFees { amount }.data(),
+            tripwire::accounts::WithdrawFees {
+                admin: *admin,
+                vault_state: vault_pda(),
+                usdc_mint: self.usdc_mint,
+                fee_token: fee_token_pda(),
+                admin_token: *admin_token,
+                token_program: spl_token::ID,
+            }
+            .to_account_metas(None),
+        )
+    }
+
+    pub fn ix_set_keeper(&self, admin: &Pubkey, keeper: Pubkey) -> Instruction {
+        Instruction::new_with_bytes(
+            tripwire::ID,
+            &tripwire::instruction::SetKeeper { keeper }.data(),
+            tripwire::accounts::AdminOnly { admin: *admin, vault_state: vault_pda() }.to_account_metas(None),
         )
     }
 

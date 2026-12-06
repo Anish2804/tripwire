@@ -571,3 +571,22 @@ docs/PERF_REPORT.md.
   "failed to get block time for slot 530152464: Block not available for slot 530152464". readState now falls back
   to the wall clock when getBlockTime throws (it already did for null), and getInputs serves the last good live read
   (< 5 min) before the snapshot. The snapshot file was regenerated from devnet (2026-12-06, 556 series).
+
+## D112: fixes from audit 2 (2026-12-06 evening, asked for by the user: "whatever u can solve, solve that")
+- RPC failover (scripts/lib/rpc.ts): the app server's Connection uses a fetch that sends a request again to
+  `https://api.devnet.solana.com` when Helius answers 401/403/429/5xx or is unreachable, then skips Helius for 60 s.
+  Reason: the Helius free-tier quota is unknown to us and judging runs until Dec 17. web3.js's own 429 retry is
+  off for this Connection so the switch is immediate. Counters on /api/health (`rpc`).
+- Faucet day cap: 20 drips a day for everyone (hour cap lowered 30 -> 10). 4.6 SOL / (20 x 0.02 SOL) is about
+  11.5 days of worst-case draining from Dec 6, so the faucet lasts until judging ends.
+- Autopilot fire cap in the keeper pass: at most 6 auto_buys an hour (counted from chain: Active positions bought
+  in the last hour by owners of fired rules). Each auto_buy makes the keeper pay position rent; TEST USDC is free.
+  The program itself is unchanged here.
+- Wick scan in the keeper pass: for Active positions within 1.5% of spot, signed Hermes updates are fetched for
+  every 4th second since the last scan (at most 64 s back; GET /v2/updates/price/<t> returned the update published
+  at exactly <t> on 2026-12-06) and a touching one is posted and used to trigger (the D106 Hermes path). A
+  read-only live run fetched 16 samples in 1.6 s. 10-minute pause after any Hermes error (quota [UNVERIFIED]).
+- /trade opens on Sleep 8h instead of 1h, so the first price shown is not a 1h strike 0.6% away.
+- Program upgrade 4: `withdraw_fees` (admin; only fee_token, never vault_token, so collateral and invariants are
+  untouched; `InsufficientFees`) and `set_keeper` (admin; replaces the series authority, e.g. after a key leak).
+  2 new Rust tests (79 total); the harness fee ledger now subtracts withdrawn fees. Deployment: docs/PROOFS.md.
