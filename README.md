@@ -99,32 +99,155 @@ works even if our servers are offline.
 
 ## Architecture
 
-```
-                       Pyth SOL/USD PriceUpdateV2 (devnet push feed, Full verification)
-                                    │ read by buy_shield / auto_buy / trigger_position
-                                    ▼
- ┌──────────────┐  sign   ┌─────────────────────────────────────────────────────────┐
- │ Phantom /    │────────▶│ Tripwire program (Anchor 1.2.2)                         │
- │ Solflare     │         │  VaultState · Market · Series · Position · Rule PDAs    │
- └──────┬───────┘         │  vault_token / fee_token (TEST USDC, owned by vault PDA)│
-        │ unsigned tx     │  Authority PDA = SPL delegate for Autopilot             │
- ┌──────┴───────────────┐ └───────────────▲─────────────────────▲───────────────────┘
- │ Next.js app (app/)   │  simulate+send  │                     │ create_series, trigger, expire,
- │ /trade /positions    │─────────────────┘                     │ auto_buy (as rule agent)
- │ /guard /proof        │                               ┌───────┴──────────────────────┐
- │ API: quote, tx/*,    │  reads chain state only       │ Keeper pass (D109):          │
- │ hermes/update relay, │  (no database)                │ POST /api/keeper/tick, every │
- │ keeper/tick          │                               │ minute via cron-job.org, GH  │
- └──────────────────────┘                               │ Actions backup: feed refresh,│
-                                                        │ ladder, trigger, expire,     │
-                                                        │ autopilot, touch farm        │
-                                                        └──────────────────────────────┘
+Three parts, and only one of them holds money: a **Solana program** that prices, locks collateral and settles;
+a **Next.js app** that builds transactions for your wallet and reads chain state (no database); and a **keeper
+pass** that does the routine work anyone could do. Oracles come from Pyth; perp positions are read from Phoenix.
+
+### System
+
+```mermaid
+flowchart TB
+  W["Trader wallet<br/>Phantom / Solflare · signs only"]
+
+  subgraph VERCEL["Vercel · Next.js 14 app · no database"]
+    direction LR
+    UI["Pages<br/>/ · /trade · /positions · /guard · /proof"]
+    API["Transaction and read API<br/>quote · tx/buy · tx/claim · tx/rule · tx/send<br/>markets · positions · guard · health"]
+    TICK["Keeper pass<br/>POST /api/keeper/tick<br/>+ relays hermes/update · feed/refresh"]
+    PHX["Phoenix reader<br/>/api/phoenix · /api/phoenix/position"]
+  end
+
+  subgraph SOLANA["Solana devnet"]
+    direction LR
+    PYTH["Pyth SOL/USD<br/>PriceUpdateV2 · Full-verified"]
+    PROG["Tripwire program<br/>Anchor 1.2.2 · 15 instructions"]
+    SPL["TEST USDC accounts<br/>vault · fees · users"]
+    SQ["Squads v4 2-of-2<br/>upgrade authority"]
+  end
+
+  subgraph EXT["Off-chain sources"]
+    direction LR
+    HERMES["Pyth Hermes<br/>signed updates"]
+    PHXAPI["Phoenix perps API<br/>mainnet · read-only"]
+    CRON["cron-job.org · 1 min<br/>GitHub Actions · 10 min"]
+  end
+
+  W <-->|"unsigned tx · signature"| UI
+  UI --> API
+  API -->|"build · simulate · send<br/>read accounts"| PROG
+  TICK -->|"create_series · trigger · expire · auto_buy"| PROG
+  PROG -->|"checks price"| PYTH
+  PROG -->|"CPI transfers"| SPL
+  SQ -.->|"can upgrade"| PROG
+  CRON --> TICK
+  TICK -->|"post price update"| PYTH
+  HERMES --> TICK
+  PHXAPI --> PHX
+  PHX -->|"position · liquidation price"| UI
 ```
 
-The app builds and simulates each transaction, the wallet only signs, and the app submits it. Every number on
+The app builds and simulates every transaction; the wallet only signs, and the app submits it. Every number on
 screen is read from chain state or computed from it. When devnet cannot be read, the app shows a committed
-snapshot labelled SNAPSHOT and disables buying. A single failed read first falls back to the last good live read
+snapshot labelled SNAPSHOT and disables buying; a single failed read first falls back to the last good live read
 (up to 5 minutes old) instead (D111).
+
+### On-chain accounts
+
+| Account | Seeds | Holds |
+|---|---|---|
+| `VaultState` | `["vault"]` | admin, keeper, TEST USDC mint, `locked_usdc`, utilisation cap, fee, grace, max price age, paused |
+| vault token account | `["vault_token"]` | collateral, owned by the vault PDA |
+| fee token account | `["fee_token"]` | fees, owned by the vault PDA (`withdraw_fees` cannot reach collateral) |
+| `Market` | `["market", symbol]` | Pyth feed id (fixed since D110), σ, confidence limit |
+| `Series` | `["series", market, series_id]` | Down/Up, strike, expiry |
+| `Position` | `["position", series, owner, nonce]` | payout, premium, purchase time, status, trigger price and publish time |
+| `Rule` | `["rule", owner]` | Autopilot: side, liquidation price, trigger distance, payout, max total cost, expiry |
+| Authority | `["authority"]` | PDA the user approves as SPL delegate (capped); the program signs with it only inside `auto_buy`, into the vault and fee accounts |
+
+A position moves `Active → Triggered → Claimed`, or `Active → Expired`. Nothing else can change it.
+
+### Lifecycle of a shield
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor T as Trader wallet
+  participant A as App API
+  participant P as Tripwire program
+  participant O as Pyth PriceUpdateV2
+  participant K as Keeper or anyone
+
+  T->>A: pick strike and expiry
+  A->>P: build and simulate buy_shield
+  A-->>T: unsigned tx and "what you are signing"
+  T->>P: signed buy_shield
+  P->>O: price is Full-verified, right feed, fresh
+  P->>P: premium from integer model, lock payout, utilisation cap
+  Note over P: Position = Active
+  O-->>K: SOL touches the strike
+  K->>P: trigger_position with an in-window update
+  P->>O: purchase_ts < publish_time ≤ expiry_ts, touched
+  Note over P: Position = Triggered
+  T->>P: claim_payout (owner only)
+  P-->>T: fixed TEST USDC payout
+  Note over P: Position = Claimed
+  K->>P: expire_position after expiry + grace if never touched
+```
+
+A touch proof published before the purchase is refused on chain (`ProofBeforePurchase`,
+[refused transaction](https://solscan.io/tx/4o7e8aTycNWKJzMYQoT5XKDsENbyEuAYSCWb5j2yu88ge4imSichfJ3rhXkEUth7DgfRECg38oWFsrAze5DWnqeG?cluster=devnet)).
+
+### Autopilot and Phoenix
+
+```mermaid
+flowchart LR
+  PX["Phoenix position<br/>side · size · entry · liquidation"] -->|"shift by Phoenix − Pyth gap"| L["Liquidation level<br/>in Pyth terms"]
+  L --> R["create_or_update_rule<br/>+ SPL approve, capped at max cost<br/>(one transaction)"]
+  R --> K{"Keeper pass:<br/>SOL within trigger distance?"}
+  K -->|"yes"| AB["auto_buy<br/>program checks rule, cap and strike bounds"]
+  K -->|"no"| K
+  AB --> S["Shield owned by the user"]
+  R -.->|"revoke_rule (one tx)"| X["Delegate removed"]
+```
+
+On /trade the same Phoenix read fills the perp inputs and suggests a strike: Phoenix's liquidation price minus the
+current gap, moved 0.3% toward the price (`scripts/lib/basis.ts`, D117).
+
+### Keeper pass (no always-on machine)
+
+`POST /api/keeper/tick`, behind a secret, runs once a minute from cron-job.org, with a GitHub Actions schedule
+every 10 minutes as backup (D109). Every duty is permissionless or bounded by the program, so a stopped keeper
+delays work but cannot block trigger, claim or expire. One pass, in order:
+
+1. **Feed:** if the devnet Pyth push feed is older than 30 s, post the latest Full-verified Hermes update.
+2. **Ladder:** create the next batch of strikes for each expiry tier (1h, Sleep 8h, 24h, 7d).
+3. **Trigger:** trigger any active position the push-feed price has touched.
+4. **Wick scan:** check signed Hermes prices between passes for positions near their strike.
+5. **Expire:** release collateral of untouched positions after expiry + grace.
+6. **Autopilot:** `auto_buy` for armed rules whose liquidation level SOL has come close to.
+7. **Touch farm:** the keeper's own test wallet buys and claims short shields (labelled; never a user).
+
+### Who controls what
+
+| Power | Held by | Bounded by |
+|---|---|---|
+| Upgrade the program | Squads v4 2-of-2 multisig vault `HYGGjX…Mb1H` (both keys the author's) | two signatures ([transfer](https://solscan.io/tx/5kPMQuhVBWjmhwSPexxGQZStPpTvEVHL22MUGSJ1gxEH91hfQ9w9v3iXHdrRzpQhagCf6AewqUHGwwA1yniQ6Ay4?cluster=devnet)) |
+| Fund vault, set σ, pause buys, set keeper, withdraw fees or free funds | admin key | cannot touch locked collateral; pause never blocks trigger, claim or expire; σ within [30%, 200%] |
+| Create series, trigger, expire, `auto_buy` | keeper key (trigger and expire: anyone) | trigger needs an in-window Pyth proof; `auto_buy` only within the user's rule and approval |
+| Claim a payout | position owner only | only after a valid trigger |
+
+### Code map
+
+| Path | What |
+|---|---|
+| `programs/tripwire/src/lib.rs` | the 15 instructions and their account checks |
+| `programs/tripwire/src/math.rs` · `buy.rs` | u128 fixed-point pricing; buy path shared by `buy_shield` and `auto_buy` |
+| `programs/tripwire/src/oracle.rs` | Pyth checks: receiver owner, Full verification, feed id, confidence, time window |
+| `tests/` | 79 LiteSVM tests against the compiled program, incl. 300 fuzz sequences |
+| `scripts/lib/` | TypeScript shared by app, keeper and tests: math parity, ladder, tick, autopilot, basis, RPC failover |
+| `app/src/app/` | pages and API routes |
+| `app/src/server/` | transaction building, chain reads and caching, Pyth feed refresh, Phoenix reader |
+| `scripts/verify.sh` | `npm run verify`: IDL check, 13 TS test scripts, app build, Rust tests |
 
 ## Pricing (integers only, u128, 1e6 fixed point)
 
