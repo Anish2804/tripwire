@@ -257,7 +257,8 @@ purchase_ts < publish_time <= expiry_ts), so the 30-minute-old account passed ev
 Hermes `/v2/updates/price/<t>` also returned the exact requested publish_time for 3,600 s, 86,400 s,
 604,800 s and 691,200 s back (fetched only, not posted).
 - Sigma is the fixed fallback (Benchmarks 404). Phoenix: only a display-only mainnet mark is read (D90); no Phoenix
-  position is read, so perp inputs stay MANUAL.
+  position is read, so perp inputs stay MANUAL. (At the time of this run. Since D117, 2026-12-06, a wallet's
+  Phoenix SOL position is read, see below.)
 
 ## Autopilot shield paid out: arm → auto_buy → trigger → claim (2026-12-04/05)
 The shield bought by the Autopilot agent in section 9 (position `C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp`,

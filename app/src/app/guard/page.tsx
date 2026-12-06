@@ -12,6 +12,7 @@ import { TxSteps, useTxSteps } from "@ui/TxSteps";
 import { Cost } from "@ui/kit";
 import { PriceBar } from "@ui/TripwireChart";
 import { PLAIN_OTHER } from "@shared/errors";
+import { PhoenixImport, plain } from "@ui/PhoenixImport";
 
 interface Est {
   mode: string; spot_1e6: string; danger_price_1e6: string; in_danger_zone_now: boolean; evaluated_at_1e6: string; eligible_count: number; agent: string;
@@ -41,7 +42,10 @@ export default function GuardPage() {
   const { data: mine, reload } = usePoll<Mine>(owner ? `/api/guard?owner=${owner}` : null, 20_000);
 
   const [side, setSide] = useState<"long" | "short">("long");
-  const [liqStr, setLiq] = useState("");
+  const [liqStr, setLiqRaw] = useState("");
+  // D117: set when the level came from the visitor's Phoenix position; typing drops back to manual
+  const [fromPhx, setFromPhx] = useState<null | { phx: string; gap: string | null; at: string }>(null);
+  const setLiq = (v: string) => { setFromPhx(null); setLiqRaw(v); };
   const [distStr, setDist] = useState("6");
   const [horizon, setHorizon] = useState("28800");
   const [lifetime, setLifetime] = useState("604800");
@@ -156,10 +160,17 @@ export default function GuardPage() {
               ))}
             </div>
           </div>
+          <PhoenixImport onPick={(p, meta) => {
+            if (!p.pyth_equivalent) return;
+            setSide(p.side); setLiqRaw(plain(BigInt(p.pyth_equivalent.value_1e6)));
+            setFromPhx({ phx: p.liquidation!.display, gap: meta.gap, at: meta.fetched_at.slice(11, 16) });
+          }} />
           <label className="block">
-            <span className="label">Liquidation price on your venue (USD) <ManualBadge /></span>
+            <span className="label">Liquidation price, in Pyth terms (USD) {fromPhx ? <span className="pill border-up text-up">FROM PHOENIX</span> : <ManualBadge />}</span>
             <input className="input num mt-1" inputMode="decimal" placeholder="e.g. 58.50" value={liqStr} onChange={(ev) => setLiq(ev.target.value)} />
-            <span className="text-xs text-sub">Typed by you. Tripwire cannot read your venue.</span>
+            <span className="text-xs text-sub">{fromPhx
+              ? <>Phoenix&apos;s liquidation price {fromPhx.phx}, shifted by today&apos;s Phoenix−Pyth gap ({fromPhx.gap ?? "unknown"}), read {fromPhx.at} UTC. Autopilot watches Pyth, so it uses this level. Re-read it if you change your Phoenix position; the rule does not follow it.</>
+              : <>Type your venue&apos;s liquidation price, or read it from Phoenix above.</>}</span>
           </label>
           <label className="block">
             <span className="label">Buy when SOL is within this % of liquidation</span>

@@ -326,7 +326,7 @@ export default async function Home() {
           {([
             ["Down", "Drop shield", "For a long. Pays if SOL drops to your level once before expiry, even if it bounces straight back. 1 hour, Sleep 8h, 24 hours or 7 days.", "/trade"],
             ["Up", "Rise shield", "For a short. Pays if SOL spikes to your level once before expiry. Same expiries, same rule: the premium is all you can lose.", "/trade"],
-            ["Auto", "Autopilot", "Type your liquidation price. When SOL comes close, the keeper buys one shield for you from a capped token approval. Revoke in one transaction.", "/guard"],
+            ["Auto", "Autopilot", "Read your Phoenix position or type your liquidation price. When SOL comes close, the keeper buys one shield for you from a capped token approval. Revoke in one transaction.", "/guard"],
           ] as const).map(([k, t, d, href]) => (
             <Link key={t} href={href} className="group block bg-paper p-6 text-ink no-underline hover:bg-wash hover:no-underline">
               <Sketch kind={k} />
@@ -431,13 +431,13 @@ export default async function Home() {
       {/* Phoenix */}
       {gap ? (
         <Row id="phoenix" kicker="Your venue, side by side" lead="Your perp liquidates on its mark." tail="Tripwire pays on Pyth." flush
-          lede="The gap between the two is basis risk. It is shown live here and on the trade screen, never hidden.">
+          lede="The gap between the two is basis risk. Read your Phoenix position on the trade screen or in Autopilot: Tripwire converts Phoenix's own liquidation price into the matching Pyth strike, with a buffer.">
           <dl className="cells stagger grid-cols-1 sm:grid-cols-3">
             {[["Phoenix SOL perp mark (mainnet, read-only)", `$${fmt6(phx!.available ? phx!.mark_1e6 : 0n, 2)}`], ["Pyth SOL/USD (what Tripwire pays on)", `$${fmt6(spot!, 2)}`], ["Gap right now", gap]].map(([k, v]) => (
               <div key={k} className="cell py-8 text-center"><dt className="text-sm text-sub">{k}</dt><dd className="mt-2 font-mono text-3xl font-semibold">{v}</dd></div>
             ))}
           </dl>
-          <p className="px-4 py-4 text-center font-mono text-xs text-sub">Phoenix public API, read {phx!.fetched_at.slice(11, 16)} UTC · display only</p>
+          <p className="px-4 py-4 text-center font-mono text-xs text-sub">Phoenix public API, read {phx!.fetched_at.slice(11, 16)} UTC · read-only, nothing is signed</p>
         </Row>
       ) : null}
 
@@ -466,6 +466,7 @@ export default async function Home() {
             ["What if your keeper goes down?", "Triggering is permissionless. The app's Trigger button, or anyone, can submit the Pyth proof until expiry + 1 hour."],
             ["What if Pyth is stale?", "Buying pauses (the buy price must be under 60 s old), and the strike buffer widens as the price ages. Payouts already earned are not affected."],
             ["Can the admin take the collateral?", "Not through any instruction: withdrawals can only move funds above the locked payouts, and pausing stops new buys only, never trigger or claim. One honest caveat: the admin key can still upgrade the program (a single key, not a multisig)."],
+            ["My venue liquidates on its mark, not Pyth. Does that matter?", "Yes, that gap is basis risk. If you trade on Phoenix, read your position: Tripwire takes Phoenix's own liquidation price, shifts it by today's Phoenix−Pyth gap and adds a 0.3% buffer toward the price, so the shield is touched first. A gap wider than the buffer during a wick can still leave a liquidation without a payout."],
             ["Why is a close level expensive?", "Because it is likely to be touched. The model prices the chance of a touch; pick a level near your liquidation price, not near spot."],
             ["Is this real money?", "Not yet: Solana devnet, TEST USDC with no value, admin-funded vault, unaudited. Everything else is the real program."],
           ].map(([q, a]) => (

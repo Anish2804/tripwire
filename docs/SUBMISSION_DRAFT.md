@@ -43,7 +43,7 @@ them. Revoke is one transaction from the wallet and works without our servers.
 - Program `TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif` on devnet. The proof table has 13 real signatures, from
   create_series through buy, a refused attack, trigger, claim, expire, Autopilot arm, auto_buy and revoke.
 - 79 Rust tests (LiteSVM, against the compiled program), including the refusal tests and 300 random fuzz
-  sequences with the invariants checked after every step, plus 12 TypeScript test scripts.
+  sequences with the invariants checked after every step, plus 13 TypeScript test scripts.
   `npm run verify` needs no keys, funds or RPC.
 - Pricing matches a Python/scipy reference on all 1,213 vectors, in Rust and TypeScript.
 - Fresh-wallet end-to-end runs through the live app: 6 of 7 runs completed faucet → buy → trigger → claim on
@@ -54,7 +54,8 @@ them. Revoke is one transaction from the wallet and works without our servers.
 
 TEST USDC on devnet (no value); the vault is admin-funded; volatility is a fixed 80% default set by the admin (not measured; one admin key, also the upgrade authority); triggers in the proof
 table come from our keeper test wallet and project test wallet, not independent users; not audited. It pays on a
-Pyth SOL/USD touch, not on a venue's liquidation event (basis risk). Protection bought close to the level is
+Pyth SOL/USD touch, not on a venue's liquidation event (basis risk; for Phoenix positions the app converts
+Phoenix's own liquidation price into a Pyth strike with a 0.3% buffer, which reduces the gap but cannot remove it). Protection bought close to the level is
 expensive.
 
 ## Built during the hackathon

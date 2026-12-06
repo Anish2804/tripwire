@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useConnectWallet, usePrepareWallet, useWallet } from "@ui/wallet";
 import type { Markets, Quote, SeriesRow } from "@shared/types";
@@ -14,7 +14,7 @@ import { api, BreakerBadge, Disclaimer, ErrorBox, ModeBadge, usePoll } from "@ui
 import { buildSignSend } from "@ui/sign";
 import { MIN_SOL, readFunds, solText, type Funds } from "@ui/funds";
 import { TxSteps, useTxSteps } from "@ui/TxSteps";
-import { Scenarios } from "@ui/Scenarios";
+import { Scenarios, type VenuePick } from "@ui/Scenarios";
 
 const PRESETS = [["1h", "1h"], ["8h", "Sleep 8h"], ["24h", "24h"], ["7d", "7d"]] as const;
 type Tier = (typeof PRESETS)[number][0];
@@ -31,7 +31,7 @@ const PAYOUTS = ["10", "50", "100"] as const;
 /** Ladder rows quote a 100 TEST USDC payout, so cost / payout in bps = total / 10,000 (rounded up: a cost). */
 const costPct = (total100: bigint) => pctBps((total100 + 9_999n) / 10_000n);
 
-// Phoenix SOL perp mark (mainnet, read-only): basis display only; Tripwire pays on Pyth. Its own component, so its
+// Phoenix SOL perp mark (mainnet, read-only): the basis against Pyth, which Tripwire pays on. Its own component, so its
 // 30 s poll re-renders this line only. Space reserved (3 lines on phones) so it never pushes content down.
 function PhoenixLine() {
   const { data: px } = usePoll<{ available: boolean; reason?: string; mark?: { display: string }; basis?: string; pyth?: { mode: string } }>("/api/phoenix", 30_000);
@@ -39,7 +39,7 @@ function PhoenixLine() {
     <p className="mt-2 min-h-[3.5rem] text-xs text-sub sm:min-h-[2.5rem]">
       <span className="pill mr-1 border-sub text-sub">PHOENIX MAINNET · READ-ONLY</span>
       {!px ? <>Reading the Phoenix SOL perp mark…</> : px.available && px.mark
-          ? <>SOL perp mark <b className="num text-ink">{px.mark.display.replace(/(\.\d{4})\d+$/, "$1")}</b> · basis vs Pyth <b className="num text-ink">{px.basis}</b>{px.pyth?.mode === "SNAPSHOT" ? " (against the saved snapshot)" : ""}. Display only: Tripwire pays on the Pyth price, not on Phoenix.</>
+          ? <>SOL perp mark <b className="num text-ink">{px.mark.display.replace(/(\.\d{4})\d+$/, "$1")}</b> · basis vs Pyth <b className="num text-ink">{px.basis}</b>{px.pyth?.mode === "SNAPSHOT" ? " (against the saved snapshot)" : ""}. Tripwire pays on the Pyth price, not on Phoenix: read your Phoenix position below to get the matching strike.</>
           : <>Phoenix mark unavailable right now ({px.reason}).</>}
     </p>
   );
@@ -47,8 +47,11 @@ function PhoenixLine() {
 
 /** Custom strike: any cent-level strike 0.5–15% from SOL on the right side, for this expiry (D102). The server
  *  creates the series on devnet with the keeper wallet (create_series), then it is bought like any listed strike. */
-function CustomStrike({ kind, tier, spot, onAdded }: { kind: "Down" | "Up"; tier: Tier; spot: bigint; onAdded: (series: string) => void }) {
+function CustomStrike({ kind, tier, spot, onAdded, preset }: { kind: "Down" | "Up"; tier: Tier; spot: bigint; onAdded: (series: string) => void; preset?: { v: string; n: number } | null }) {
   const [v, setV] = useState("");
+  const [open, setOpen] = useState(false);
+  // D117: a strike suggested from the visitor's Phoenix position opens the box with the value filled in
+  useEffect(() => { if (preset) { setV(preset.v); setOpen(true); setMsg(null); } }, [preset]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; sig?: string } | null>(null);
   const { lo, hi } = customRange(kind, spot); // exactly the strikes the server accepts (tested in scripts/test_custom.ts)
@@ -61,7 +64,7 @@ function CustomStrike({ kind, tier, spot, onAdded }: { kind: "Down" | "Up"; tier
     onAdded(r.data.series);
   }
   return (
-    <details className="mt-2 text-sm" onToggle={() => setMsg(null)}>
+    <details id="custom-strike-box" className="mt-2 text-sm" open={open} onToggle={(e) => { setOpen((e.target as HTMLDetailsElement).open); setMsg(null); }}>
       <summary className="cursor-pointer text-sub">Need a different strike?</summary>
       <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (!busy && v.trim()) void add(); }}>
         <label htmlFor="custom-strike" className="sr-only">Custom {kind === "Down" ? "drop" : "rise"} strike in USD</label>
@@ -91,6 +94,19 @@ export default function TradePage() {
   // Opens on Sleep 8h (audit 2 #12): its default strike is a few percent away, so the first price shown is a small
   // share of the payout, not the ~50% of a 1h strike 0.6% away.
   const [tier, setTier] = useState<Tier>("8h");
+  // D117: "Use this strike" from the Phoenix position: switch side if needed and fill the custom-strike box
+  const [preset, setPreset] = useState<{ v: string; n: number } | null>(null);
+  const [venuePick, setVenuePick] = useState<VenuePick | null>(null);
+  // a Phoenix position read on this page: keep it, and show the shield that matches its side (Down for a long)
+  const onPicked = useCallback((v: VenuePick | null) => {
+    setVenuePick(v);
+    if (v) { const k = v.p.side === "long" ? "Down" : "Up"; if (k !== kind) { setKind(k); setSel(null); } }
+  }, [kind]);
+  const suggest = useCallback((k: "Down" | "Up", v: bigint) => {
+    setKind(k); setSel(null);
+    setPreset((p) => ({ v: fmtCents(v), n: (p?.n ?? 0) + 1 }));
+    requestAnimationFrame(() => document.getElementById("custom-strike-box")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  }, []);
   const [sel, setSel] = useState<string | null>(null);
   const [pendingSel, setPendingSel] = useState<string | null>(null); // a custom strike just added, until /api/markets lists it
   const [payoutStr, setPayoutStr] = useState("100");
@@ -304,7 +320,7 @@ export default function TradePage() {
                 })}
               </div>
             )}
-            {tierRow?.available ? <CustomStrike kind={kind} tier={tier} spot={spot}
+            {tierRow?.available ? <CustomStrike kind={kind} tier={tier} spot={spot} preset={preset}
               onAdded={(addr) => { setPendingSel(addr); setSel(null); prepareWallet(); void reload(); }} /> : null}
           </div>
 
@@ -393,7 +409,7 @@ export default function TradePage() {
               expiryTs={expiry !== null ? Number(expiry) : null} payoutText={payoutValid ? tusdc(payout!) : undefined} stale={stale} />
           </section>
           {selected && quote?.quote ? (
-            <Scenarios kind={kind} strike={strike} payout={BigInt(quote.payout.base_units)} cost={BigInt(quote.quote.total.base_units)} />
+            <Scenarios kind={kind} strike={strike} payout={BigInt(quote.payout.base_units)} cost={BigInt(quote.quote.total.base_units)} onSuggest={suggest} picked={venuePick} onPicked={onPicked} />
           ) : null}
         </div>
       </div>

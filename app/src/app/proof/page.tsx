@@ -32,11 +32,11 @@ const REAL = [
 const NOT_REAL = [
   "TEST USDC is a devnet token with no value. The vault is funded by the admin.",
   "Volatility (sigma) is a fixed 80% default set by the admin (a trust assumption), not measured: Pyth Benchmarks returned HTTP 404, and the keeper now runs as a scheduled pass that keeps no price history. The keeper checks for touches about once a minute.",
-  "Perp inputs and the scenario table are MANUAL estimates (no venue positions are read; the Phoenix mainnet mark on /trade is display only). They ignore fees, funding and maintenance margin.",
+  "Perp inputs and the scenario table are MANUAL estimates, unless read from the visitor's own Phoenix SOL position (mainnet, read-only, public API; badged FROM PHOENIX). Scenario P&L ignores fees and funding.",
   "Triggers use the devnet Pyth push-feed account inside the position window (live-window triggering). The app does not search Hermes history, so it catches a wick only if a push-feed update (about every 31 s) or the latest Hermes update shows the price past the strike. A trigger with a signed Hermes update (posted with the Pyth receiver, Full verification) has landed on devnet once, run on purpose from a script (2026-12-06, see README).",
   "Tripwire pays on a Pyth SOL/USD touch, not on your venue's liquidation event (basis risk). It does not stop liquidation.",
   "Rows signed by the \"keeper test wallet\" are the project's own touch-farm bot, not users.",
-  "Autopilot liquidation prices are typed by the user (MANUAL); Tripwire cannot read any perp venue. The devnet Autopilot demo rule belongs to the project's UI test wallet, not a user.",
+  "Autopilot liquidation prices are typed by the user (MANUAL) or read from their Phoenix position and converted to Pyth at the current gap; the rule keeps that number and does not follow later Phoenix changes. The devnet Autopilot demo rule belongs to the project's UI test wallet, not a user.",
   "Unaudited code.",
 ];
 

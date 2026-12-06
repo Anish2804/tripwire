@@ -24,7 +24,7 @@ collateral and settles it; anyone can submit the touch proof.
 | "Wait for a wick, then buy and prove it" is refused (`ProofBeforePurchase`) | [refused tx](https://solscan.io/tx/4o7e8aTycNWKJzMYQoT5XKDsENbyEuAYSCWb5j2yu88ge4imSichfJ3rhXkEUth7DgfRECg38oWFsrAze5DWnqeG?cluster=devnet) |
 | Fees can be withdrawn without touching collateral (upgrade 4) | [withdraw_fees](https://solscan.io/tx/3T5nKbwGtZnTD2E7yqWPxv3V1vqoi8R6e8AfGCryX5goHQBWEhmnprikyDmsz9TfkvXQNEYMymKCRF2G1nGKbpiH?cluster=devnet) |
 | The deployed program is the code in this repo | sha256 of the build = `solana program dump` ([docs/PROOFS.md](docs/PROOFS.md)) |
-| Tests | 79 Rust tests (LiteSVM, incl. 300 fuzz sequences) + 12 TypeScript scripts, `npm run verify` |
+| Tests | 79 Rust tests (LiteSVM, incl. 300 fuzz sequences) + 13 TypeScript scripts, `npm run verify` |
 
 **Not claimed:** mainnet, real money, outside users (every buyer so far is a project test wallet), an audit.
 
@@ -268,10 +268,10 @@ npm run verify
 
 It needs no keys, no funds and no RPC. It runs:
 - the Anchor build, and a check that the committed IDL matches it;
-- the TypeScript typecheck and twelve TypeScript test scripts: math parity (1,213 vectors), ladder grouping,
+- the TypeScript typecheck and thirteen TypeScript test scripts: math parity (1,213 vectors), ladder grouping,
   Autopilot logic and fire cap, feed-refresh rules, health keeper-duty rules, Phoenix mark parsing, money formatting
   (costs round up), volatility, custom strikes, faucet limits, the keeper pass (incl. the wick-scan grid) and RPC
-  failover;
+  failover, and Phoenix position parsing with the basis-adjusted strike;
 - the app typecheck and Next.js production build;
 - all Rust tests in LiteSVM against the real compiled program.
 
@@ -308,15 +308,15 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 | autopilot (SPEC's 8 + 6 more) | 14 |
 | fuzz: 300 random sequences × 40 steps, I1–I5 after every step | 1 |
 | **Rust total** | **79**, 0 failed |
-| TypeScript: the 12 scripts listed above (the 6 recorded on `/proof`: math parity incl. the first devnet buy, ladder grouping, Autopilot logic, feed-refresh rules, health keeper-duty rules, Phoenix mark parsing) | 12 scripts pass |
+| TypeScript: the 13 scripts listed above (the 6 recorded on `/proof`: math parity incl. the first devnet buy, ladder grouping, Autopilot logic, feed-refresh rules, health keeper-duty rules, Phoenix mark parsing) | 13 scripts pass |
 
 ## Labels used in the app
 
 - **Verified:** read from chain or from a Full-verified Pyth update (prices, positions, vault, signatures).
 - **Estimated:** model output (quotes and touch odds, the Autopilot "estimated cost if triggered now", the
   scenario table's perp P&L).
-- **Manual:** typed by you (perp entry, leverage, liquidation price). Badged MANUAL. Tripwire cannot read any
-  perp venue.
+- **Manual:** typed by you (perp entry, leverage, liquidation price). Badged MANUAL.
+- **From Phoenix:** read from your Phoenix SOL perp position (mainnet, read-only, public API). Badged FROM PHOENIX.
 
 ## What's real
 
@@ -333,10 +333,14 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 - σ is a fixed 80% default set by the admin, not a market or measured volatility (Pyth Benchmarks returned 404):
   a trust assumption, see below.
 - Positions are PDAs, not transferable tokens. There are no LP shares.
-- Phoenix: partly done. /trade shows the Phoenix SOL perp mark (mainnet, read-only, from
+- Phoenix is read, never written. /trade shows the Phoenix SOL perp mark (mainnet, read-only, from
   `GET https://perp-api.phoenix.trade/v1/market/SOL/mark-price`, first read 2026-12-05) and its basis against
-  the Pyth price (SPEC A8 S1). It is display only: Tripwire pays on Pyth. Reading a trader's Phoenix position to
-  prefill perp inputs is not done, so perp inputs stay MANUAL.
+  the Pyth price (SPEC A8 S1). Since D117, "Read my Phoenix position" on /trade and in Autopilot reads a wallet's
+  SOL position from `GET https://perp-api.phoenix.trade/v1/trader/state/{wallet}` (side, size, entry and
+  Phoenix's own liquidation price) and prefills the perp inputs. Tripwire still pays on Pyth, and Phoenix is
+  mainnet while Tripwire is devnet: the shield is bought with TEST USDC against the same SOL price, not settled
+  against your Phoenix account. Tested against live positions of Phoenix traders found through the public fills
+  endpoint; no position of our own.
 - Trigger examples come from keeper test wallets and the project's UI test wallet, not independent users.
 - The app does not search Hermes history for a wick. It catches only wicks that a push-feed update (about every
   31 s) or the latest Hermes update shows. A Hermes-evidenced trigger has landed once, on purpose, from a script
@@ -350,10 +354,14 @@ The two are close but not equal, so:
 - Pyth touches, your venue does not liquidate: you are paid anyway.
 - Your venue liquidates, Pyth never touches: you are not paid.
 
-Set the strike a little before your liquidation price, on the safe side, to cover that gap. /trade shows the
-Phoenix SOL perp mark next to the Pyth price (read-only) so you can see the current basis. Tripwire never reads
-or changes your perp position. It compensates a wick-out with fixed USDC; it does not stop liquidation on your
-perp venue.
+Set the strike a little before your liquidation price, on the safe side, to cover that gap. For Phoenix
+traders the app does this for you (D117): it reads Phoenix's own liquidation price for your SOL position, converts
+it to Pyth at today's gap (Phoenix mark − Pyth) and moves it 0.3% toward the price, rounded to the safe cent
+(`scripts/lib/basis.ts`, tested in `scripts/test_basis.ts`). "Use this strike" fills the custom-strike box when that
+level is 0.5–15% from SOL; Autopilot uses the converted level without the extra buffer (it has its own trigger
+distance). This reduces basis risk, it does not remove it: if the gap is wider than the buffer at the moment of a
+wick, Phoenix can liquidate without a payout. Tripwire never changes your perp position. It compensates a
+wick-out with fixed USDC; it does not stop liquidation on your perp venue.
 
 ## Trust assumptions
 

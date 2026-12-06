@@ -17,7 +17,7 @@ function signedPct(bps: bigint): string {
 
 export async function GET() {
   const [mark, { inputs }] = await Promise.all([phoenixSolMark(), getInputs()]);
-  const note = "Display only. Tripwire pays on the Pyth SOL/USD price, not on Phoenix. Your perp inputs stay MANUAL.";
+  const note = "Tripwire pays on the Pyth SOL/USD price, not on Phoenix. Read your own Phoenix SOL position with /api/phoenix/position?owner=<wallet>.";
   if (!mark.available) return json({ ...mark, network: "MAINNET (Phoenix, read-only)", note });
   const pyth = pythTo1e6(inputs.oracle.price, inputs.oracle.expo);
   const basisBps = ((mark.mark_1e6 - pyth) * 10_000n) / pyth;

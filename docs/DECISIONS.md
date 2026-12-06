@@ -643,3 +643,27 @@ docs/PERF_REPORT.md.
   80% cap; labelled admin-funded devnet vault.
 - Known, not changed before the freeze: the inlined CSS (D104) also appears in the RSC payload, so every page ships
   it twice (~35 KB raw). Next 14.2 has no built-in fix; upgrading Next or reverting D104 is out of scope now.
+
+## D117: Read the trader's Phoenix position; basis-adjusted strike (Dec 6)
+- Why: the second rating named "Phoenix is display-only; Autopilot relies on a typed liquidation price" and "basis
+  risk" as the two product gaps a perp trader would hit first.
+- Source (official docs, then checked on live responses 2026-12-06): `GET https://perp-api.phoenix.trade/v1/trader/
+  state/{authority}` (public, `security: []`): `snapshot.subaccounts[].positions[]` with `symbol`,
+  `basePositionLots` (signed decimal string), `entryPriceUsd`; `margin.positions[symbol].liquidationPrice
+  { value, decimals }` (value -1 = no boundary). Lot size from `GET /v1/view/exchange/market/SOL`
+  (`baseLotsDecimals`). Live accounts found through `GET /v1/trades/SOL/fills` plus the fee payer of each fill's
+  transaction; none of them is ours, and none is named in the repo.
+- New route `GET /api/phoenix/position?owner=<wallet>` (address validated with `PublicKey`, 10 s cache per wallet,
+  bounded). Parsing is pure and bigint-only in `scripts/lib/basis.ts`; `scripts/test_basis.ts` added to verify.
+- Basis-adjusted strike: Pyth equivalent = Phoenix liquidation − (Phoenix mark − Pyth); then 0.30% toward the
+  price (long: up, rounded up to the cent; short: down, rounded down), so the shield is touched first while the gap
+  stays within the buffer. Offered only when inside the custom-strike range (0.5–15% from SOL, same check as the
+  server); otherwise the UI says the position is not close to liquidation.
+- /trade: "Read my Phoenix position" in "Your perp"; it fills side, size and entry, uses Phoenix's liquidation price
+  instead of the leverage estimate, switches to the matching shield, and "Use this strike" fills the custom box.
+  The page keeps the read across the table remounting. Fixed while testing: scenario C claimed a payout when the
+  shield was on the other side from the liquidation (e.g. short + Drop shield); it now pays only when matched.
+- Autopilot: the same reader fills side and the Pyth-equivalent liquidation level (no extra buffer: the rule has its
+  own trigger distance). The rule stores that number; it does not follow later Phoenix changes (said on screen).
+- Not done: settling against the Phoenix account itself (Phoenix is mainnet, Tripwire devnet), and following a
+  position automatically after arming. No program change.
