@@ -9,6 +9,7 @@ import { Cost, ExplorerLink, InlineStatus, Skeleton } from "@ui/kit";
 import { TripwireChart } from "@ui/TripwireChart";
 import { usePriceHistory } from "@ui/priceHistory";
 import { Countdown } from "@ui/Countdown";
+import { customRange } from "@lib/custom";
 import { api, BreakerBadge, Disclaimer, ErrorBox, ModeBadge, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
 import { MIN_SOL, readFunds, solText, type Funds } from "@ui/funds";
@@ -44,6 +45,40 @@ function PhoenixLine() {
   );
 }
 
+/** Custom strike: any cent-level strike 0.5–15% from SOL on the right side, for this expiry (D102). The server
+ *  creates the series on devnet with the keeper wallet (create_series), then it is bought like any listed strike. */
+function CustomStrike({ kind, tier, spot, onAdded }: { kind: "Down" | "Up"; tier: Tier; spot: bigint; onAdded: (series: string) => void }) {
+  const [v, setV] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; sig?: string } | null>(null);
+  const { lo, hi } = customRange(kind, spot); // exactly the strikes the server accepts (tested in scripts/test_custom.ts)
+  async function add() {
+    setBusy(true); setMsg(null);
+    const r = await api<{ created: boolean; series: string; signature?: string }>("/api/series/custom", { method: "POST", body: JSON.stringify({ kind, tier, strike: v }) });
+    setBusy(false);
+    if (!r.ok) { setMsg({ ok: false, text: r.error.message }); return; }
+    setMsg({ ok: true, text: r.data.created ? "Strike added on devnet by the keeper wallet. Selecting it…" : "That strike already exists. Selecting it…", sig: r.data.signature });
+    onAdded(r.data.series);
+  }
+  return (
+    <details className="mt-2 text-sm" onToggle={() => setMsg(null)}>
+      <summary className="cursor-pointer text-sub">Need a different strike?</summary>
+      <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (!busy && v.trim()) void add(); }}>
+        <label htmlFor="custom-strike" className="sr-only">Custom {kind === "Down" ? "drop" : "rise"} strike in USD</label>
+        <span className="text-sub">$</span>
+        <input id="custom-strike" className="input num w-28" inputMode="decimal" placeholder={fmtCents(kind === "Down" ? hi : lo)} value={v} onChange={(e) => setV(e.target.value)} aria-describedby="custom-help" />
+        <button type="submit" className="btn border border-edge bg-paper px-3" disabled={busy || !v.trim()} aria-busy={busy}>{busy ? "Adding…" : "Add strike"}</button>
+      </form>
+      <p id="custom-help" className="mt-1 text-xs text-sub">
+        {kind === "Down" ? "Drop" : "Rise"} strikes from <span className="num">${fmtCents(lo)}</span> to <span className="num">${fmtCents(hi)}</span> (0.5–15% from SOL), same {tier} expiry. Created on devnet by the keeper wallet.
+      </p>
+      {msg ? <p role="status" className={`text-xs ${msg.ok ? "text-up" : "text-down"}`}>{msg.text} {msg.sig ? <a href={solscanTx(msg.sig)} target="_blank" rel="noreferrer">Transaction</a> : null}</p> : null}
+    </details>
+  );
+}
+/** 1e6 USD units (whole cents) -> "57.25". */
+const fmtCents = (v: bigint) => { const c = v / 10_000n; return `${c / 100n}.${(c % 100n).toString().padStart(2, "0")}`; };
+
 export default function TradePage() {
   const wallet = useWallet();
   const prepareWallet = usePrepareWallet(); // picking a strike is buy intent: start loading the wallet code
@@ -55,6 +90,7 @@ export default function TradePage() {
   const [kind, setKind] = useState<"Down" | "Up">("Down");
   const [tier, setTier] = useState<Tier>("1h");
   const [sel, setSel] = useState<string | null>(null);
+  const [pendingSel, setPendingSel] = useState<string | null>(null); // a custom strike just added, until /api/markets lists it
   const [payoutStr, setPayoutStr] = useState("100");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteKey, setQuoteKey] = useState(0); // bumped to fetch a new quote after a "price moved" refusal
@@ -106,11 +142,18 @@ export default function TradePage() {
   // default: the closest buyable strike with model touch odds under 30% (the same line as the "expensive" warning),
   // else the closest buyable one. Unbuyable strikes are shown disabled with their reason.
   useEffect(() => {
-    if (selected) return;
+    if (!pendingSel) return;
+    if (ladder.some((s) => s.address === pendingSel)) { setSel(pendingSel); setPendingSel(null); return; }
+    const t = setTimeout(() => { void reload(); }, 3_000); // another server instance may still hold the 30 s cache
+    return () => clearTimeout(t);
+  }, [ladder, pendingSel]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (selected || pendingSel) return;
     const buyable = ladder.filter((s) => s.indicative.buyable && s.indicative.quote);
     const pick = buyable.find((s) => BigInt(s.indicative.quote!.touch_probability_1e6) < 300_000n) ?? buyable[0];
     if (pick) setSel(pick.address);
-  }, [ladder, selected]);
+  }, [ladder, selected, pendingSel]);
 
   const payout = parseUnits6(payoutStr);
   const payoutValid = payout !== null && payout >= 1_000_000n && payout <= 1_000_000_000n;
@@ -159,7 +202,8 @@ export default function TradePage() {
 
   const util = BigInt(m.vault.locked.base_units) * 10_000n / (BigInt(m.vault.balance.base_units) || 1n);
   const strike = selected ? BigInt(selected.strike.value_1e6) : 0n;
-  const expiry = tierRow?.expiry_ts ? BigInt(tierRow.expiry_ts) : null;
+  // the selected series' own expiry (a custom strike ends 1 s before its ladder batch), else the batch's
+  const expiry = quote && selected && quote.series.address === selected.address ? BigInt(quote.series.expiry_ts) : tierRow?.expiry_ts ? BigInt(tierRow.expiry_ts) : null;
   const spot = BigInt(m.oracle.spot.value_1e6);
   const stale = m.breaker.state !== "LIVE";
   const buyable = !!quote?.buyable && !!quote.quote && total !== null && maxCost !== null;
@@ -191,7 +235,7 @@ export default function TradePage() {
           <div className="mt-2"><InlineStatus tone="warn">{m.breaker.message} Price shown was published {localTime(BigInt(m.oracle.publish_time))}.{feedNote ? ` ${feedNote}` : ""}</InlineStatus></div>
         ) : null}
         <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-          <div><div className="label">Volatility (sigma)</div><div className="num">{m.market.sigma_bps / 100}% a year · fixed default</div></div>
+          <div><div className="label">Volatility (sigma)</div><div className="num" title={m.market.sigma_source}>{m.market.sigma_bps / 100}% a year · {m.market.sigma_kind === "realised" && m.market.sigma_set_at ? `measured, set ${localTime(BigInt(Math.floor(Date.parse(m.market.sigma_set_at) / 1000)))}` : "fixed default"}</div></div>
           <div>
             <div className="label">Vault utilisation</div>
             <div className="mt-1 h-2 w-full rounded bg-wash" role="img" aria-label={`Vault utilisation ${m.vault.utilisation} of a ${m.vault.max_utilisation} cap`}>
@@ -249,7 +293,7 @@ export default function TradePage() {
                       title={ok ? undefined : s.indicative.refusal?.message}
                       onClick={() => { setSel(s.address); prepareWallet(); }}
                       className={`flex min-h-[4.75rem] flex-col items-start justify-center rounded-md border px-3 py-2 text-left text-sm disabled:cursor-not-allowed ${on ? "border-ink bg-ink text-paper" : ok ? "border-edge bg-paper hover:bg-wash" : "border-line bg-wash"}`}>
-                      <span className="font-semibold num">{usd(BigInt(s.strike.value_1e6))}</span>
+                      <span className="font-semibold num">{usd(BigInt(s.strike.value_1e6))}{s.custom ? <span className={`ml-1 text-xs font-normal ${on ? "" : "text-sub"}`}>custom</span> : null}</span>
                       <span className={`block w-full truncate text-xs num ${on ? "" : "text-sub"}`}>{s.distance_from_spot} away</span>
                       <span className={`block w-full truncate text-xs num ${on ? "" : ok ? "text-sub" : "text-warn"}`}>
                         {ok ? `costs ${costPct(BigInt(s.indicative.quote!.total.base_units))}` : SHORT[s.indicative.refusal?.error ?? ""] ?? s.indicative.refusal?.message}
@@ -259,6 +303,8 @@ export default function TradePage() {
                 })}
               </div>
             )}
+            {tierRow?.available ? <CustomStrike kind={kind} tier={tier} spot={spot}
+              onAdded={(addr) => { setPendingSel(addr); setSel(null); prepareWallet(); void reload(); }} /> : null}
           </div>
 
           <div>

@@ -6,13 +6,13 @@ export interface QuoteBlock {
   buyable: boolean; refusal?: Refusal; payout: Money; seconds_to_expiry: string;
   quote: null | { touch_probability_1e6: string; touch_probability: string; utilisation_multiplier_bps: string; premium: Money; fee: Money; total: Money };
 }
-export interface SeriesRow { address: string; series_id: string; kind: "Down" | "Up"; strike: Usd; ladder_pct: string; distance_from_spot: string; indicative: QuoteBlock }
+export interface SeriesRow { address: string; series_id: string; kind: "Down" | "Up"; custom: boolean; strike: Usd; ladder_pct: string; distance_from_spot: string; indicative: QuoteBlock }
 export interface TierRow { tier: "1h" | "8h" | "24h" | "7d"; available: boolean; expiry_ts?: string; expiry_iso?: string; ladder_centre?: Usd; series: SeriesRow[] }
 export type BreakerState = "LIVE" | "STALE_ORACLE" | "UTIL_CAP" | "PAUSED" | "SNAPSHOT";
 export interface Markets {
   mode: "LIVE" | "SNAPSHOT"; as_of: string; network: string; currency: string; disclaimer: string; live_error?: string;
   breaker: { state: BreakerState; message: string }; program: string;
-  market: { symbol: string; address: string; sigma_bps: number; sigma_source: string };
+  market: { symbol: string; address: string; sigma_bps: number; sigma_source: string; sigma_kind: "realised" | "default"; sigma_set_at: string | null };
   oracle: { source: string; account: string; spot: Usd; publish_time: string; age_seconds: string; fully_verified: boolean };
   vault: { address: string; balance: Money; locked: Money; utilisation: string; max_utilisation: string; active_shields: string; fees_collected: Money; usdc_mint: string };
   tiers: TierRow[];

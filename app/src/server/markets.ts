@@ -1,6 +1,7 @@
 // Pure builders for /api/markets and /api/quote. All money is bigint in TEST USDC base units (1e6);
 // prices are 1e6 USD. Quotes use the same integer math as the program (scripts/lib/math.ts, parity-tested).
 import * as m from "../../../scripts/lib/math";
+import { isCustomOf } from "../../../scripts/lib/custom";
 import { LADDER, tierOf } from "../../../scripts/lib/ladder";
 import { fmtUsd, pythTo1e6 } from "../../../scripts/lib/client";
 import { explain } from "../shared/errors";
@@ -10,6 +11,15 @@ export const DISCLAIMER = "Compensates a wick-out with fixed USDC; does not stop
 export const LABELS = { network: "DEVNET", currency: "TEST USDC", note: "Devnet test tokens with no value." } as const;
 const MIN_HORIZON_SECS = 600n; // program: TooLateToBuy
 export const INDICATIVE_PAYOUT = 100_000_000n; // 100 TEST USDC
+
+/** Sigma's origin, from the chain: the market was seeded with the fixed 80% default on 2026-12-04T17:36:43Z; any later
+ *  upsert_market is the keeper's realised-vol writer (keeper/sigma.ts, D101), the only code that sets sigma after seeding. */
+const SIGMA_SEEDED_TS = 1_796_405_803n;
+export function sigmaSource(lastSigmaTs: bigint | undefined): { sigma_source: string; sigma_kind: "realised" | "default"; sigma_set_at: string | null } {
+  if (lastSigmaTs === undefined || lastSigmaTs <= SIGMA_SEEDED_TS)
+    return { sigma_source: "fixed 80% default (not yet measured)", sigma_kind: "default", sigma_set_at: null };
+  return { sigma_source: "realised SOL/USD volatility from the Pyth price, measured by the keeper over up to 24 h", sigma_kind: "realised", sigma_set_at: new Date(Number(lastSigmaTs) * 1000).toISOString() };
+}
 
 export type Breaker = "LIVE" | "STALE_ORACLE" | "UTIL_CAP" | "PAUSED" | "SNAPSHOT";
 
@@ -105,8 +115,10 @@ export function buildMarkets(i: Inputs) {
       expiry_ts: g[0].expiry_ts.toString(),
       expiry_iso: new Date(Number(g[0].expiry_ts) * 1000).toISOString(),
       ladder_centre: usd(centre),
-      series: g.sort((a, b) => Number(a.strike - b.strike)).map((s) => ({
+      series: [...g.map((s) => ({ s, custom: false })), ...i.series.filter((s) => isCustomOf(s.expiry_ts, g[0].expiry_ts) && s.expiry_ts > now).map((s) => ({ s, custom: true }))]
+        .sort((a, b) => Number(a.s.strike - b.s.strike)).map(({ s, custom }) => ({
         address: s.key,
+        custom,
         series_id: s.series_id.toString(),
         kind: s.kind,
         strike: usd(s.strike),
@@ -123,7 +135,7 @@ export function buildMarkets(i: Inputs) {
     disclaimer: DISCLAIMER,
     breaker: { state: breaker, message: BREAKER_TEXT[breaker] },
     program: i.program,
-    market: { symbol: i.market.symbol, address: i.market.address, sigma_bps: i.market.sigma_bps, sigma_source: "fixed fallback (Pyth Benchmarks unavailable)" },
+    market: { symbol: i.market.symbol, address: i.market.address, sigma_bps: i.market.sigma_bps, ...sigmaSource(i.market.last_sigma_ts) },
     oracle: {
       source: "Pyth push feed account (devnet)", account: i.oracle.account, spot: usd(spot),
       publish_time: i.oracle.publish_time.toString(), age_seconds: oracleAgeSecs(i, now).toString(), fully_verified: i.oracle.full,

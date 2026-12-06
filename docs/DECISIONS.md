@@ -429,3 +429,32 @@ docs/PERF_REPORT.md.
   were the reason.
 - Now: "Checked the latest Pyth price on devnet: SOL has not reached the strike yet. The backup check through Pyth
   Hermes was skipped: it is rate-limited for another 42 s. Nothing was sent…". Text only; the route is unchanged.
+
+## D101: live sigma from realised Pyth volatility (2026-12-06, replaces the A20 fixed default)
+- Pyth Benchmarks still returns HTTP 404 (rechecked 2026-12-06), so the keeper measures volatility itself from the
+  Pyth SOL/USD price it already reads (the devnet push-feed account, Full verification). No extra Hermes calls (A17).
+- keeper/sigma.ts samples one (publish_time, price) a minute into keeper/state/price_samples.jsonl (25 h kept,
+  survives restarts). scripts/lib/vol.ts (decimal.js, no floats): 5-minute buckets, log returns, gaps over 15 min
+  skipped, zero-mean realised variance per second annualised (31,536,000 s), at least 6 h and 60 returns, up to
+  24 h, rounded to bps and clamped to the program's [3000, 20000].
+- Writer: with ADMIN_KEYPAIR_PATH set, upsert_market (symbol, feed id and confidence cap unchanged) at most hourly
+  and only on a change of 100 bps or more. upsert_market is admin-only, so this job holds the admin key on the
+  keeper machine (user decision, a disclosed trust assumption). Simulated on devnet before use (success).
+- The app shows "measured, set <time>" when the market's last_sigma_ts is after the 2026-12-04 seeding, else
+  "fixed default". Tests: scripts/test_vol.ts (in npm run verify).
+
+## D102: custom strikes on demand (2026-12-06)
+- create_series accepts the admin or the keeper, so with no program change POST /api/series/custom creates a series
+  at the strike a trader types, signed by the keeper wallet (about 0.00052 SOL rent each), then it is bought like
+  any listed strike.
+- Rules (scripts/lib/custom.ts, tested in scripts/test_custom.ts): whole cents; the program's side and 0.5% buffer;
+  at most 15% from spot; the tier's live ladder expiry with at least 15 minutes left. The /trade hint shows exactly
+  the accepted range (tested on 5,000 random prices).
+- Convention: a custom series expires 1 s before its tier's ladder batch. It is never "the newest batch", so the
+  keeper ladder, the touch farm, /api/health and the ladder centre ignore it; /api/markets lists it in that tier
+  with custom: true. Duplicates return the existing series.
+- Abuse limits: a global cap of 20 custom series per hour read from chain (series created in the last hour whose
+  expiry is 1 s before another), plus 5 per IP per hour per server instance.
+- Tested on devnet from a local production build: series F6SLy32H… created (3bwjTcqv…), listed as custom, quoted,
+  ladder centre unchanged; a repeat request returned the same series; wrong-side, junk and bad-tier input refused
+  in plain English.

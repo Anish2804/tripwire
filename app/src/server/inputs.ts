@@ -19,7 +19,7 @@ export interface Inputs {
     max_util_bps: number; fee_bps: number; grace_secs: number; buy_max_age_secs: number; paused: boolean;
     usdc_mint: string; keeper: string;
   };
-  market: { address: string; symbol: string; sigma_bps: number; max_conf_bps: number; series_count: bigint };
+  market: { address: string; symbol: string; sigma_bps: number; max_conf_bps: number; series_count: bigint; last_sigma_ts?: bigint };
   oracle: { account: string; full: boolean; price: bigint; conf: bigint; expo: number; publish_time: bigint };
   series: { key: string; series_id: bigint; kind: "Down" | "Up"; strike: bigint; created_ts: bigint; expiry_ts: bigint }[];
 }
@@ -39,7 +39,7 @@ export async function readLiveInputs(conn: Connection): Promise<Inputs> {
     },
     market: {
       address: c.marketPda("SOL/USD").toBase58(), symbol: st.market.symbol, sigma_bps: st.market.sigma_bps,
-      max_conf_bps: st.market.max_conf_bps, series_count: st.market.series_count,
+      max_conf_bps: st.market.max_conf_bps, series_count: st.market.series_count, last_sigma_ts: st.market.last_sigma_ts,
     },
     oracle: {
       account: c.SOL_USD_PUSH_FEED.toBase58(), full: st.price.full, price: st.price.price, conf: st.price.conf,
@@ -52,7 +52,7 @@ export async function readLiveInputs(conn: Connection): Promise<Inputs> {
 }
 
 // --------------------------------------------------------------- snapshot (de)serialisation (bigints as strings)
-const BIG = new Set(["chain_time", "locked", "balance", "fee_balance", "active_count", "series_count", "price", "conf", "publish_time", "series_id", "strike", "created_ts", "expiry_ts"]);
+const BIG = new Set(["chain_time", "locked", "balance", "fee_balance", "active_count", "series_count", "last_sigma_ts", "price", "conf", "publish_time", "series_id", "strike", "created_ts", "expiry_ts"]);
 
 export const toJson = (v: unknown, space?: number) =>
   JSON.stringify(v, (_, x) => (typeof x === "bigint" ? x.toString() : x), space);
