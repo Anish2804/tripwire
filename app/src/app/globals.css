@@ -155,3 +155,49 @@ details.faq summary span[aria-hidden] { transition: transform 0.25s ease; }
 
 /* below-the-fold rows are laid out and painted only when near the viewport (keeps first paint fast as the page grows) */
 .cv { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+
+/* live terms rows (D116): one markup for every width; short class names because 24 rows ship twice (HTML + RSC) */
+@layer components {
+  .thead { @apply hidden gap-x-4 border-b border-line bg-wash px-4 py-3 font-mono text-xs uppercase tracking-wider text-sub sm:grid; grid-template-columns: 1.5fr 1fr 1fr 0.9fr 1.4fr 2rem; }
+  .thead > :nth-child(2), .thead > :nth-child(3), .thead > :nth-child(4) { text-align: right; }
+  .trow { @apply grid items-center gap-x-4 px-4 py-3 text-ink no-underline hover:bg-wash hover:no-underline sm:py-3.5; grid-template-columns: 1fr auto; }
+  .trow i { font-style: normal; }
+  .tnum { @apply font-mono text-base font-semibold; }
+  .tdown { @apply text-xs text-down; }
+  .tup { @apply text-xs text-up; }
+  .trow > span:first-child > span { @apply ml-2; }
+  .tsub { @apply block font-mono text-xs font-normal text-sub; }
+  .tcost { @apply text-right; }
+  .td { @apply hidden text-right font-mono; }
+  .td.tdown { @apply text-sm; }
+  .todds { @apply items-center gap-2 text-left; }
+  .track { @apply relative h-1 flex-1 overflow-hidden rounded bg-line; }
+  .track > .bar { @apply absolute inset-y-0 left-0 rounded bg-sub; }
+  @media (min-width: 640px) {
+    .trow { grid-template-columns: 1.5fr 1fr 1fr 0.9fr 1.4fr 2rem; }
+    .td { display: block; }
+    .todds { display: flex; }
+    .tm { display: none; }
+  }
+}
+/* live terms tabs (D116): radios + labels, one panel shown; no JavaScript */
+.tab-p { display: none; }
+#tier-1h:checked ~ .tab-p-1h { display: block; }
+#tier-1h:checked ~ div .tab-l-1h { background: rgb(var(--paper)); color: rgb(var(--ink)); box-shadow: 0 0 0 1px rgb(var(--line)); }
+#tier-1h:focus-visible ~ div .tab-l-1h { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
+#tier-8h:checked ~ .tab-p-8h { display: block; }
+#tier-8h:checked ~ div .tab-l-8h { background: rgb(var(--paper)); color: rgb(var(--ink)); box-shadow: 0 0 0 1px rgb(var(--line)); }
+#tier-8h:focus-visible ~ div .tab-l-8h { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
+#tier-24h:checked ~ .tab-p-24h { display: block; }
+#tier-24h:checked ~ div .tab-l-24h { background: rgb(var(--paper)); color: rgb(var(--ink)); box-shadow: 0 0 0 1px rgb(var(--line)); }
+#tier-24h:focus-visible ~ div .tab-l-24h { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
+#tier-7d:checked ~ .tab-p-7d { display: block; }
+#tier-7d:checked ~ div .tab-l-7d { background: rgb(var(--paper)); color: rgb(var(--ink)); box-shadow: 0 0 0 1px rgb(var(--line)); }
+#tier-7d:focus-visible ~ div .tab-l-7d { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
+.tab-l { transition: background-color 0.2s ease, color 0.2s ease; }
+.tab-l:hover { color: rgb(var(--ink)); }
+@supports (animation-timeline: view()) {
+  .bar { transform-origin: left; animation: bar-grow linear both; animation-timeline: view(); animation-range: entry 20% cover 35%; }
+  @keyframes bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+@media (prefers-reduced-motion: reduce) { .bar { animation: none !important; } .tab-l { transition: none; } }

@@ -424,3 +424,9 @@ Live (Vercel, brotli 33.6 KB), 4 runs, network noisy at the time (unchanged /tra
 home mobile 80 (first run after deploy), 92, 91, 98; desktop 99, 100, 100, 100. CLS 0 in every run except the
 first desktop request after the deploy (0.0345); 9 further live runs (5 desktop, 4 mobile) gave CLS 0.
 `perf/responsive.mjs`: 36 of 36 views pass.
+
+## D116: tabs over all expiries, odds bars, vault figure, Dec 6
+
+Local `next start`, `/` only, 4 runs: mobile 94, 97, 97, 97 (LCP 1,001–1,106 ms, TBT 189–217 ms), desktop 100 ×4
+(LCP 298–310 ms); CLS 0. HTML 283 KB raw / 47.7 KB gzip (D115: 246 / 44). No new JavaScript (tabs are CSS).
+`perf/responsive.mjs`: 36 of 36 views pass. For scale, roster.finance home on the same tool: mobile 32–33, desktop 52–55.

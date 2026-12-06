@@ -631,3 +631,15 @@ docs/PERF_REPORT.md.
 - Perf guard: below-the-fold rows use `content-visibility: auto` (style/layout before first paint 900 → 700 ms
   under 4x CPU throttle); tile dissolve trimmed to 12 × 6. `perf/responsive.mjs` gained a narrow `data-clip-ok`
   opt-out for three deliberate decorative clips (marquee, shine, screen-reader copy); the slider is 44 px tall.
+
+## D116: Live terms for every expiry, odds bars, vault coverage figure (Dec 6)
+- Side-by-side with roster.finance (Lighthouse on its home page, same tool: mobile 32–33, LCP 17.9–19.2 s, TBT
+  4.0–4.4 s, 2,427 KB JS, 131–137 requests, HTML 377 KB brotli; desktop 52–55). Ideas taken, weight not.
+- Live terms panel: tabs for 1h / Sleep 8h / 24h / 7d with real terms for every tier. CSS-only tabs (native radios
+  and labels: arrow keys work, no JavaScript). The table and the phone list became one responsive row markup with
+  short class names (24 rows ship twice, in HTML and in the RSC payload).
+- Odds shown as a bar per row (grows in on scroll where supported).
+- Vault coverage: one large live figure (vault balance ÷ locked payouts, rounded down) with a bar of locked vs the
+  80% cap; labelled admin-funded devnet vault.
+- Known, not changed before the freeze: the inlined CSS (D104) also appears in the RSC payload, so every page ships
+  it twice (~35 KB raw). Next 14.2 has no built-in fix; upgrading Next or reverting D104 is out of scope now.

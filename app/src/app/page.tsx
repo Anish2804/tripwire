@@ -80,6 +80,8 @@ const COMPARE = [
               ];
 const COMPARE_COLS = ["Stop-loss order", "More margin", "Watching the chart"];
 
+const TIER_NAME: Record<string, string> = { "1h": "1h", "8h": "Sleep 8h", "24h": "24h", "7d": "7d" };
+
 const LEDE = "Pick a SOL price and an expiry, pay once. If a verified Pyth price touches that level before expiry, you claim a fixed USDC payout. You know your worst case before you buy: the premium. No margin, no funding, nothing to liquidate.";
 
 /** Tile dissolve over the live panel: page-coloured squares fade out in a fixed scattered order (decoration only). */
@@ -122,9 +124,9 @@ export default async function Home() {
   const { m, led, phx, readAt } = await load();
   const live = m?.mode === "LIVE";
   const spot = m ? BigInt(m.oracle.spot.value_1e6) : null;
-  const night = m?.tiers.find((t) => t.tier === "8h");
-  const menu = night?.available ? night.series.filter((s) => !s.custom && s.indicative.quote) : [];
-  const secsLeft = menu[0] ? BigInt(menu[0].indicative.seconds_to_expiry) : null;
+  const tiers = (m?.tiers ?? []).filter((t) => t.available && t.series.some((x) => !x.custom && x.indicative.quote));
+  const night = tiers.find((t) => t.tier === "8h") ?? tiers[0];
+  const menu = night ? night.series.filter((s) => !s.custom && s.indicative.quote) : [];
   const dataTag = m ? (
     <p className="flex flex-wrap items-center gap-2 font-mono text-xs text-sub">
       <span className={`pill ${live ? "border-up text-up" : "border-warn bg-warnbg text-warn"}`}>{live ? "LIVE" : "SNAPSHOT"}</span>
@@ -162,68 +164,69 @@ export default async function Home() {
         <div className="reveal mx-auto mt-6 max-w-xl text-left" style={{ "--d": "750ms" } as React.CSSProperties}><Disclaimer /></div>
       </section>
 
-      {/* Live terms: the product shot is the real order screen */}
-      {menu.length && night?.available ? (
+      {/* Live terms: every expiry, switchable with CSS-only tabs (native radios: arrow keys work, no JavaScript) */}
+      {tiers.length && night ? (
         <section className="xrow bg-paper" aria-labelledby="terms-h">
           <Tiles />
-          <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-6 sm:px-8">
-            <div>
-              <h2 id="terms-h" className="text-lg tracking-tight">Live terms on SOL/USD, Sleep 8h</h2>
-              <p className="text-sm text-sub">For a 100 TEST USDC payout · pick a row to buy it on the trade screen</p>
+          <div className="tabs">
+            {tiers.map((t) => <input key={t.tier} type="radio" name="tier" id={`tier-${t.tier}`} className="tab-in sr-only" defaultChecked={t.tier === night.tier} aria-label={TIER_NAME[t.tier] ?? t.tier} />)}
+            <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-6 sm:px-8">
+              <div>
+                <h2 id="terms-h" className="text-lg tracking-tight">Live terms on SOL/USD</h2>
+                <p className="text-sm text-sub">For a 100 TEST USDC payout · pick a row to buy it on the trade screen</p>
+              </div>
+              <div className="flex rounded-md border border-line bg-wash p-1" aria-hidden="true">
+                {tiers.map((t) => <label key={t.tier} htmlFor={`tier-${t.tier}`} className={`tab-l tab-l-${t.tier} min-h-[36px] cursor-pointer rounded px-3 py-1.5 text-sm font-semibold text-sub`}>{TIER_NAME[t.tier] ?? t.tier}</label>)}
+              </div>
             </div>
-            <Link href="/trade" className="btn-ghost no-underline hover:no-underline"><Roll>All expiries</Roll></Link>
-          </div>
-          <dl className="mx-4 mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line sm:mx-8 sm:grid-cols-4">
-            {[
-              ["Mark (Pyth)", <span key="m" className="font-mono">${fmt6(spot!, 2)}</span>],
-              ["Buying", <span key="b" className={`pill ${m!.breaker.state === "LIVE" ? "border-up text-up" : "border-warn bg-warnbg text-warn"}`}>{m!.breaker.state === "LIVE" ? "Open" : "Paused"}</span>],
-              ["Collateral in the vault", <span key="v" className="font-mono">{fmt6(BigInt(m!.vault.balance.base_units), 0)} TEST USDC</span>],
-              ["Expiry", <span key="e" className="font-mono">{utc(night.expiry_iso!)}{secsLeft !== null ? <span className="text-sub"> in {timeLeft(secsLeft)}</span> : null}</span>],
-            ].map(([k, v]) => (
-              <div key={String(k)} className="bg-wash px-4 py-3"><dt className="font-mono text-xs uppercase tracking-wider text-sub">{k}</dt><dd className="mt-1 text-sm font-semibold">{v}</dd></div>
-            ))}
-          </dl>
-          {/* phones: one line per strike instead of a sideways-scrolling table */}
-          <ul className="mx-4 mt-4 divide-y divide-line overflow-hidden rounded-md border border-line sm:hidden">
-            {menu.map((s) => (
-              <li key={s.address}>
-                <Link href="/trade" className="flex items-center justify-between gap-3 px-4 py-3 text-ink no-underline hover:bg-wash hover:no-underline">
-                  <span>
-                    <span className="font-mono font-semibold">${fmt6(BigInt(s.strike.value_1e6), 2)}</span>
-                    <span className={`ml-2 text-xs ${s.kind === "Down" ? "text-down" : "text-up"}`}>{s.kind === "Down" ? "drop" : "rise"} {s.kind === "Down" ? "−" : "+"}{s.distance_from_spot}</span>
-                    <span className="block font-mono text-xs text-sub">odds {s.indicative.quote!.touch_probability}</span>
-                  </span>
-                  <span className="text-right">
-                    <span className="block font-mono font-semibold">{fmt6Up(BigInt(s.indicative.quote!.total.base_units), 2)}</span>
-                    <span className="block text-xs text-sub">cost for 100 →</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mx-4 mt-4 hidden overflow-x-auto rounded-md border border-line sm:mx-8 sm:block">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead className="border-b border-line bg-wash"><tr><TH>Pays if SOL touches</TH><TH right>Cost for 100</TH><TH right>Max loss</TH><TH right>Move needed</TH><TH right>Model odds</TH><TH /></tr></thead>
-              <tbody className="stagger">
-                {menu.map((s) => (
-                  <tr key={s.address} className="border-b border-line last:border-0 hover:bg-wash">
-                    <td className="px-4 py-3.5">
-                      <span className="font-mono text-base font-semibold">${fmt6(BigInt(s.strike.value_1e6), 2)}</span>
-                      <span className={`ml-2 text-xs ${s.kind === "Down" ? "text-down" : "text-up"}`}>{s.kind === "Down" ? "drop" : "rise"}</span>
-                      <div className="text-xs text-sub">touch by {utc(night.expiry_iso!)}</div>
-                    </td>
-                    <td className="px-4 py-3.5 text-right font-mono text-base font-semibold">{fmt6Up(BigInt(s.indicative.quote!.total.base_units), 2)}</td>
-                    <td className="px-4 py-3.5 text-right font-mono text-down">−{fmt6Up(BigInt(s.indicative.quote!.total.base_units), 2)}</td>
-                    <td className="px-4 py-3.5 text-right font-mono">{s.kind === "Down" ? "−" : "+"}{s.distance_from_spot}</td>
-                    <td className="px-4 py-3.5 text-right font-mono">{s.indicative.quote!.touch_probability}</td>
-                    <td className="px-4 py-3.5 text-right">{s.indicative.buyable ? <Link href="/trade" className="nudge no-underline hover:no-underline" aria-label={`Buy the ${s.kind === "Down" ? "drop" : "rise"} shield at $${fmt6(BigInt(s.strike.value_1e6), 2)}`}>→</Link> : <span className="text-xs text-sub">not now</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <dl className="mx-4 mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line sm:mx-8 sm:grid-cols-3">
+              {[
+                ["Mark (Pyth)", <span key="m" className="font-mono">${fmt6(spot!, 2)}</span>],
+                ["Buying", <span key="b" className={`pill ${m!.breaker.state === "LIVE" ? "border-up text-up" : "border-warn bg-warnbg text-warn"}`}>{m!.breaker.state === "LIVE" ? "Open" : "Paused"}</span>],
+                ["Collateral in the vault", <span key="v" className="font-mono">{fmt6(BigInt(m!.vault.balance.base_units), 0)} TEST USDC</span>],
+              ].map(([k, v]) => (
+                <div key={String(k)} className="bg-wash px-4 py-3 last:col-span-2 sm:last:col-span-1"><dt className="font-mono text-xs uppercase tracking-wider text-sub">{k}</dt><dd className="mt-1 text-sm font-semibold">{v}</dd></div>
+              ))}
+            </dl>
+            {tiers.map((t) => {
+              const rows = t.series.filter((x) => !x.custom && x.indicative.quote);
+              const left = rows[0] ? BigInt(rows[0].indicative.seconds_to_expiry) : null;
+              return (
+                <div key={t.tier} className={`tab-p tab-p-${t.tier} mx-4 mt-4 sm:mx-8`} role="group" aria-label={`${TIER_NAME[t.tier] ?? t.tier} expiry`}>
+                  <p className="mb-2 font-mono text-xs text-sub">Expires {utc(t.expiry_iso!)}{left !== null ? ` · in ${timeLeft(left)}` : ""}</p>
+                  <div className="overflow-hidden rounded-md border border-line text-sm">
+                    <div className="thead" aria-hidden="true">
+                      <span>Pays if SOL touches</span><span className="text-right">Cost for 100</span><span className="text-right">Max loss</span><span className="text-right">Move</span><span>Model odds</span><span />
+                    </div>
+                    <ul className="stagger">
+                      {rows.map((r) => {
+                        const q = r.indicative.quote!; const cost = fmt6Up(BigInt(q.total.base_units), 2);
+                        const pct = Number(BigInt(q.touch_probability_1e6) / 10_000n); // whole percent, display only
+                        const side = r.kind === "Down" ? "drop" : "rise", sign = r.kind === "Down" ? "−" : "+";
+                        return (
+                          <li key={r.address} className="border-b border-line last:border-0">
+                            <Link href="/trade" className="trow">
+                              <span>
+                                <b className="tnum">${fmt6(BigInt(r.strike.value_1e6), 2)}</b> <span className={r.kind === "Down" ? "tdown" : "tup"}>{side}<i className="tm"> {sign}{r.distance_from_spot}</i></span>
+                                <i className="tsub tm">odds {q.touch_probability}</i>
+                              </span>
+                              <span className="tcost"><b className="tnum">{cost}</b><i className="tsub tm">cost for 100</i></span>
+                              <span className="td tdown">−{cost}</span>
+                              <span className="td">{sign}{r.distance_from_spot}</span>
+                              <span className="td todds"><span className="track"><span className="bar" style={{ width: `${Math.max(1, pct)}%` }} /></span>{q.touch_probability}</span>
+                              <span className="td">{r.indicative.buyable ? <span className="nudge">→</span> : <small className="tsub">not now</small>}</span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </div>
+              );
+            })}
           </div>
           <div className="space-y-2 px-4 pb-6 pt-3 sm:px-8">
-            <p className="text-xs text-sub">Shields can expire worthless. Maximum loss is the premium plus fee, shown above. Odds are the program&apos;s model at a fixed 80% yearly volatility: a price, not a forecast. Costs in TEST USDC (devnet, no value).</p>
+            <p className="text-xs text-sub">Shields can expire worthless. Maximum loss is the premium plus fee, shown above. Odds are the program&apos;s model at a fixed 80% yearly volatility: a price, not a forecast. Costs in TEST USDC (devnet, no value). &quot;Not now&quot;: the program would refuse that level at the moment (too close to the price).</p>
             {dataTag}
           </div>
         </section>
@@ -287,6 +290,31 @@ export default async function Home() {
               <div key={String(k)} className="cell py-10 text-center"><dt className="sr-only">{k}</dt><dd><span className="block font-display text-5xl font-medium tabular-nums tracking-tight">{v}</span><span className="mt-2 block text-sm text-sub">{k}</span></dd></div>
             ))}
           </dl>
+          {m ? (() => {
+            const bal = BigInt(m.vault.balance.base_units), locked = BigInt(m.vault.locked.base_units);
+            const lockedBps = bal > 0n ? (locked * 10_000n) / bal : 0n; // share of the vault locked, in basis points
+            const cover = locked > 0n ? bal / locked : null; // whole multiple, rounded down
+            return (
+              <div className="sr grid items-center gap-8 border-b border-line px-4 py-10 sm:px-8 lg:grid-cols-[1fr_1.2fr]">
+                <div>
+                  <p className="font-display text-6xl font-medium tracking-tight sm:text-7xl">{cover !== null ? <>{cover.toLocaleString("en-US")}<span className="text-sub">×</span></> : "—"}</p>
+                  <p className="mt-2 max-w-sm text-sm text-sub">{cover !== null ? "how many times over the vault covers every payout it owes right now" : "no open payouts right now"}</p>
+                </div>
+                <div className="text-sm">
+                  <div className="relative h-3 overflow-hidden rounded-sm border border-line bg-wash" aria-hidden="true">
+                    <span className="bar absolute inset-y-0 left-0 bg-ink" style={{ width: `max(2px, ${Number(lockedBps) / 100}%)` }} />
+                    <span className="absolute inset-y-0 w-px bg-warn" style={{ left: m.vault.max_utilisation }} />
+                  </div>
+                  <ul className="mt-3 space-y-1.5 font-mono text-xs text-sub">
+                    <li><span className="mr-2 inline-block h-2 w-2 bg-ink align-middle" aria-hidden="true" />Locked for open shields: {fmt6(locked, 2)} TEST USDC ({m.vault.utilisation})</li>
+                    <li><span className="mr-2 inline-block h-2 w-2 border border-line bg-wash align-middle" aria-hidden="true" />Vault: {fmt6(bal, 2)} TEST USDC</li>
+                    <li><span className="mr-2 inline-block h-2 w-px bg-warn align-middle" aria-hidden="true" />Cap: buying stops at {m.vault.max_utilisation} locked</li>
+                  </ul>
+                  <p className="mt-3 text-xs text-sub">Admin-funded devnet vault; TEST USDC has no value. Read {readAt} UTC.</p>
+                </div>
+              </div>
+            );
+          })() : null}
           <p className="px-4 py-4 text-center text-xs text-sub sm:px-8">Read {led.as_of.slice(11, 16)} UTC. Buyers so far are the project&apos;s own test wallets, not outside users. The checks: vault ≥ locked collateral, locked = sum of open payouts, open count matches, Autopilot agent holds nothing (<Link href="/proof">details</Link>).</p>
         </Row>
       ) : null}
