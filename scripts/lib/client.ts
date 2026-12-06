@@ -228,7 +228,7 @@ export function loadKeypair(path: string): Keypair {
  * Server-side key for a hosted deployment (no key files on disk): `${prefix}_JSON` holds the keypair's JSON byte
  * array, set as an encrypted server env var (never NEXT_PUBLIC_). Otherwise `${prefix}_PATH` names the key file.
  */
-export function keypairFromEnv(prefix: "KEEPER_KEYPAIR" | "FAUCET_KEYPAIR"): Keypair {
+export function keypairFromEnv(prefix: "KEEPER_KEYPAIR" | "FAUCET_KEYPAIR" | "FARM_KEYPAIR"): Keypair {
   const json = process.env[`${prefix}_JSON`];
   if (json) return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(json)));
   return loadKeypair(requireEnv(`${prefix}_PATH`));

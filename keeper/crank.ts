@@ -2,13 +2,12 @@
 import { Connection, Keypair } from "@solana/web3.js";
 import * as c from "../scripts/lib/client";
 import { listPositions, listSeries, PositionRow, readState, SeriesRow, sendIxs, touchVerdict, TxFailed } from "../scripts/lib/chain";
-import { centre, LADDER, latestGroups, strikeFor, Tier } from "../scripts/lib/ladder";
+import { LADDER, latestGroups, needsRefresh, strikeFor } from "../scripts/lib/ladder";
 export { latestGroups };
 import { triggerIx } from "../scripts/lib/trigger";
 import { count, errored, hb, log, loopDone, txDone } from "./log";
 
 const nowS = () => BigInt(Math.floor(Date.now() / 1000));
-const MIN_TIER_REFRESH_SECS = 60n * 60n; // cap drift refreshes to once an hour per tier (each series locks 0.00052 SOL rent; 20 min burned ~34 series/h)
 
 /** Latest price seen on the push-feed account (WebSocket subscription, polling fallback). */
 export const oracle: { px: c.PythPrice | null; source: string } = { px: null, source: "none" };
@@ -20,19 +19,6 @@ export function setPrice(px: c.PythPrice, source: string) {
 }
 
 // ------------------------------------------------------------------ ladder
-
-function needsRefresh(t: Tier, g: SeriesRow[] | undefined, spot: bigint, now: bigint): string | null {
-  if (!g) return "missing";
-  const remaining = g[0].expiry_ts - now;
-  if (remaining < BigInt(t.refreshBelowSecs)) return `expiring (${remaining}s left)`;
-  if (g.length < t.pctsBps.length * 2) return null; // partial batch (crash mid-ladder): wait for expiry
-  const mid = centre(g);
-  if (mid && now - g[0].created_ts >= MIN_TIER_REFRESH_SECS) {
-    const driftBps = ((spot > mid ? spot - mid : mid - spot) * 10_000n) / mid;
-    if (driftBps * 2n > BigInt(t.pctsBps[0])) return `spot drifted ${driftBps} bps from ${c.fmtUsd(mid)}`;
-  }
-  return null;
-}
 
 export async function ladderTick(conn: Connection, keeper: Keypair): Promise<SeriesRow[]> {
   const st = await readState(conn);

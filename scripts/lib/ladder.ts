@@ -49,6 +49,23 @@ export function latestGroups(series: SeriesRow[]): Map<string, SeriesRow[]> {
   return latest;
 }
 
+/** Cap drift refreshes to once an hour per tier (each series locks 0.00052 SOL rent; 20 min burned ~34 series/h). */
+export const MIN_TIER_REFRESH_SECS = 60n * 60n;
+
+/** Why a tier needs a new batch now, or null. Shared by the keeper process and the hosted keeper tick (D109). */
+export function needsRefresh(t: Tier, g: SeriesRow[] | undefined, spot: bigint, now: bigint): string | null {
+  if (!g) return "missing";
+  const remaining = g[0].expiry_ts - now;
+  if (remaining < BigInt(t.refreshBelowSecs)) return `expiring (${remaining}s left)`;
+  if (g.length < t.pctsBps.length * 2) return null; // partial batch (crash mid-ladder): wait for expiry
+  const mid = centre(g);
+  if (mid && now - g[0].created_ts >= MIN_TIER_REFRESH_SECS) {
+    const driftBps = ((spot > mid ? spot - mid : mid - spot) * 10_000n) / mid;
+    if (driftBps * 2n > BigInt(t.pctsBps[0])) return `spot drifted ${driftBps} bps from $${mid / 1_000_000n}.${(mid % 1_000_000n).toString().padStart(6, "0")}`;
+  }
+  return null;
+}
+
 /** Centre of a group = mid of its smallest Down/Up pair (= spot at creation, to the cent). */
 export function centre(g: SeriesRow[]): bigint | null {
   const downs = g.filter((s) => s.kind === "Down").map((s) => s.strike);

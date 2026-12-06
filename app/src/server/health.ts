@@ -84,7 +84,7 @@ export async function buildHealth() {
     keeper = {
       status: problems.length === 0 ? "active_on_chain" : "not_keeping_up",
       via: "chain", last_signed_tx_age_seconds: ageS, problems,
-      note: "The keeper runs on a separate machine, so this server cannot read its heartbeat. Evidence instead, all from devnet: a keeper-signed transaction in the last 75 min, a 1h ladder that has not lapsed, and a SOL/USD feed no older than 90 s (the keeper refreshes it after 30 s).",
+      note: "The keeper runs as a scheduled pass (POST /api/keeper/tick, about once a minute) or as a separate process, so this server has no live heartbeat to read. Evidence instead, all from devnet: a keeper-signed transaction in the last 75 min, a 1h ladder that has not lapsed, and a SOL/USD feed no older than 90 s (the keeper refreshes it after 30 s).",
       ...last,
     };
   }

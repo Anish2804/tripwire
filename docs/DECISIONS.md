@@ -522,3 +522,25 @@ docs/PERF_REPORT.md.
 - Live after redeploy: /api/activity uncached 5.5 s, a fresh rows build 4.4 s (was 43-75 s), faucet 2.2 s,
   /api/funds 0.9 s. The first 1h batch built on Helius (08:35 UTC) has all 4 strikes; the 07:50 batch built on the
   public RPC lost one to a 429.
+
+## D109: hosted keeper tick, no always-on machine (2026-12-06)
+- Why: the keeper ran on the builder's laptop and stopped for hours twice (overnight Dec 5-6; a reboot on Dec 6,
+  ~09:05-12:30 UTC, when the 1h ladder lapsed and /api/health returned 503). Judging runs until Dec 17, with no
+  budget for a server and no laptop left on.
+- What: POST /api/keeper/tick (secret header `x-keeper-secret` = env KEEPER_TICK_SECRET; 503 when unset, 401 when
+  wrong) runs ONE pass of the keeper duties on Vercel: feed refresh if stale, ladder, push-feed triggers,
+  expiries, Autopilot, touch farm (if FARM_KEYPAIR_JSON is set). Logic in scripts/lib/tick.ts. Callers: an
+  external scheduler about every minute, plus .github/workflows/keeper-tick.yml every 10 minutes as a backup.
+- A ladder tier is created in ONE transaction (all its create_series instructions), so a timeout can never leave a
+  half-built tier. The largest tier (24h, 8 series) is an 886-byte transaction (scripts/test_tick.ts).
+  needsRefresh moved unchanged from keeper/crank.ts to scripts/lib/ladder.ts so both paths share it.
+- Trade-offs: touches are checked about once a minute instead of every 2 s (the push feed itself updates about
+  every 31 s, and the Trigger button still works any time); no measured sigma (needs hours of persisted samples),
+  so the market keeps its on-chain sigma; one pass at a time per server instance only, so overlapping passes on
+  two instances are possible: a duplicate trigger is refused in preflight, and the ladder re-reads chain state
+  right before sending.
+- Tested 2026-12-06 on a local production build against devnet, laptop keeper stopped: missing and wrong secret
+  -> 401; passes took 2.5-10.7 s; at 13:15 UTC the tick rolled the 1h ladder (series 530-533) in one transaction
+  5iStAuMc6xjgNx7gpj6DucTnrnngpAKjmyMTRUmxHk4QAuHWf8KtyH5WGVnaofsenRzgHPwPTsS626ir4v8NTgcZ (4 SeriesCreated events,
+  59,440 CU, fee 5,000 lamports), and the farm step bought its Down and Up 0.6% shields
+  (B7ZTB3JF…, 62kLcZkq…).

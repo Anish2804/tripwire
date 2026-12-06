@@ -1,0 +1,28 @@
+# Backup trigger for the hosted keeper (D109). The primary caller is an external scheduler (cron-job.org) every
+# minute; this runs every 10 minutes in case that stops. GitHub may delay scheduled runs; that is fine for a backup.
+# Needs the repo secret KEEPER_TICK_SECRET (same value as in Vercel). Without it the job says so and exits 0.
+# A 401 or 5xx answer fails the run, so GitHub emails the repo owner.
+name: keeper-tick
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: keeper-tick
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  tick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: POST /api/keeper/tick
+        env:
+          SECRET: ${{ secrets.KEEPER_TICK_SECRET }}
+        run: |
+          if [ -z "$SECRET" ]; then echo "KEEPER_TICK_SECRET is not set in this repo; nothing to do."; exit 0; fi
+          code=$(curl -sS --max-time 90 -o body.json -w "%{http_code}" -X POST -H "x-keeper-secret: $SECRET" \
+            https://tripwire-devnet.vercel.app/api/keeper/tick || echo 000)
+          head -c 3000 body.json || true; echo; echo "HTTP $code"
+          # 409 = a pass is already running (fine). 401 = wrong secret. 5xx/000 = server or network trouble.
+          case "$code" in 200|409) exit 0 ;; *) exit 1 ;; esac
