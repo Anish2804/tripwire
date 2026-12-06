@@ -41,7 +41,8 @@ if [ "${VERIFY_SKIP_APP:-0}" != "1" ]; then
   # "bigint: Failed to load bindings, pure JS will be used" comes from the bigint-buffer dependency when its
   # optional native addon is absent; it falls back to pure JS and is harmless, so that one line is dropped.
   # awk (not grep -v) keeps the exit status of `next build` under pipefail.
-  (cd app && ./node_modules/.bin/tsc -p . --noEmit && npx next build 2>&1 | grep -E "Compiled|Failed|rror" | awk '!/^bigint: Failed to load bindings, pure JS will be used/' )
+  # inline-css.mjs first: the layout imports its generated output (D104), which next.config only makes at build time
+  (cd app && node scripts/inline-css.mjs && ./node_modules/.bin/tsc -p . --noEmit && npx next build 2>&1 | grep -E "Compiled|Failed|rror" | awk '!/^bigint: Failed to load bindings, pure JS will be used/' )
 fi
 
 step "Rust tests: pricing, admin, refusals, autopilot, fuzz (LiteSVM)"
