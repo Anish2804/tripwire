@@ -43,7 +43,7 @@ buffer 0.4% instead of 0.5%, no Full-verification check (refusal suite); withdra
 |---|---|
 | Program id | **`TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif`** |
 | Deploy signature | `2PyEWRjDHzfi5Yo8NGiMbsRU2p73ksHmdnVxAgrPgwfTyu4cRgV1og97JHas44kGAesQj2zbs6rCsCeNjprHDmon` |
-| Upgrade authority | `26veNMBPeh54dvbAgNajRfsMSv1ifQtZbp2oVDqCdqT8` (admin) |
+| Upgrade authority | `HYGGjXybGx3XPJyq3rwKxLodFWkRbCHDApDYuu2QMb1H`: vault of the 2-of-2 Squads v4 multisig `Epg3w2VMkidYi9Eoes2r3sDzJA6K5jkkDh67fkohK522` since 2026-12-06 (D118, see "Upgrade authority moved to a multisig" below). Before that: `26veNMBPeh54dvbAgNajRfsMSv1ifQtZbp2oVDqCdqT8` (admin), which signed every deploy and upgrade listed here |
 | ProgramData | `8CiDXGveTJPwWxhAYwdXgbtNxcr3uqG9Y3eNPF2WhVwc`, 427,328 bytes, slot 529460562 |
 | Binary sha256 | `0ceed161055a5e077359a05d604107c8dc0c72d1981c5523394f0edf28d29eb7`, identical for the local build and `solana program dump` of the deployed program |
 
@@ -306,3 +306,26 @@ not users.
   $0.300409; vault_token unchanged at $50,003.454077). Simulated: withdraw_fees by a non-admin refused `NotAdmin`,
   more than collected refused `InsufficientFees`; set_keeper by a non-admin refused `NotAdmin`; set_keeper to the
   current keeper ok (4,679 CU; not sent, the keeper key is unchanged).
+
+## Upgrade authority moved to a 2-of-2 Squads multisig (D118, 2026-12-06)
+
+`scripts/squads_upgrade_authority.ts` (Squads v4 `SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf`, SDK `@sqds/multisig` 2.1.4;
+devnet creation fee read from the Squads ProgramConfig: 0 lamports).
+
+| | |
+|---|---|
+| Multisig | `Epg3w2VMkidYi9Eoes2r3sDzJA6K5jkkDh67fkohK522` |
+| Vault (index 0) = new upgrade authority | `HYGGjXybGx3XPJyq3rwKxLodFWkRbCHDApDYuu2QMb1H` |
+| Members | `26veNMBPeh54dvbAgNajRfsMSv1ifQtZbp2oVDqCdqT8` (admin key), `8tQsMsjdk7tvY7PuJbkcgsZy3NdV6ZpkQ9SQXDDx1tQj` (author's Phantom); both held by the project author |
+| Threshold / config authority / time lock | 2 / none / 0 |
+| Create | https://solscan.io/tx/2S2HVceHFVasZTRL4Zp45CEB9fozakQWNb5g81H5Y1Ss1WymJ7o1GTKo1e8ZM3FyZwabpCcjWGcQn1XrD6hjLkzw?cluster=devnet |
+| Transfer (BPF upgradeable loader SetAuthority, status Ok) | https://solscan.io/tx/5kPMQuhVBWjmhwSPexxGQZStPpTvEVHL22MUGSJ1gxEH91hfQ9w9v3iXHdrRzpQhagCf6AewqUHGwwA1yniQ6Ay4?cluster=devnet |
+
+```
+$ npx tsx scripts/squads_upgrade_authority.ts transfer --yes
+on chain: threshold 2, members 26veNMBPeh54dvbAgNajRfsMSv1ifQtZbp2oVDqCdqT8, 8tQsMsjdk7tvY7PuJbkcgsZy3NdV6ZpkQ9SQXDDx1tQj, config authority 11111111111111111111111111111111, time lock 0
+program authority now: HYGGjXybGx3XPJyq3rwKxLodFWkRbCHDApDYuu2QMb1H
+$ solana program show TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif --url devnet | grep Authority
+Authority: HYGGjXybGx3XPJyq3rwKxLodFWkRbCHDApDYuu2QMb1H
+```
+The program binary was not changed by this step (no upgrade).

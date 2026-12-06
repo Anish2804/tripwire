@@ -365,15 +365,19 @@ wick-out with fixed USDC; it does not stop liquidation on your perp venue.
 
 ## Trust assumptions
 
-- One admin key, which is also the program's upgrade authority (a single key, not a multisig). It funds the
-  vault, sets σ within [30%, 200%] (currently the fixed 80% default), and can upgrade the
-  program. Every upgrade so far is listed with its sha256 in [docs/PROOFS.md](docs/PROOFS.md).
+- Upgrades need 2 of 2 signatures (D118, 2026-12-06). The program's upgrade authority is the vault
+  `HYGGjXybGx3XPJyq3rwKxLodFWkRbCHDApDYuu2QMb1H` of a Squads v4 multisig (`Epg3w2VMkidYi9Eoes2r3sDzJA6K5jkkDh67fkohK522`, threshold 2, no config authority, no time lock). Members: the admin
+  key and a Phantom wallet; **both are held by the project author**, so this guards against one stolen key, not
+  against the author. Transfer: [Solscan](https://solscan.io/tx/5kPMQuhVBWjmhwSPexxGQZStPpTvEVHL22MUGSJ1gxEH91hfQ9w9v3iXHdrRzpQhagCf6AewqUHGwwA1yniQ6Ay4?cluster=devnet). Every upgrade before it is
+  listed with its sha256 in [docs/PROOFS.md](docs/PROOFS.md).
+- One admin key (in-program role, separate from upgrades): it funds the vault, sets σ within [30%, 200%]
+  (currently the fixed 80% default), pauses buys and sets the keeper.
 - What the admin cannot do, enforced by the program and covered by tests: withdraw collateral locked for open
   shields (`withdraw_free` only moves free funds) or block trigger, claim or expire (pause stops buys only; since
   D110 the feed id of a market is fixed and its confidence limit cannot be tightened while shields are open).
 - The vault is funded by the admin, not by LPs (LP shares are out of scope).
-- Not audited. Before any mainnet use this would need an audit, a multisig upgrade authority and an
-  independently funded vault; none of these is done.
+- Not audited. Before any mainnet use this would need an audit, multisig members held by different people
+  (today both are the author's) and an independently funded vault; none of these is done.
 - Pyth is the oracle. A touch is a Pyth SOL/USD touch, not your venue's liquidation (basis risk).
 - Devnet TEST USDC.
 - One SPL delegate per token account: arming Autopilot replaces any other delegate on your TEST USDC account.

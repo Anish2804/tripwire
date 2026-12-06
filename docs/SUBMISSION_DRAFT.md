@@ -52,7 +52,7 @@ them. Revoke is one transaction from the wallet and works without our servers.
 
 ## What's not real
 
-TEST USDC on devnet (no value); the vault is admin-funded; volatility is a fixed 80% default set by the admin (not measured; one admin key, also the upgrade authority); triggers in the proof
+TEST USDC on devnet (no value); the vault is admin-funded; volatility is a fixed 80% default set by the admin (not measured; one admin key; program upgrades need a 2-of-2 Squads multisig whose two keys are both held by the author); triggers in the proof
 table come from our keeper test wallet and project test wallet, not independent users; not audited. It pays on a
 Pyth SOL/USD touch, not on a venue's liquidation event (basis risk; for Phoenix positions the app converts
 Phoenix's own liquidation price into a Pyth strike with a 0.3% buffer, which reduces the gap but cannot remove it). Protection bought close to the level is

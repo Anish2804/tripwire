@@ -667,3 +667,14 @@ docs/PERF_REPORT.md.
   own trigger distance). The rule stores that number; it does not follow later Phoenix changes (said on screen).
 - Not done: settling against the Phoenix account itself (Phoenix is mainnet, Tripwire devnet), and following a
   position automatically after arming. No program change.
+
+## D118: Upgrade authority to a 2-of-2 Squads v4 multisig (Dec 6)
+- Why: the rating named "the program can still be upgraded by one key" as a trust gap. The user chose 2-of-2:
+  the admin key + the author's Phantom wallet `8tQsMsjdk7tvY7PuJbkcgsZy3NdV6ZpkQ9SQXDDx1tQj`.
+- Multisig `Epg3w2VMkidYi9Eoes2r3sDzJA6K5jkkDh67fkohK522`, vault `HYGGjXybGx3XPJyq3rwKxLodFWkRbCHDApDYuu2QMb1H`; threshold 2, no config authority (members and threshold cannot be changed), no
+  time lock. `solana program set-upgrade-authority … --skip-new-upgrade-authority-signer-check` (a PDA cannot sign),
+  signed by the old authority. Proofs and signatures in docs/PROOFS.md.
+- Scope: only upgrades moved. The in-program admin role (fund, σ, pause, keeper) is still the single admin key,
+  and it is still bounded by the program (cannot touch locked collateral or block trigger/claim/expire).
+- Honest limit: both members are the author's, so this stops a single stolen key, not the author. Any program fix
+  from now on needs a Squads proposal approved from the Phantom wallet too; none is planned (freeze).

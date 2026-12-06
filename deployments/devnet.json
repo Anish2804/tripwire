@@ -333,5 +333,20 @@
     ]
   },
   "app_url": "https://tripwire-devnet.vercel.app",
-  "app_hosting": "Vercel project tripwire-devnet, root directory app/, server-side env secrets only (RPC_URL, WS_URL, PYTH_API_KEY, KEEPER_KEYPAIR_JSON, FAUCET_KEYPAIR_JSON); first production deploy 2026-12-04 21:14 UTC"
+  "app_hosting": "Vercel project tripwire-devnet, root directory app/, server-side env secrets only (RPC_URL, WS_URL, PYTH_API_KEY, KEEPER_KEYPAIR_JSON, FAUCET_KEYPAIR_JSON); first production deploy 2026-12-04 21:14 UTC",
+  "squads": {
+    "program": "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf",
+    "multisig": "Epg3w2VMkidYi9Eoes2r3sDzJA6K5jkkDh67fkohK522",
+    "vault": "HYGGjXybGx3XPJyq3rwKxLodFWkRbCHDApDYuu2QMb1H",
+    "create_key": "2eHFnFgxx7AvagUg5K9rxcZkasinyJRqVGuhN2esjFFL",
+    "members": [
+      "26veNMBPeh54dvbAgNajRfsMSv1ifQtZbp2oVDqCdqT8",
+      "8tQsMsjdk7tvY7PuJbkcgsZy3NdV6ZpkQ9SQXDDx1tQj"
+    ],
+    "threshold": 2,
+    "create_tx": "2S2HVceHFVasZTRL4Zp45CEB9fozakQWNb5g81H5Y1Ss1WymJ7o1GTKo1e8ZM3FyZwabpCcjWGcQn1XrD6hjLkzw",
+    "created_at": "2026-12-06T22:21:54.463Z",
+    "transfer_tx": "5kPMQuhVBWjmhwSPexxGQZStPpTvEVHL22MUGSJ1gxEH91hfQ9w9v3iXHdrRzpQhagCf6AewqUHGwwA1yniQ6Ay4",
+    "transferred_at": "2026-12-06T22:22:18.449Z"
+  }
 }
