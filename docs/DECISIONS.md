@@ -508,3 +508,8 @@ docs/PERF_REPORT.md.
   `Cache-Control: public, s-maxage=30, stale-while-revalidate=86400` (5 s and no stale use when the list is
   incomplete), so Vercel's CDN serves the last complete list while it refreshes in the background
   (vercel.com/docs/headers/cache-control-headers). The ledger part stays no-store (fast, live invariants).
+- Result: landed 2026-12-06. Rise $59.22 shield CA5VGtVd…, push feed showed $59.2495 at publish_time 1796543911;
+  Hermes update for that second posted and accepted: tx ZU92epaZ38QDVQzATBGF2mjeJepxHUmLiFRaPos7su187sDVB75sJjYenMmukWAtknWpn3MS35Xn4HZp5SEsgHg. Claimed via the app: 2ZBdq4TzNE9jMhcPfqD4c57S5XUNJhV4YcSwMHeMDFR1u5Qb6SjAzzoyz56iSmoozqgeYTBnmYFZQLLDFFQnHHxe.
+  The first attempt failed (ComputationalBudgetExceeded: with tightComputeBudget the Pyth SDK sums declared
+  computeUnits, and trigger_position had none, so it got ~6,000). Fixed: TRIGGER_CU = 40,000 in scripts/lib/trigger.ts
+  (also used by the app's Trigger-button Hermes fallback). Keeper restarted without WATCHER_SKIP_OWNERS.

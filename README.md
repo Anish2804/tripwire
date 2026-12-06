@@ -178,7 +178,16 @@ I1, I2 and I5 are also checked live against devnet on `/proof`.
   A simulated `trigger_position` on an Active position whose window contained that time passed the owner,
   verification, feed, confidence and window checks and was refused only with `NotTouched` (SOL had not crossed
   that strike). The accounts were then closed. Hermes also returned exact updates from 1 hour, 1 day, 7 days and
-  8 days earlier (fetched, not posted). No position has been triggered on chain with a Hermes update yet.
+  8 days earlier (fetched, not posted).
+- **A Hermes-evidenced trigger landed on devnet (2026-12-06, D106, `scripts/hermes_trigger_proof.ts`).** A test
+  wallet bought a $59.22 Rise shield through the live app; the keeper's watcher was told to skip that wallet. When
+  the push feed showed SOL at $59.2495 (publish_time 1796543911), the signed Hermes update for that second was
+  posted with the Pyth receiver and `trigger_position` accepted it:
+  [ZU92epaZ…](https://solscan.io/tx/ZU92epaZ38QDVQzATBGF2mjeJepxHUmLiFRaPos7su187sDVB75sJjYenMmukWAtknWpn3MS35Xn4HZp5SEsgHg?cluster=devnet) (PostUpdate, TriggerPosition 13,190 CU, accounts closed).
+  The owner then claimed 5 TEST USDC through the app:
+  [2ZBdq4Tz…](https://solscan.io/tx/2ZBdq4TzNE9jMhcPfqD4c57S5XUNJhV4YcSwMHeMDFR1u5Qb6SjAzzoyz56iSmoozqgeYTBnmYFZQLLDFFQnHHxe?cluster=devnet). The first attempt failed with ComputationalBudgetExceeded
+  (the trigger instruction had no compute units declared to the Pyth SDK); fixed in `scripts/lib/trigger.ts`, which
+  the app's Trigger-button Hermes fallback also uses.
 - **What this means:** the keeper and the Trigger button do not search Hermes history for the moment of a wick.
   In the shipped app, a wick is proven only if a push-feed update (about every 31 s on devnet), or the latest Hermes
   update at click time, shows the price past the strike. The program itself accepts an older in-window update from
@@ -310,8 +319,8 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
   prefill perp inputs is not done, so perp inputs stay MANUAL.
 - Trigger examples come from keeper test wallets and the project's UI test wallet, not independent users.
 - The app does not search Hermes history for a wick. It catches only wicks that a push-feed update (about every
-  31 s) or the latest Hermes update shows. Posting an older update by hand is verified (see Pyth integration), but
-  no Hermes-evidenced trigger has landed on chain yet.
+  31 s) or the latest Hermes update shows. A Hermes-evidenced trigger has landed once, on purpose, from a script
+  (see Pyth integration); the shipped app still triggers on the push feed first.
 - Not audited. No guarantee of any outcome.
 
 ## Basis risk: Pyth touch vs your venue's liquidation

@@ -3,8 +3,8 @@
 //     shows a touch inside the position window, trigger_position is called with it directly. VERIFIED path.
 //  B) Hermes: fetch a signed update from Hermes, post it with the receiver SDK (Full verification, several
 //     transactions), call trigger_position, close the accounts. Posting an older update and trigger_position
-//     accepting it as evidence are proven on devnet (scripts/verify_hermes_post.ts, 2026-12-05). A trigger that
-//     lands with Hermes evidence has not happened yet (needs a real touch). Only the LATEST update is fetched here.
+//     accepting it as evidence are proven on devnet (scripts/verify_hermes_post.ts, 2026-12-05). A trigger with
+//     Hermes evidence landed on devnet 2026-12-06 (D106, tx ZU92epaZ…). Latest update by default, or a given publish_time.
 import { Connection, Keypair, PublicKey, TransactionInstruction } from "@solana/web3.js";
 import * as c from "./client";
 import { sendIxs, touchVerdict, readState } from "./chain";
@@ -17,6 +17,7 @@ import { sendIxs, touchVerdict, readState } from "./chain";
 // eslint-disable-next-line no-eval
 const nodeRequire = (id: string): any => eval("require")(id);
 
+export const TRIGGER_CU = 40_000;
 export const HERMES_BASE = "https://pyth.dourolabs.app/hermes";
 
 export function triggerIx(position: PublicKey, series: PublicKey, priceUpdate: PublicKey): TransactionInstruction {
@@ -50,7 +51,7 @@ export async function fetchHermes(apiKey: string, publishTime?: bigint): Promise
   return (await res.json()) as HermesUpdate;
 }
 
-/** Hermes post + trigger (post path proven; no Hermes-evidenced trigger has landed yet). Returns "unavailable" on any Hermes error (e.g. 429). */
+/** Hermes post + trigger (landed on devnet 2026-12-06, D106). Returns "unavailable" on any Hermes error (e.g. 429). */
 export async function triggerViaHermes(conn: Connection, payer: Keypair, position: PublicKey, apiKey: string, publishTime?: bigint): Promise<TriggerResult> {
   const h = await fetchHermes(apiKey, publishTime);
   if ("error" in h) return { status: "unavailable", reason: `hermes HTTP ${h.http}: ${h.error}`, evidence: "hermes" };
@@ -69,7 +70,10 @@ export async function triggerViaHermes(conn: Connection, payer: Keypair, positio
   const tb = receiver.newTransactionBuilder({ closeUpdateAccounts: true });
   await tb.addPostPriceUpdates(h.binary.data);
   await tb.addPriceConsumerInstructions(async (get: (id: string) => PublicKey) => [
-    { instruction: triggerIx(position, pos.series, get("0x" + c.SOL_USD_FEED_HEX)), signers: [] },
+    // tightComputeBudget sums each instruction's declared computeUnits; undeclared, trigger_position got only the
+    // ~6,000 left over and failed (ComputationalBudgetExceeded, devnet 2026-12-06, tx 2hUDyigb…). It has used
+    // 13,063-22,280 on devnet (docs/PROOFS.md), so 40,000 leaves room.
+    { instruction: triggerIx(position, pos.series, get("0x" + c.SOL_USD_FEED_HEX)), signers: [], computeUnits: TRIGGER_CU },
   ]);
   const txs = await tb.buildVersionedTransactions({ computeUnitPriceMicroLamports: 1_000, tightComputeBudget: true });
   const sigs: string[] = await sendTransactions(txs, conn, wallet);

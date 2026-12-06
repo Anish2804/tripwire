@@ -1,7 +1,7 @@
 // POST /api/hermes/update {"position": "<position address>"}
 // Permissionless trigger relay, paid by the keeper wallet. Evidence order:
 //   1) the devnet Pyth push-feed account (verified path), 2) a signed Hermes update posted via the receiver SDK
-//   (post path proven on devnet 2026-12-05; no Hermes-evidenced trigger has landed yet). The Hermes key never leaves the server.
+//   (a Hermes-evidenced trigger landed on devnet 2026-12-06, D106). The Hermes key never leaves the server.
 import { PublicKey } from "@solana/web3.js";
 import * as c from "@lib/client";
 import { TxFailed } from "@lib/chain";

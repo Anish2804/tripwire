@@ -143,3 +143,18 @@ Wallet `8vmMH2fjeQj3y3rYWyf3j9MfaG6i17dmtbT5kZ85dgai` (new keypair) · started 2
 | claim (build, sign, send) | 1.8 s | [4yfg4p8y8T…](https://solscan.io/tx/4yfg4p8y8TTccCsautszKfNLhteNb33KuicYZw8ekKAQGvQXUrFoCD4365E9fUqQFs5sumvezfsTJKCWuVjrdjd2?cluster=devnet) |
 
 SOL touched the strike 653 s after the wait began (market time, not a step). Position [`FoH3X75H…`](https://tripwire-devnet.vercel.app/positions/FoH3X75HeTnpJF9o1dSuk2sew63k1Mkf5v8ktuD3vu81): window inside = True, touch holds = True.
+
+### 2026-12-06: Hermes-evidenced trigger (scripts/hermes_trigger_proof.ts, live app)
+Wallet 2CSiMfTQrPt8ygstPghk8dKtiJ7FepRYTLZorJeMV3Qa (keeper watcher told to skip it). Faucet 64tfPN7B…; custom
+8h strikes created on demand ($58.63 Drop, $59.22 Rise) and bought (4.185 and 4.177 TEST USDC for 5 TEST USDC
+payout). After 783 s the push feed showed $59.2495. The first Hermes attempt failed with ComputationalBudgetExceeded
+(fixed, D106); the retry with the Hermes update for publish_time 1796543911 landed:
+ZU92epaZ38QDVQzATBGF2mjeJepxHUmLiFRaPos7su187sDVB75sJjYenMmukWAtknWpn3MS35Xn4HZp5SEsgHg. Claim through the app:
+2ZBdq4TzNE9jMhcPfqD4c57S5XUNJhV4YcSwMHeMDFR1u5Qb6SjAzzoyz56iSmoozqgeYTBnmYFZQLLDFFQnHHxe (status Claimed).
+Raw log: docs/e2e/hermes_trigger.jsonl.
+
+### 2026-12-06: new wallet on the live site (scripts/judge_e2e.ts)
+Wallet 2Rd18XhDTjsJAW6zkG51h5Coe5GkhBCjsccpzDoDNvJr: faucet 2.2 s, buys 1.6 s and 2.2 s, triggered by the keeper
+watcher, claim 2.9 s (664CZF7oGzUUADaSumkrtJSqfbTQ4jhaaXugufM9ogFdXrCA2fMUcedqWGfKDbNkNh3JSdfU5SQyYnvvJQhKBBRz),
+5 TEST USDC paid. The script stopped once on a laptop network error ("fetch failed") before the claim, which was
+then done by hand; the script now retries network errors (D105).
