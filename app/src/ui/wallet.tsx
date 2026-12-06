@@ -106,12 +106,12 @@ export function WalletButton() {
   const w = rt?.wallet;
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const base = "btn-primary min-w-[9.5rem] px-3";
+  const base = "btn-primary min-w-[6.5rem] px-3 sm:min-w-[9.5rem]"; // the minimum keeps the swap to an address from shifting the bar
   if (!w?.connected || !w.publicKey) {
     const busy = status === "loading" || w?.connecting;
     return (
       <button className={base} onClick={connect} disabled={!!busy} aria-busy={!!busy}>
-        {busy ? "Connecting…" : status === "error" ? "Retry wallet" : "Connect wallet"}
+        {busy ? "Connecting…" : status === "error" ? "Retry wallet" : <>Connect<span className="hidden sm:inline">&nbsp;wallet</span></>}
       </button>
     );
   }

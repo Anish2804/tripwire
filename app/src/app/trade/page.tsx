@@ -274,7 +274,7 @@ export default function TradePage() {
             <div role="radiogroup" aria-labelledby="exp-l" className="grid grid-cols-4 gap-2">
               {PRESETS.map(([t, label]) => (
                 <button key={t} role="radio" aria-checked={tier === t} onClick={() => { setTier(t); setSel(null); setAutoNote(null); }}
-                  className={`btn border px-2 ${tier === t ? "border-ink bg-ink text-paper" : "border-edge bg-paper"}`}>{label}</button>
+                  className={`btn whitespace-nowrap border px-1 ${tier === t ? "border-ink bg-ink text-paper" : "border-edge bg-paper"}`}>{label}</button>
               ))}
             </div>
             <p className="mt-1 min-h-[1.25rem] text-xs text-sub">{expiry !== null ? <>Ends {localTime(expiry)} · in <Countdown to={Number(expiry)} /></> : " "}</p>

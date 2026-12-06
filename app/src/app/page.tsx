@@ -26,11 +26,11 @@ function Tx({ sig, label }: { sig: string; label?: string }) {
   return <a href={solscanTx(sig)} className="num" target="_blank" rel="noreferrer">{label ?? short(sig, 6)} ↗</a>;
 }
 
-function Section({ id, kicker, title, children }: { id?: string; kicker?: string; title: string; children: React.ReactNode }) {
+function Section({ id, n, kicker, title, children }: { id?: string; n?: string; kicker?: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-4 space-y-3" aria-labelledby={id ? `${id}-h` : undefined}>
-      {kicker ? <div className="label">{kicker}</div> : null}
-      <h2 id={id ? `${id}-h` : undefined} className="text-xl font-bold sm:text-2xl">{title}</h2>
+    <section id={id} className="scroll-mt-28 space-y-4 border-t border-line pt-10" aria-labelledby={id ? `${id}-h` : undefined}>
+      {kicker ? <div className="text-xs font-bold uppercase tracking-widest text-brand">{n ? <span className="num mr-2 text-sub">{n}</span> : null}{kicker}</div> : null}
+      <h2 id={id ? `${id}-h` : undefined} className="max-w-3xl text-2xl font-bold tracking-tight [text-wrap:balance] sm:text-3xl">{title}</h2>
       {children}
     </section>
   );
@@ -42,6 +42,8 @@ export default async function Home() {
   const spot = m ? BigInt(m.oracle.spot.value_1e6) : null;
   const night = m?.tiers.find((t) => t.tier === "8h");
   const menu = night?.available ? night.series.filter((s) => !s.custom && s.indicative.quote) : [];
+  const featured = menu.filter((s) => s.kind === "Down" && s.indicative.buyable && BigInt(s.indicative.quote!.touch_probability_1e6) < 300_000n)
+    .sort((a, b) => Number(BigInt(b.indicative.quote!.touch_probability_1e6) - BigInt(a.indicative.quote!.touch_probability_1e6)))[0];
   const dataTag = m ? (
     <span className="text-xs text-sub">
       <span className={`pill mr-2 ${live ? "border-sub text-sub" : "border-warn bg-warnbg text-warn"}`}>{live ? "LIVE DATA" : "SNAPSHOT DATA"}</span>
@@ -58,45 +60,74 @@ export default async function Home() {
   const ad = dep.autopilot_demo;
 
   return (
-    <div className="space-y-12">
-      {/* 1. Hero */}
-      <section className="space-y-4 pt-2">
-        <div className="flex flex-wrap gap-2">
-          <span className="pill border-sub text-sub">Solana devnet · open source (MIT)</span>
-          <span className="pill border-sub text-sub">Built for the Solana Perps &amp; Prediction Markets hackathon</span>
+    <div className="space-y-10">
+      {/* 1. Hero: the promise on the left, a real shield on the right (Draw-style product shot, but live data) */}
+      <section className="grid items-center gap-8 pt-4 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="space-y-5">
+          <div className="flex flex-wrap gap-2">
+            <span className="pill border-sub text-sub">Solana devnet · open source</span>
+            <span className="pill hidden border-sub text-sub sm:inline-flex">Solana Perps &amp; Prediction Markets hackathon</span>
+          </div>
+          <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight [text-wrap:balance] sm:text-5xl xl:text-6xl">
+            A wick can take your perp. <span className="text-brand">Tripwire pays you back.</span>
+          </h1>
+          <p className="max-w-xl text-lg leading-relaxed text-sub">
+            Pick a SOL price and an expiry, pay once. If a verified Pyth price touches that level before expiry, you claim
+            a fixed USDC payout. Your worst case is the premium: no margin, no funding, nothing to liquidate.
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link href="/trade" className="btn-primary px-6 text-base no-underline hover:no-underline">Open the app →</Link>
+            <Link href={`/positions/${ad.position}`} className="btn-ghost px-6 text-base no-underline hover:no-underline">See a shield that paid out</Link>
+          </div>
+          <Disclaimer />
         </div>
-        <h1 className="max-w-3xl text-3xl font-bold leading-tight sm:text-5xl">A wick can take your perp. Tripwire pays you back.</h1>
-        <p className="max-w-2xl text-lg text-sub">
-          Pick a SOL price and an expiry, pay once. If a verified Pyth price touches that level before expiry, you claim
-          a fixed USDC payout. Your worst case is the premium you paid: no margin, no funding, nothing to liquidate.
-        </p>
-        <Disclaimer />
-        <div className="flex flex-wrap gap-3">
-          <Link href="/trade" className="btn-primary no-underline hover:no-underline">Open the app</Link>
-          <Link href={`/positions/${ad.position}`} className="btn-ghost no-underline hover:no-underline">See a shield that paid out</Link>
-          <Link href="/proof" className="btn-ghost no-underline hover:no-underline">Check the proof</Link>
-        </div>
-        {m ? (
-          <dl className="card grid grid-cols-2 gap-4 text-sm sm:grid-cols-4" aria-label="Live devnet numbers">
-            <div><dt className="label">SOL/USD (Pyth)</dt><dd className="text-lg font-semibold num">${fmt6(spot!, 2)}</dd></div>
-            <div><dt className="label">Buying</dt><dd className={`text-lg font-semibold ${m.breaker.state === "LIVE" ? "text-up" : "text-warn"}`}>{m.breaker.state === "LIVE" ? "Open" : "Paused"}</dd></div>
-            <div><dt className="label">Collateral in the vault</dt><dd className="text-lg font-semibold num">{fmt6(BigInt(m.vault.balance.base_units), 0)} TEST USDC</dd></div>
-            <div><dt className="label">Shields open now</dt><dd className="text-lg font-semibold num">{m.vault.active_shields}</dd></div>
-            <div className="col-span-2 sm:col-span-4">{dataTag}</div>
-          </dl>
+        {featured ? (
+          <Link href="/trade" className="card block space-y-4 p-5 text-ink no-underline shadow-[0_1px_0_rgb(var(--line)),0_12px_32px_-12px_rgb(0_0_0/0.25)] transition-colors hover:border-edge hover:no-underline" aria-label="Live shield: open it on the trade page">
+            <div className="flex items-center justify-between">
+              <span className="label">Live shield · Sleep 8h</span>
+              <span className={`pill ${live ? "border-up text-up" : "border-warn bg-warnbg text-warn"}`}>{live ? "LIVE" : "SNAPSHOT"}</span>
+            </div>
+            <div>
+              <div className="text-sm text-sub">Pays if SOL drops to</div>
+              <div className="num text-4xl font-extrabold tracking-tight">${fmt6(BigInt(featured.strike.value_1e6), 2)}</div>
+              <div className="text-sm text-sub">{featured.distance_from_spot} below ${fmt6(spot!, 2)} now (Pyth)</div>
+            </div>
+            <dl className="grid grid-cols-2 gap-3 rounded-md bg-wash p-3 text-sm">
+              <div><dt className="label">You pay</dt><dd className="num text-lg font-bold">{fmt6Up(BigInt(featured.indicative.quote!.total.base_units), 2)}</dd></div>
+              <div><dt className="label">You claim if touched</dt><dd className="num text-lg font-bold text-up">100.00</dd></div>
+              <div><dt className="label">Max loss</dt><dd className="num font-semibold">the premium</dd></div>
+              <div><dt className="label">Model touch odds</dt><dd className="num font-semibold">{featured.indicative.quote!.touch_probability}</dd></div>
+            </dl>
+            <div className="btn-primary w-full">Buy this shield →</div>
+            <p className="text-xs text-sub">TEST USDC on devnet · read {readAt} UTC · priced by the program&apos;s own formula</p>
+          </Link>
         ) : null}
       </section>
 
+      {m ? (
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line text-sm sm:grid-cols-4" aria-label="Live devnet numbers">
+          {[
+            ["SOL/USD (Pyth)", `$${fmt6(spot!, 2)}`, ""],
+            ["Buying", m.breaker.state === "LIVE" ? "Open" : "Paused", m.breaker.state === "LIVE" ? "text-up" : "text-warn"],
+            ["Collateral in the vault", `${fmt6(BigInt(m.vault.balance.base_units), 0)}`, ""],
+            ["Shields open now", String(m.vault.active_shields), ""],
+          ].map(([k, v, cls]) => (
+            <div key={k} className="bg-paper p-4"><dt className="label">{k}</dt><dd className={`num mt-1 text-2xl font-bold tracking-tight ${cls}`}>{v}</dd></div>
+          ))}
+          <div className="col-span-2 bg-paper px-4 pb-3 sm:col-span-4">{dataTag}</div>
+        </dl>
+      ) : null}
+
       {/* 2. Live menu: the real terms a buyer gets right now */}
       {menu.length ? (
-        <Section id="tonight" kicker="Live terms" title="Tonight's shields: Sleep 8h, for a 100 TEST USDC payout">
+        <Section id="tonight" n="01" kicker="Live terms" title="Tonight's shields: Sleep 8h, for a 100 TEST USDC payout">
           <p className="max-w-2xl text-sm text-sub">
             Read from devnet and priced with the program&apos;s own integer formula. The cost is the most you can lose.
             Touch odds are the model&apos;s, at a fixed 80% yearly volatility: a price, not a forecast.
           </p>
           <div className="card overflow-x-auto p-0">
             <table className="w-full min-w-[560px] text-sm">
-              <thead className="text-left">
+              <thead className="bg-wash text-left">
                 <tr className="border-b border-line">
                   {["Pays if SOL", "Level", "Away from now", "Cost (max loss)", "Model touch odds", ""].map((h) => <th key={h} className="label px-4 py-2">{h}</th>)}
                 </tr>
@@ -109,7 +140,7 @@ export default async function Home() {
                     <td className="num px-4 py-2">{s.distance_from_spot}</td>
                     <td className="num px-4 py-2 font-semibold">{fmt6Up(BigInt(s.indicative.quote!.total.base_units), 2)} TEST USDC</td>
                     <td className="num px-4 py-2">{s.indicative.quote!.touch_probability}</td>
-                    <td className="px-4 py-2">{s.indicative.buyable ? <Link href="/trade">Buy →</Link> : <span className="text-sub">not buyable now</span>}</td>
+                    <td className="px-4 py-2 text-right">{s.indicative.buyable ? <Link href="/trade" className="btn-ghost min-h-[36px] px-3 py-1 no-underline hover:no-underline">Buy</Link> : <span className="text-sub">not buyable now</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -120,7 +151,7 @@ export default async function Home() {
       ) : null}
 
       {/* 3. The problem, told plainly */}
-      <Section id="problem" kicker="The problem" title="Liquidations happen on wicks you never saw">
+      <Section id="problem" n="02" kicker="The problem" title="Liquidations happen on wicks you never saw">
         <p className="max-w-2xl text-sm text-sub">
           A leveraged perp only needs the price to touch its liquidation level once. The price can be back a minute
           later; the position is not. Stop-losses sell at the bottom of the wick, and nobody watches the chart at 3 a.m.
@@ -150,7 +181,7 @@ export default async function Home() {
       </Section>
 
       {/* 4. How it works */}
-      <Section id="how" kicker="How it works" title="Three steps, one transaction each">
+      <Section id="how" n="03" kicker="How it works" title="Three steps, one transaction each">
         <ol className="grid gap-3 sm:grid-cols-3">
           {[
             ["Pick a level", "A SOL/USD price and an expiry: 1 hour, Sleep 8h, 24 hours or 7 days. Or let Autopilot buy one when SOL nears your liquidation price."],
@@ -168,7 +199,7 @@ export default async function Home() {
 
       {/* 5. Proof of solvency and activity, live */}
       {led ? (
-        <Section id="live" kicker="Live from devnet" title="Every shield is fully paid for before you click">
+        <Section id="live" n="04" kicker="Live from devnet" title="Every shield is fully paid for before you click">
           <dl className="card grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
             <div><dt className="label">Shields bought</dt><dd className="text-lg font-semibold num">{led.positions.total}</dd></div>
             <div><dt className="label">Touched, payout earned</dt><dd className="text-lg font-semibold num">{paidOut}</dd></div>
@@ -183,10 +214,10 @@ export default async function Home() {
       ) : null}
 
       {/* 6. Receipts */}
-      <Section id="receipts" kicker="Receipts" title="What is real, with signatures">
+      <Section id="receipts" n="05" kicker="Receipts" title="What is real, with signatures">
         <div className="card overflow-x-auto p-0">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="text-left"><tr className="border-b border-line"><th className="label px-4 py-2">Claim</th><th className="label px-4 py-2">Evidence on devnet</th></tr></thead>
+            <thead className="bg-wash text-left"><tr className="border-b border-line"><th className="label px-4 py-2">Claim</th><th className="label px-4 py-2">Evidence on devnet</th></tr></thead>
             <tbody>
               <tr className="border-b border-line"><td className="px-4 py-2">A shield was bought, touched by a Pyth price, triggered and paid</td>
                 <td className="px-4 py-2"><Tx sig={ad.auto_buy_signature} label="buy" /> · <Tx sig={ad.trigger_signature} label="trigger" /> · <Tx sig={ad.claim_signature} label="claim" /> · <Link href={`/positions/${ad.position}`}>timeline</Link></td></tr>
@@ -206,7 +237,7 @@ export default async function Home() {
 
       {/* 7. Phoenix: the perp venue next to the oracle */}
       {phx?.available && spot !== null ? (
-        <Section id="phoenix" kicker="Your perp venue, side by side" title="Phoenix SOL perp mark vs the Pyth price Tripwire pays on">
+        <Section id="phoenix" n="06" kicker="Your perp venue, side by side" title="Phoenix SOL perp mark vs the Pyth price Tripwire pays on">
           <dl className="card grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
             <div><dt className="label">Phoenix mark (mainnet)</dt><dd className="text-lg font-semibold num">${fmt6(phx.mark_1e6, 2)}</dd></div>
             <div><dt className="label">Pyth SOL/USD</dt><dd className="text-lg font-semibold num">${fmt6(spot, 2)}</dd></div>
@@ -220,7 +251,7 @@ export default async function Home() {
       ) : null}
 
       {/* 8. Why Solana */}
-      <Section id="why-solana" kicker="Why it lives on Solana" title="Insurance that settles in seconds, without trusting us">
+      <Section id="why-solana" n="07" kicker="Why it lives on Solana" title="Insurance that settles in seconds, without trusting us">
         <ul className="grid gap-3 text-sm sm:grid-cols-2">
           {[
             ["One transaction to buy", "Price check, premium, fee and collateral lock happen atomically: about 41,000 compute units and a 5,000-lamport fee, measured on devnet."],
@@ -232,10 +263,10 @@ export default async function Home() {
       </Section>
 
       {/* 9. Compared with what traders do today */}
-      <Section id="compare" kicker="Compared" title="What you can do about a wick today">
+      <Section id="compare" n="08" kicker="Compared" title="What you can do about a wick today">
         <div className="card overflow-x-auto p-0">
           <table className="w-full min-w-[640px] text-sm">
-            <thead className="text-left"><tr className="border-b border-line">{["", "Cost known upfront", "Keeps your position if no wick", "Pays you if the wick hits"].map((h) => <th key={h} className="label px-4 py-2">{h}</th>)}</tr></thead>
+            <thead className="bg-wash text-left"><tr className="border-b border-line">{["", "Cost known upfront", "Keeps your position if no wick", "Pays you if the wick hits"].map((h) => <th key={h} className="label px-4 py-2">{h}</th>)}</tr></thead>
             <tbody>
               {[
                 ["Stop-loss order", "No: fills at the wick price", "Yes", "No: it sells you out at the low"],
@@ -253,7 +284,7 @@ export default async function Home() {
       </Section>
 
       {/* 10. Objections, answered plainly */}
-      <Section id="not" kicker="What this is not" title="Straight answers">
+      <Section id="not" n="09" kicker="What this is not" title="Straight answers">
         <div className="space-y-2">
           {[
             ["Does it stop my liquidation?", "No. Your perp venue liquidates on its own rules. Tripwire pays a fixed amount after a verified touch, so you are compensated."],
@@ -273,10 +304,10 @@ export default async function Home() {
       </Section>
 
       {/* 11. Try it */}
-      <Section id="try" kicker="Try it in two minutes" title="From zero to a shield on devnet">
+      <Section id="try" n="10" kicker="Try it in two minutes" title="From zero to a shield on devnet">
         <div className="card overflow-x-auto p-0">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="text-left"><tr className="border-b border-line">{["Step", "Do this", "You should see"].map((h) => <th key={h} className="label px-4 py-2">{h}</th>)}</tr></thead>
+            <thead className="bg-wash text-left"><tr className="border-b border-line">{["Step", "Do this", "You should see"].map((h) => <th key={h} className="label px-4 py-2">{h}</th>)}</tr></thead>
             <tbody>
               {[
                 ["1", <>Set Phantom or Solflare to <b>Devnet</b>, connect</>, "Your address in the header"],

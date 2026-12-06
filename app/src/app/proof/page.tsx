@@ -248,7 +248,7 @@ export default function ProofPage() {
         <ul className="mt-2 text-xs text-sub">{tests.typescript.map((t) => <li key={t}>{t}</li>)}</ul>
       </section>
 
-      <section id="whats-real" className="grid scroll-mt-4 gap-4 md:grid-cols-2">
+      <section id="whats-real" className="grid scroll-mt-28 gap-4 md:grid-cols-2">
         <div className="card"><h2 className="font-bold">What&apos;s real</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{REAL.map((t) => <li key={t}>{t}</li>)}</ul></div>
         <div className="card"><h2 className="font-bold">What&apos;s not (or not yet)</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{NOT_REAL.map((t) => <li key={t}>{t}</li>)}</ul></div>
       </section>
