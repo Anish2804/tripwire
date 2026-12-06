@@ -80,7 +80,7 @@ curl -s localhost:8787/health                     # heartbeat within ~10 s
 |---|---|---|
 | `/api/health` 503, `not_keeping_up` | keeper stopped, or the laptop slept | restart the keeper; wake the laptop |
 | `/trade` SNAPSHOT DATA | the devnet RPC is unreachable from Vercel | wait; check https://status.solana.com [UNVERIFIED: covers devnet]. Buying re-enables by itself when reads work. |
-| "rate-limiting requests right now" messages | public devnet RPC 429s (by IP; Vercel shares IPs) | wait; the lasting fix is a dedicated devnet RPC URL in Vercel `RPC_URL` (env change only, then redeploy) |
+| "rate-limiting requests right now" messages | RPC 429s (Helius free-tier limits, or the public RPC if `RPC_URL` was reverted) | wait; check `RPC_URL` in Vercel and `.env` is the Helius **devnet** URL (`https://devnet.helius-rpc.com/?api-key=…`; the mainnet URL is refused: genesis check). Fallback: set it back to `https://api.devnet.solana.com` and redeploy |
 | Faucet: "out of devnet SOL / TEST USDC" | faucet drained | top up (above) |
 | `STALE_ORACLE` that does not clear | Pyth devnet pusher stalled and our refresh failing (Hermes 429 → 5-minute back-off) | wait 5 minutes; check the keeper's `feed` log lines |
 | Vercel build failed | a bad push | revert the commit on `main` (Vercel redeploys); never push untested code after the freeze |

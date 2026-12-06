@@ -354,10 +354,11 @@ perp venue.
 ## Limitations
 
 - Devnet only, SOL/USD only, admin-funded vault, σ from the project's own keeper.
-- On `/proof`, the live invariants and position counts load in about 3 s, but the "latest program transactions"
-  list can take about 75 s on a cold server (measured 2026-12-05 on a local production build), because the public
-  devnet RPC refuses batched transaction reads and rate-limits parallel ones. If it keeps rate-limiting, the list
-  shows the newest transactions it could read and says how many older ones are still missing.
+- On `/proof`, the "latest program transactions" list took about 75 s to build on a cold server over the public
+  devnet RPC (2026-12-05). Since 2026-12-06 the app and keeper use a dedicated devnet RPC (Helius), and a fresh
+  build of that list took 4.4 s on the live site; Vercel's CDN also serves the last complete list while it
+  refreshes (D107). If the RPC still rate-limits, the list shows the newest transactions it could read and says
+  how many older ones are missing.
 - The app is on Vercel (https://tripwire-devnet.vercel.app). The keeper runs on one separate machine. Vercel
   cannot read the keeper's heartbeat, so the hosted `/api/health` judges the keeper from devnet. It reports
   `active_on_chain` only when all three hold: the keeper wallet signed a transaction in the last 75 minutes, the
@@ -367,9 +368,12 @@ perp venue.
 - Faucet limits are read from chain (D103), so every Vercel instance enforces them: one drip per wallet per hour,
   5 a minute and 30 an hour for everyone, and no drip to a wallet that already holds 0.02 SOL and 1,000 TEST
   USDC. Only the extra per-IP minute limit is in memory.
-- The app, keeper and scripts use Solana's public devnet RPC (`api.devnet.solana.com`), which rate-limits by IP. On
-  2026-12-05, during six parallel test runs, the live app got `429 Connection rate limits exceeded` on two buy
-  builds and on position reads for about 3 minutes. The app says so in plain English ("Nothing was sent. Wait a few
+- Until 2026-12-06 the app and keeper used Solana's public devnet RPC (`api.devnet.solana.com`), which rate-limits
+  by IP. On 2026-12-05, during six parallel test runs, the live app got `429 Connection rate limits exceeded` on two
+  buy builds and on position reads for about 3 minutes, and on 2026-12-06 a 429 made the keeper skip one strike of
+  a 1h ladder batch. Both now use a dedicated Helius devnet RPC (free tier, key kept in server env vars only);
+  balance reads moved from the browser to the server (`/api/funds`, D107). The wallet adapter and the browser-only
+  Revoke still use the public devnet RPC. If any RPC call is refused, the app says so in plain English ("Nothing was sent. Wait a few
   seconds and try again"), and pages retry on their own. Demo-stall results: [docs/STALL_TESTS.md](docs/STALL_TESTS.md).
 - Accounts are never closed. Each Series keeps 0.00052015 SOL of rent (paid by the keeper) and each Position
   0.00066435 SOL (paid by the buyer, or by the agent for Autopilot), read from devnet accounts. Expired series stay

@@ -513,3 +513,12 @@ docs/PERF_REPORT.md.
   The first attempt failed (ComputationalBudgetExceeded: with tightComputeBudget the Pyth SDK sums declared
   computeUnits, and trigger_position had none, so it got ~6,000). Fixed: TRIGGER_CU = 40,000 in scripts/lib/trigger.ts
   (also used by the app's Trigger-button Hermes fallback). Keeper restarted without WATCHER_SKIP_OWNERS.
+
+## D108: dedicated devnet RPC (2026-12-06)
+- Keeper `.env` RPC_URL/WS_URL and Vercel `RPC_URL` set to the Helius devnet endpoint (the user's free key; key in
+  env only, never committed). Checked before use: genesis hash EtWTRABZ… (devnet); program account scans, signature
+  history, 25 parallel getTransaction (1.2 s) and batch getTransactions all work; WebSocket gave 17 slot
+  notifications in 6 s. The mainnet Helius URL would be refused by the app's genesis check.
+- Live after redeploy: /api/activity uncached 5.5 s, a fresh rows build 4.4 s (was 43-75 s), faucet 2.2 s,
+  /api/funds 0.9 s. The first 1h batch built on Helius (08:35 UTC) has all 4 strikes; the 07:50 batch built on the
+  public RPC lost one to a 429.
