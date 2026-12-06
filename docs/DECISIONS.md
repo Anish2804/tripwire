@@ -576,7 +576,9 @@ docs/PERF_REPORT.md.
 - RPC failover (scripts/lib/rpc.ts): the app server's Connection uses a fetch that sends a request again to
   `https://api.devnet.solana.com` when Helius answers 401/403/429/5xx or is unreachable, then skips Helius for 60 s.
   Reason: the Helius free-tier quota is unknown to us and judging runs until Dec 17. web3.js's own 429 retry is
-  off for this Connection so the switch is immediate. Counters on /api/health (`rpc`).
+  off for this Connection so the switch is immediate. Counters on /api/health (`rpc`). Checked 2026-12-06 against
+  real endpoints: a Helius URL with an invalid key answered HTTP 401 and getSlot/getGenesisHash were served by the
+  public devnet RPC (devnet genesis hash). Live keeper pass after deploy: wick step scanned 16 seconds, 3 shields near strike.
 - Faucet day cap: 20 drips a day for everyone (hour cap lowered 30 -> 10). 4.6 SOL / (20 x 0.02 SOL) is about
   11.5 days of worst-case draining from Dec 6, so the faucet lasts until judging ends.
 - Autopilot fire cap in the keeper pass: at most 6 auto_buys an hour (counted from chain: Active positions bought
