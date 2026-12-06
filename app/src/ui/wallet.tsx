@@ -60,10 +60,15 @@ export function WalletBridge({ children }: { children: React.ReactNode }) {
   }, [prepare]);
 
   const value = useMemo(() => ({ status, rt, prepare, connect }), [status, rt, prepare, connect]);
+  // The runtime element must keep its identity across this bridge's own re-renders. Re-rendering it gives the
+  // adapter a new Connection (ConnectionProvider's default config object is new on every render) and a new wallet
+  // context object; Reporter then calls onState -> setRt -> re-render: an endless loop that pinned the CPU, blocked
+  // navigation and re-ran /proof's balance read until the devnet RPC returned 429 (found 2026-12-06).
+  const runtime = useMemo(() => (Runtime ? <Runtime onState={onState} /> : null), [Runtime, onState]);
   return (
     <Ctx.Provider value={value}>
       {children}
-      {Runtime ? <Runtime onState={onState} /> : null}
+      {runtime}
     </Ctx.Provider>
   );
 }

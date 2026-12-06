@@ -405,3 +405,19 @@ docs/PERF_REPORT.md.
   - /trade re-quotes by itself after a SlippageExceeded refusal (before, the message said "Refresh the quote" with
     no way to do it).
 - Not provoked (and why) is listed per row. Transactions, accounts and the program are unchanged.
+
+## D99: wallet bridge render loop (2026-12-06, bug fix)
+- Found by hand on the live app (Chrome, phone width, Phantom connected): navbar links did nothing, `/proof` stayed
+  on "Reading your balances…", and the console showed thousands of `429 Too Many Requests` from
+  api.devnet.solana.com.
+- Cause: once the wallet runtime loaded, `WalletBridge` re-rendered `<Runtime>` on every state change.
+  `ConnectionProvider` (@solana/wallet-adapter-react 0.15.40) builds its default config object on every render, so
+  each render made a new `Connection`, and the wallet context object was new too. `Reporter`'s effect then called
+  `onState` → `setRt` → re-render, an endless loop. The CPU was pinned (Next.js navigations never ran), and
+  `/proof`'s balance read re-ran on each new connection.
+- Fix: the bridge memoises the `<Runtime>` element (it re-renders only on its own state), and `ConnectionProvider`
+  gets a module-level config. Transactions, routes and the program are unchanged.
+- Check: `node perf/wallet_loop.mjs <baseUrl>` (390 px, wallet runtime loaded as for a returning user). Live before
+  the fix: 4.96 s and 5.02 s CPU busy in 5 s idle, navbar click never navigated. Local production build after:
+  0 s busy, no Solana RPC calls, navbar clicks 138 ms and 70 ms; the wallet picker still opens.
+- Why the perf gates missed it: their idle runs never loaded the wallet runtime (no remembered wallet, no click).
