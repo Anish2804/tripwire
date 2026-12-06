@@ -3,6 +3,10 @@ import { INLINE_CSS } from "../generated/inline-css"; // globals.css compiled at
 import { WalletBridge } from "@ui/wallet";
 import { Nav } from "@ui/Nav";
 import { DISCLAIMER } from "@ui/bits";
+import dep from "../../../deployments/devnet.json";
+
+const REPO = "https://github.com/Anish2804/tripwire";
+const PROGRAM_ID = dep.program_id;
 
 const DESCRIPTION = "A fixed USDC payout if SOL wicks to your level: one-touch protection on SOL/USD, priced and settled by a Solana program against the Pyth price. Compensates a wick-out; does not stop liquidation. Devnet, TEST USDC, unaudited.";
 export const metadata: Metadata = {
@@ -27,7 +31,25 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Nav />
           {/* at least one screen tall: the footer starts below the fold, so data arriving above it never shifts visible content */}
           <main className="mx-auto min-h-[100svh] max-w-5xl px-4 py-6">{children}</main>
-          <footer className="mx-auto max-w-5xl px-4 pb-10 text-xs text-sub">
+          <footer className="mx-auto max-w-5xl border-t border-line px-4 pb-10 pt-10 text-xs text-sub">
+            <div className="mb-8 grid grid-cols-2 gap-6 text-sm sm:grid-cols-4">
+              <div className="col-span-2 sm:col-span-1">
+                <p className="font-display text-base font-medium text-ink">Tripwire</p>
+                <p className="mt-2 text-xs leading-relaxed">One-touch wick protection for SOL perp traders, on Solana devnet. Shields can expire worthless.</p>
+              </div>
+              {([
+                ["Product", [["/trade", "Trade"], ["/positions", "Positions"], ["/guard", "Autopilot"], ["/proof", "Proof"]]],
+                ["Read", [[`${REPO}#readme`, "README"], [`${REPO}/blob/main/docs/DECISIONS.md`, "Decisions"], [`${REPO}/blob/main/docs/PROOFS.md`, "Deploy proofs"]]],
+                ["Source", [[REPO, "GitHub"], [`https://solscan.io/account/${PROGRAM_ID}?cluster=devnet`, "Program on Solscan"], [`${REPO}/blob/main/LICENSE`, "MIT licence"]]],
+              ] as const).map(([h, links]) => (
+                <div key={h}>
+                  <p className="font-semibold text-ink">{h}</p>
+                  <ul className="mt-2 space-y-1.5">{links.map(([href, t]) => (
+                    <li key={t}><a href={href} className="uline text-sub no-underline hover:text-ink hover:no-underline" {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>{t}</a></li>
+                  ))}</ul>
+                </div>
+              ))}
+            </div>
             <p className="font-semibold text-ink">{DISCLAIMER}</p>
             <p>Pays on a Pyth SOL/USD touch, not on your venue&apos;s liquidation event (basis risk). It compensates after the touch; it does not prevent liquidation. Protection bought close to the level is expensive (one-touch odds are high). Autopilot uses the liquidation price you type in; it cannot read your venue. Devnet only · TEST USDC has no value · admin-funded vault · unaudited.</p>
           </footer>

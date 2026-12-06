@@ -75,3 +75,83 @@
   .reveal, .reveal-word { animation: none; }
   .tiles { display: none; }
 }
+
+/* ---- D115: scroll and hover motion, CSS only. Scroll effects run only where the browser supports scroll-driven
+   animations (animation-timeline: view()); elsewhere the page is simply static. All off under reduced motion. ---- */
+
+/* hero pill: one light sweep after the opening sequence */
+.shine { position: relative; overflow: hidden; }
+.shine::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 30%, rgb(var(--ink) / 0.16) 50%, transparent 70%);
+  animation: shine 1.4s ease-in-out 1.6s both; }
+@keyframes shine { to { transform: translateX(120%); } }
+
+/* "Built on" marquee: two identical lists, the track moves by exactly one list width */
+.marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee-track { display: flex; width: max-content; animation: marquee 32s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* rolling button labels: the label slides up and an identical copy rolls in from below */
+.roll { display: inline-grid; overflow: hidden; line-height: 1.25; }
+.roll > span { grid-area: 1 / 1; transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.roll > span + span { transform: translateY(110%); }
+a:hover .roll > span:first-child, a:focus-visible .roll > span:first-child { transform: translateY(-110%); }
+a:hover .roll > span + span, a:focus-visible .roll > span + span { transform: none; }
+
+/* cards and rows */
+.lift { transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease; }
+.lift:hover { transform: translateY(-3px); }
+.nudge { display: inline-block; transition: transform 0.2s ease; }
+:is(a, tr, li):hover .nudge { transform: translateX(4px); }
+.uline { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.4s cubic-bezier(0.12, 0.23, 0.5, 1), color 0.2s; }
+.uline:hover, .uline[aria-current="page"] { background-size: 100% 1px; }
+
+/* FAQ: smooth open where supported */
+details.faq::details-content { transition: height 0.3s ease, content-visibility 0.3s allow-discrete; height: 0; overflow: clip; }
+details.faq[open]::details-content { height: auto; }
+:root { interpolate-size: allow-keywords; }
+details.faq summary span[aria-hidden] { transition: transform 0.25s ease; }
+
+@property --n { syntax: "<integer>"; inherits: false; initial-value: 0; }
+@supports (animation-timeline: view()) {
+  /* rise into place as the element enters the viewport */
+  .sr { animation: sr-in linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  @keyframes sr-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  .sr-l { animation: sr-left linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+  @keyframes sr-left { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: none; } }
+  /* staggered children: each later child finishes a little later in the same entry range */
+  .stagger > * { animation: sr-in linear both; animation-timeline: view(); }
+  .stagger > :nth-child(1) { animation-range: entry 0% entry 55%; }
+  .stagger > :nth-child(2) { animation-range: entry 10% entry 65%; }
+  .stagger > :nth-child(3) { animation-range: entry 20% entry 75%; }
+  .stagger > :nth-child(4) { animation-range: entry 30% entry 85%; }
+  .stagger > :nth-child(n+5) { animation-range: entry 35% entry 95%; }
+
+  /* heading ink: the lead fills from grey to ink, left to right, as the heading scrolls up the screen */
+  .ink { color: transparent; -webkit-background-clip: text; background-clip: text; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    background-image: linear-gradient(90deg, rgb(var(--ink)) 50%, rgb(var(--sub) / 0.55) 50%); background-size: 200% 100%;
+    animation: ink linear both; animation-timeline: view(); animation-range: entry 40% cover 45%; }
+  @keyframes ink { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+  /* live counts: count up from 0 while the number enters; the real number stays in the DOM for everything else */
+  .count { counter-reset: n var(--n); animation: count linear both; animation-timeline: view(); animation-range: entry 10% cover 40%; }
+  .count::after { content: counter(n); }
+  .count > .count-v { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @keyframes count { from { --n: 0; } to { --n: var(--to); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shine::after, .marquee-track, .sr, .sr-l, .stagger > *, .ink, .count { animation: none !important; }
+  .ink { color: inherit; background: none; }
+  .count::after { content: none; }
+  .count > .count-v { position: static; width: auto; height: auto; clip: auto; }
+  .marquee-track > :last-child { display: none; }
+  .roll > span, .lift, .nudge, .uline { transition: none; }
+}
+
+/* simulator: the in-chart labels would render at ~7 px on phones; there an HTML legend replaces them */
+@media (max-width: 639px) { .simlbl { display: none; } }
+
+/* below-the-fold rows are laid out and painted only when near the viewport (keeps first paint fast as the page grows) */
+.cv { content-visibility: auto; contain-intrinsic-size: auto 900px; }

@@ -24,7 +24,7 @@ export function Nav() {
     const on = path?.startsWith(href);
     return (
       <Link key={href} href={href} aria-current={on ? "page" : undefined}
-        className={`whitespace-nowrap rounded-md px-2.5 py-1.5 no-underline hover:no-underline ${on ? "bg-wash text-ink" : "text-sub hover:text-ink"}`}>{label}</Link>
+        className={`whitespace-nowrap rounded-md px-2.5 py-1.5 no-underline hover:no-underline ${on ? "bg-wash text-ink" : "text-sub hover:text-ink"}`}><span className="uline pb-0.5" aria-current={on ? "page" : undefined}>{label}</span></Link>
     );
   });
   return (

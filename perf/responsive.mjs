@@ -35,7 +35,8 @@ for (const [name, route, wait] of ROUTES) for (const w of [390, 768, 1440]) for 
         if (!clipped) out.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} right=${Math.round(rc.right)}`);
       }
       // a box that scrolls or clips sideways hides content at this width
-      if (["auto", "scroll", "hidden"].includes(cs.overflowX) && el.scrollWidth > el.clientWidth + 1 && el.tagName !== "BODY" && el.tagName !== "HTML")
+      // data-clip-ok marks a deliberate decorative clip (marquee track, shine sweep, screen-reader copy), never content
+      if (["auto", "scroll", "hidden"].includes(cs.overflowX) && el.scrollWidth > el.clientWidth + 1 && el.tagName !== "BODY" && el.tagName !== "HTML" && !el.closest("[data-clip-ok]"))
         out.push(`scrolls sideways: ${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} ${el.scrollWidth}/${el.clientWidth}`);
       if ((el.matches("button, input, select, textarea, a.btn, a.btn-primary, a.btn-ghost")) && rc.height < 44 && !el.matches("input[type=hidden]"))
         small.push(`${el.tagName.toLowerCase()} "${(el.innerText || el.getAttribute("aria-label") || el.getAttribute("placeholder") || "").trim().slice(0, 30)}" ${Math.round(rc.height)}px`);

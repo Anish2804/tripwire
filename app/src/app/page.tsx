@@ -9,6 +9,7 @@ import { buildMarkets } from "@server/markets";
 import { ledger } from "@server/activity";
 import { phoenixSolMark } from "@server/phoenix";
 import { Disclaimer } from "@ui/bits";
+import { Simulator, type SimRow } from "@ui/Simulator";
 import { fmt6, fmt6Up, short, solscanTx, timeLeft } from "@shared/format";
 import dep from "../../../deployments/devnet.json";
 import results from "../../data/test-results.json";
@@ -33,17 +34,27 @@ function Tx({ sig, label }: { sig: string; label?: string }) {
 }
 
 /** A framed row: crosshair marks where it meets the frame, centered head (kicker, two-tone title, lede). */
-function Row({ id, kicker, lead, tail, lede, children, flush = false }: {
-  id?: string; kicker?: string; lead?: string; tail?: string; lede?: React.ReactNode; children?: React.ReactNode; flush?: boolean;
+function Row({ id, kicker, lead, tail, lede, children, flush = false, side = false }: {
+  id?: string; kicker?: string; lead?: string; tail?: string; lede?: React.ReactNode; children?: React.ReactNode; flush?: boolean; side?: boolean;
 }) {
+  const head = (
+    <>
+      {kicker ? <p className="kick">{kicker}</p> : null}
+      <h2 id={id ? `${id}-h` : undefined} className={`mt-3 text-3xl leading-[1.08] [text-wrap:balance] sm:text-5xl ${side ? "" : ""}`}>
+        <span className="ink">{lead}</span>{tail ? <span className="text-sub"> {tail}</span> : null}
+      </h2>
+    </>
+  );
   return (
-    <section id={id} className="xrow scroll-mt-20" aria-labelledby={id && lead ? `${id}-h` : undefined}>
-      {lead ? (
-        <div className="mx-auto max-w-3xl px-4 pb-10 pt-16 text-center sm:pt-20">
-          {kicker ? <p className="kick">{kicker}</p> : null}
-          <h2 id={id ? `${id}-h` : undefined} className="mt-3 text-3xl leading-[1.08] [text-wrap:balance] sm:text-5xl">
-            {lead}{tail ? <span className="text-sub"> {tail}</span> : null}
-          </h2>
+    <section id={id} className="xrow cv scroll-mt-20" aria-labelledby={id && lead ? `${id}-h` : undefined}>
+      {lead && side ? (
+        <div className="grid gap-6 px-4 pb-10 pt-16 sm:px-8 sm:pt-20 lg:grid-cols-[1fr_1fr] lg:items-end">
+          <div className="sr-l">{head}</div>
+          {lede ? <p className="sr max-w-xl text-base leading-relaxed text-sub">{lede}</p> : null}
+        </div>
+      ) : lead ? (
+        <div className="sr mx-auto max-w-3xl px-4 pb-10 pt-16 text-center sm:pt-20">
+          {head}
           {lede ? <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-sub">{lede}</p> : null}
         </div>
       ) : null}
@@ -51,6 +62,14 @@ function Row({ id, kicker, lead, tail, lede, children, flush = false }: {
     </section>
   );
 }
+
+/** Rolling label for buttons and links (CSS only): the text rolls up on hover, an identical copy rolls in. */
+const Roll = ({ children }: { children: string }) => (
+  <span className="roll"><span>{children}</span><span aria-hidden="true">{children}</span></span>
+);
+
+/** A live count that counts up as it scrolls into view (CSS). The real number stays in the DOM. */
+const Count = ({ v }: { v: number }) => <span className="count relative" style={{ "--to": v } as React.CSSProperties}><span className="count-v" data-clip-ok="">{v}</span></span>;
 
 const COMPARE = [
                 ["Cost known before the wick", "No, fills at the wick price", "Yes, capital locked up", "Your sleep", "Yes, the premium"],
@@ -64,13 +83,13 @@ const COMPARE_COLS = ["Stop-loss order", "More margin", "Watching the chart"];
 const LEDE = "Pick a SOL price and an expiry, pay once. If a verified Pyth price touches that level before expiry, you claim a fixed USDC payout. You know your worst case before you buy: the premium. No margin, no funding, nothing to liquidate.";
 
 /** Tile dissolve over the live panel: page-coloured squares fade out in a fixed scattered order (decoration only). */
-const TILE_COLS = 16, TILE_ROWS = 8;
+const TILE_COLS = 12, TILE_ROWS = 6;
 function Tiles() {
   return (
     <div aria-hidden="true" className="tiles" style={{ gridTemplateColumns: `repeat(${TILE_COLS}, 1fr)`, gridTemplateRows: `repeat(${TILE_ROWS}, 1fr)` }}>
       {Array.from({ length: TILE_COLS * TILE_ROWS }, (_, i) => {
         const row = Math.floor(i / TILE_COLS);
-        return <span key={i} style={{ "--d": `${700 + row * 45 + ((i * 37) % 23) * 28}ms` } as React.CSSProperties} />;
+        return <span key={i} style={{ "--d": `${700 + row * 60 + ((i * 37) % 23) * 30}ms` } as React.CSSProperties} />;
       })}
     </div>
   );
@@ -126,7 +145,7 @@ export default async function Home() {
     <div className="frame -mx-4 -my-6 sm:mx-0">
       {/* Hero. Opening animation is CSS only (D114): no JavaScript, starts at 0 ms, off under prefers-reduced-motion. */}
       <section className="px-4 pb-14 pt-16 text-center sm:pt-24">
-        <p className="reveal mx-auto inline-flex flex-wrap items-center justify-center gap-x-2 rounded-full border border-line bg-paper px-4 py-1.5 text-xs text-sub">
+        <p data-clip-ok="" className="reveal shine mx-auto inline-flex flex-wrap items-center justify-center gap-x-2 rounded-full border border-line bg-paper px-4 py-1.5 text-xs text-sub">
           <span className="h-1.5 w-1.5 rounded-full bg-up" aria-hidden="true" />
           Live on Solana devnet<span className="hidden sm:inline"> · built for the Perps &amp; Prediction Markets hackathon</span>
         </p>
@@ -137,8 +156,8 @@ export default async function Home() {
           {LEDE.split(" ").map((w, i) => <span key={i} className="reveal-word" style={{ "--d": `${260 + i * 22}ms` } as React.CSSProperties}>{w} </span>)}
         </p>
         <div className="reveal mt-8 flex flex-col justify-center gap-3 sm:flex-row" style={{ "--d": "650ms" } as React.CSSProperties}>
-          <Link href="/trade" className="btn-primary px-6 no-underline hover:no-underline">Open the app</Link>
-          <a href="#how" className="btn-ghost px-6 no-underline hover:no-underline"><span aria-hidden="true" className="mr-2 text-xs">▶</span>How it works</a>
+          <Link href="/trade" className="btn-primary px-6 no-underline hover:no-underline"><Roll>Open the app</Roll></Link>
+          <a href="#how" className="btn-ghost px-6 no-underline hover:no-underline"><span aria-hidden="true" className="mr-2 text-xs">▶</span><Roll>How it works</Roll></a>
         </div>
         <div className="reveal mx-auto mt-6 max-w-xl text-left" style={{ "--d": "750ms" } as React.CSSProperties}><Disclaimer /></div>
       </section>
@@ -152,7 +171,7 @@ export default async function Home() {
               <h2 id="terms-h" className="text-lg tracking-tight">Live terms on SOL/USD, Sleep 8h</h2>
               <p className="text-sm text-sub">For a 100 TEST USDC payout · pick a row to buy it on the trade screen</p>
             </div>
-            <Link href="/trade" className="btn-ghost no-underline hover:no-underline">All expiries</Link>
+            <Link href="/trade" className="btn-ghost no-underline hover:no-underline"><Roll>All expiries</Roll></Link>
           </div>
           <dl className="mx-4 mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line sm:mx-8 sm:grid-cols-4">
             {[
@@ -185,7 +204,7 @@ export default async function Home() {
           <div className="mx-4 mt-4 hidden overflow-x-auto rounded-md border border-line sm:mx-8 sm:block">
             <table className="w-full min-w-[640px] text-sm">
               <thead className="border-b border-line bg-wash"><tr><TH>Pays if SOL touches</TH><TH right>Cost for 100</TH><TH right>Max loss</TH><TH right>Move needed</TH><TH right>Model odds</TH><TH /></tr></thead>
-              <tbody>
+              <tbody className="stagger">
                 {menu.map((s) => (
                   <tr key={s.address} className="border-b border-line last:border-0 hover:bg-wash">
                     <td className="px-4 py-3.5">
@@ -197,7 +216,7 @@ export default async function Home() {
                     <td className="px-4 py-3.5 text-right font-mono text-down">−{fmt6Up(BigInt(s.indicative.quote!.total.base_units), 2)}</td>
                     <td className="px-4 py-3.5 text-right font-mono">{s.kind === "Down" ? "−" : "+"}{s.distance_from_spot}</td>
                     <td className="px-4 py-3.5 text-right font-mono">{s.indicative.quote!.touch_probability}</td>
-                    <td className="px-4 py-3.5 text-right">{s.indicative.buyable ? <Link href="/trade" className="no-underline hover:no-underline" aria-label={`Buy the ${s.kind === "Down" ? "drop" : "rise"} shield at $${fmt6(BigInt(s.strike.value_1e6), 2)}`}>→</Link> : <span className="text-xs text-sub">not now</span>}</td>
+                    <td className="px-4 py-3.5 text-right">{s.indicative.buyable ? <Link href="/trade" className="nudge no-underline hover:no-underline" aria-label={`Buy the ${s.kind === "Down" ? "drop" : "rise"} shield at $${fmt6(BigInt(s.strike.value_1e6), 2)}`}>→</Link> : <span className="text-xs text-sub">not now</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -210,20 +229,28 @@ export default async function Home() {
         </section>
       ) : null}
 
-      {/* Built on */}
+      {/* Built on: a slow marquee (CSS; static under reduced motion) */}
       <section className="xrow" aria-label="Built on">
         <p className="pt-6 text-center font-mono text-xs uppercase tracking-wider text-sub">Built on and priced with</p>
-        <ul className="mt-4 grid grid-cols-3 border-t border-line sm:grid-cols-6">
-          {["Solana", "Anchor", "Pyth", "Phoenix", "Helius", "Vercel"].map((x) => (
-            <li key={x} className="border-b border-r border-line py-4 text-center text-sm font-semibold text-sub last:border-r-0 sm:border-b-0">{x}</li>
-          ))}
-        </ul>
+        <div data-clip-ok="" className="marquee mt-4 border-t border-line py-5">
+          <div className="marquee-track">
+            {[0, 1].map((copy) => (
+              <ul key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1 ? "true" : undefined}>
+                {["Solana", "Anchor", "Pyth", "Phoenix", "Helius", "Vercel", "SPL Token", "LiteSVM"].map((x) => (
+                  <li key={x} className="flex items-center gap-2 px-8 text-sm font-semibold text-sub">
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-edge" />{x}
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* The problem */}
       <Row id="problem" kicker="The problem, told plainly" lead="A perp can be liquidated" tail="on a wick you slept through."
         lede="A leveraged position only has to touch its liquidation level once. The price can be back a minute later; the position is not. A stop-loss sells at the bottom of the wick, and nobody watches the chart at 3 a.m.">
-        <div className="overflow-hidden rounded-md border border-line">
+        <div className="stagger overflow-hidden rounded-md border border-line">
           <div className="grid grid-cols-1 bg-paper md:grid-cols-[1fr_9rem_1fr]">
             <div className="border-b border-line p-5 md:border-b-0"><p className="font-mono text-xs text-sub">Tonight</p><p className="mt-1 text-lg font-semibold text-sub">A 10x long, unprotected</p></div>
             <div className="hidden border-x border-line md:block" />
@@ -250,14 +277,14 @@ export default async function Home() {
       {led ? (
         <Row id="live" kicker="Live from devnet" lead="Every shield is funded" tail="before you click." flush
           lede="When you buy, the program locks the full payout in the vault. These counts are read from every position account on chain.">
-          <dl className="cells grid-cols-2 sm:grid-cols-4">
+          <dl className="cells stagger grid-cols-2 sm:grid-cols-4">
             {[
-              [String(led.positions.total), "shields bought"],
-              [String(paidOut), "touched, payout earned"],
-              [String(led.positions.expired), "expired untouched"],
-              [`${invHold}/${invChecked}`, "solvency checks holding now"],
+              [<Count key="t" v={led.positions.total} />, "shields bought"],
+              [<Count key="p" v={paidOut!} />, "touched, payout earned"],
+              [<Count key="e" v={led.positions.expired} />, "expired untouched"],
+              [<><Count v={invHold!} />/{invChecked}</>, "solvency checks holding now"],
             ].map(([v, k]) => (
-              <div key={k} className="cell py-10 text-center"><dt className="sr-only">{k}</dt><dd><span className="block font-display text-5xl font-medium tracking-tight">{v}</span><span className="mt-2 block text-sm text-sub">{k}</span></dd></div>
+              <div key={String(k)} className="cell py-10 text-center"><dt className="sr-only">{k}</dt><dd><span className="block font-display text-5xl font-medium tabular-nums tracking-tight">{v}</span><span className="mt-2 block text-sm text-sub">{k}</span></dd></div>
             ))}
           </dl>
           <p className="px-4 py-4 text-center text-xs text-sub sm:px-8">Read {led.as_of.slice(11, 16)} UTC. Buyers so far are the project&apos;s own test wallets, not outside users. The checks: vault ≥ locked collateral, locked = sum of open payouts, open count matches, Autopilot agent holds nothing (<Link href="/proof">details</Link>).</p>
@@ -267,7 +294,7 @@ export default async function Home() {
       {/* What you can buy */}
       <Row id="products" kicker="What you can do here" lead="Protection with a" tail="known worst case."
         lede="Every shield is a fixed payout on a single touch of a Pyth SOL/USD price before expiry. Priced and funded before you sign.">
-        <div className="grid gap-px overflow-hidden rounded-md border border-line bg-line md:grid-cols-3">
+        <div className="stagger grid gap-px overflow-hidden rounded-md border border-line bg-line md:grid-cols-3">
           {([
             ["Down", "Drop shield", "For a long. Pays if SOL drops to your level once before expiry, even if it bounces straight back. 1 hour, Sleep 8h, 24 hours or 7 days.", "/trade"],
             ["Up", "Rise shield", "For a short. Pays if SOL spikes to your level once before expiry. Same expiries, same rule: the premium is all you can lose.", "/trade"],
@@ -276,16 +303,27 @@ export default async function Home() {
             <Link key={t} href={href} className="group block bg-paper p-6 text-ink no-underline hover:bg-wash hover:no-underline">
               <Sketch kind={k} />
               <p className="mt-1 text-right font-mono text-xs uppercase tracking-wider text-sub">schematic · not data</p>
-              <h3 className="mt-4 font-display text-xl font-medium tracking-tight">{t} <span className="text-sub transition-transform group-hover:translate-x-0.5">→</span></h3>
+              <h3 className="mt-4 font-display text-xl font-medium tracking-tight">{t} <span className="nudge text-sub">→</span></h3>
               <p className="mt-2 text-sm leading-relaxed text-sub">{d}</p>
             </Link>
           ))}
         </div>
       </Row>
 
+      {/* What would you get: the one interactive block (client island), on live terms */}
+      {menu.length && spot !== null ? (
+        <Row id="simulate" kicker="Try the numbers" lead="Drag the wick." tail="Watch the worst case stay put."
+          lede="Pick one of tonight's live shields and drag the most extreme SOL price before expiry. The payout is fixed, and so is the most you can lose.">
+          <div className="sr mx-auto max-w-3xl">
+            <Simulator spot={spot.toString()} rows={menu.map((r): SimRow => ({ id: r.address, kind: r.kind as "Down" | "Up", strike: r.strike.value_1e6, cost: r.indicative.quote!.total.base_units }))} />
+            <p className="mt-3 text-center font-mono text-xs text-sub">Live terms read {readAt} UTC · the dragged price is your what-if, not a forecast</p>
+          </div>
+        </Row>
+      ) : null}
+
       {/* How it works */}
       <Row id="how" kicker="How it works" lead="Three transactions." tail="No trust in us required." flush>
-        <ol className="cells grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="cells stagger grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["Pick a level", "A SOL/USD price and an expiry. The trade screen shows the cost, the payout and exactly what you sign."],
             ["Pay the premium", "One transaction: the program prices it against the on-chain Pyth price and locks the full payout in the vault."],
@@ -325,6 +363,24 @@ export default async function Home() {
             </tbody>
           </table>
         </div>
+        <div className="sr mt-10 grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+          <div>
+            <h3 className="font-display text-2xl font-medium tracking-tight">The empty square</h3>
+            <p className="mt-2 text-sm leading-relaxed text-sub">Two questions decide what a wick costs you: do you know the cost before it happens, and does anything pay you when it does? Each answer below is the one from the table above.</p>
+          </div>
+          <svg viewBox="0 0 420 300" className="h-auto w-full" role="img" aria-label="Quadrant: only the Tripwire shield is both known-cost and paying on the wick">
+            <rect x="60" y="20" width="340" height="230" fill="none" stroke="rgb(var(--line))" />
+            <line x1="230" x2="230" y1="20" y2="250" stroke="rgb(var(--line))" /><line x1="60" x2="400" y1="135" y2="135" stroke="rgb(var(--line))" />
+            <rect x="231" y="21" width="168" height="113" fill="rgb(var(--up) / 0.08)" />
+            <text x="230" y="282" textAnchor="middle" fontSize="12" fill="rgb(var(--sub))" fontFamily="ui-monospace, monospace">PAYS YOU WHEN THE WICK HITS →</text>
+            <text x="20" y="135" textAnchor="middle" fontSize="12" fill="rgb(var(--sub))" fontFamily="ui-monospace, monospace" transform="rotate(-90 20 135)">COST KNOWN BEFORE →</text>
+            <text x="72" y="268" fontSize="12" fill="rgb(var(--sub))" fontFamily="ui-monospace, monospace">no</text><text x="388" y="268" textAnchor="end" fontSize="12" fill="rgb(var(--sub))" fontFamily="ui-monospace, monospace">yes</text>
+            {([[145, 190, "Stop-loss order"], [145, 220, "Watching the chart"], [145, 78, "More margin"], [315, 78, "Tripwire shield"]] as const).map(([cx, cy, t]) => (
+              <g key={t}><circle cx={cx - 62} cy={cy - 4} r="4.5" fill={t === "Tripwire shield" ? "rgb(var(--up))" : "rgb(var(--edge))"} />
+                <text x={cx - 52} y={cy} fontSize="15" fill={t === "Tripwire shield" ? "rgb(var(--ink))" : "rgb(var(--sub))"} fontWeight={t === "Tripwire shield" ? 600 : 400}>{t}</text></g>
+            ))}
+          </svg>
+        </div>
       </Row>
 
       {/* Receipts */}
@@ -333,7 +389,7 @@ export default async function Home() {
         <div className="overflow-hidden rounded-md border border-line">
           <table className="w-full text-sm [&_td]:block sm:[&_td]:table-cell [&_thead]:hidden sm:[&_thead]:table-header-group">
             <thead className="border-b border-line bg-wash"><tr><TH>Claim</TH><TH>Evidence on devnet</TH></tr></thead>
-            <tbody className="[&_td]:px-4 [&_td]:py-1.5 sm:[&_td]:py-3.5 [&_tr]:block sm:[&_tr]:table-row [&_tr]:border-b [&_tr]:border-line [&_tr]:py-2 sm:[&_tr]:py-0 [&_tr:last-child]:border-0">
+            <tbody className="stagger [&_td]:px-4 [&_td]:py-1.5 sm:[&_td]:py-3.5 [&_tr]:block sm:[&_tr]:table-row [&_tr]:border-b [&_tr]:border-line [&_tr]:py-2 sm:[&_tr]:py-0 [&_tr:last-child]:border-0">
               <tr><td>A shield was bought, touched by a verified Pyth price, triggered and paid out</td><td className="sm:whitespace-nowrap"><Tx sig={ad.auto_buy_signature} label="buy" /> · <Tx sig={ad.trigger_signature} label="trigger" /> · <Tx sig={ad.claim_signature} label="claim" /> · <Link href={`/positions/${ad.position}`}>timeline</Link></td></tr>
               <tr><td>Autopilot bought it for the owner without custody (SPL delegate), then was revoked</td><td className="sm:whitespace-nowrap"><Tx sig={ad.arm_signature} label="arm" /> · <Tx sig={ad.revoke_signature} label="revoke" /></td></tr>
               <tr><td>&quot;Wait for a wick, then buy and prove it&quot; is refused (<span className="font-mono">{dep.attack_tx.error}</span>)</td><td><Tx sig={dep.attack_tx.signature} /></td></tr>
@@ -348,7 +404,7 @@ export default async function Home() {
       {gap ? (
         <Row id="phoenix" kicker="Your venue, side by side" lead="Your perp liquidates on its mark." tail="Tripwire pays on Pyth." flush
           lede="The gap between the two is basis risk. It is shown live here and on the trade screen, never hidden.">
-          <dl className="cells grid-cols-1 sm:grid-cols-3">
+          <dl className="cells stagger grid-cols-1 sm:grid-cols-3">
             {[["Phoenix SOL perp mark (mainnet, read-only)", `$${fmt6(phx!.available ? phx!.mark_1e6 : 0n, 2)}`], ["Pyth SOL/USD (what Tripwire pays on)", `$${fmt6(spot!, 2)}`], ["Gap right now", gap]].map(([k, v]) => (
               <div key={k} className="cell py-8 text-center"><dt className="text-sm text-sub">{k}</dt><dd className="mt-2 font-mono text-3xl font-semibold">{v}</dd></div>
             ))}
@@ -358,8 +414,9 @@ export default async function Home() {
       ) : null}
 
       {/* Why Solana */}
-      <Row id="why-solana" kicker="Why it lives on Solana" lead="Insurance that settles in seconds," tail="without trusting us." flush>
-        <ul className="cells grid-cols-1 sm:grid-cols-2">
+      <Row id="why-solana" kicker="Why it lives on Solana" lead="Insurance that settles in seconds," tail="without trusting us." flush side
+        lede="Each of these is a property of the program and the chain, not a promise from us. The numbers were measured on devnet.">
+        <ul className="cells stagger grid-cols-1 sm:grid-cols-2">
           {[
             ["One transaction to buy", "Price check, premium, fee and collateral lock in one atomic transaction: about 41,000 compute units and a 5,000-lamport fee, measured on devnet."],
             ["The oracle is checked on chain", "The program reads a Full-verified Pyth price, and refuses any proof published before your purchase or after expiry."],
@@ -372,8 +429,9 @@ export default async function Home() {
       </Row>
 
       {/* What this is not */}
-      <Row id="not" kicker="What this is not" lead="Straight answers" tail="to fair questions.">
-        <div className="divide-y divide-line overflow-hidden rounded-md border border-line bg-paper">
+      <Row id="not" kicker="What this is not" lead="Straight answers" tail="to fair questions." side
+        lede="The objections we expect, answered before they are raised. Where the honest answer is a limit, it says so.">
+        <div className="stagger divide-y divide-line overflow-hidden rounded-md border border-line bg-paper">
           {[
             ["Does it stop my liquidation?", "No. Your perp venue liquidates on its own rules. Tripwire pays a fixed amount after a verified touch, so you are compensated."],
             ["Is this a perp or leverage?", "No. It is one-touch protection: you pay once, you can never owe more, and nothing about the shield can be liquidated."],
@@ -383,7 +441,7 @@ export default async function Home() {
             ["Why is a close level expensive?", "Because it is likely to be touched. The model prices the chance of a touch; pick a level near your liquidation price, not near spot."],
             ["Is this real money?", "Not yet: Solana devnet, TEST USDC with no value, admin-funded vault, unaudited. Everything else is the real program."],
           ].map(([q, a]) => (
-            <details key={q} className="group px-5 py-4">
+            <details key={q} className="faq group px-5 py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">{q}<span aria-hidden="true" className="font-mono text-sub group-open:rotate-45">+</span></summary>
               <p className="mt-2 text-sm leading-relaxed text-sub">{a}</p>
             </details>
@@ -396,7 +454,7 @@ export default async function Home() {
         <div className="overflow-hidden rounded-md border border-line">
           <table className="w-full text-sm">
             <thead className="hidden border-b border-line bg-wash sm:table-header-group"><tr><TH>Step</TH><TH>Do this</TH><TH>You should see</TH></tr></thead>
-            <tbody>
+            <tbody className="stagger">
               {[
                 ["01", <>Set Phantom or Solflare to <b>Devnet</b>, connect</>, "Your address in the header"],
                 ["02", <>Press <b>Get test funds</b> on <Link href="/proof#faucet">/proof</Link></>, "0.02 devnet SOL and 1,000 TEST USDC"],
@@ -411,14 +469,22 @@ export default async function Home() {
         <p className="mt-3 text-center text-xs text-sub">No wallet? <Link href="/trade">/trade</Link>, <Link href={`/positions/${ad.position}`}>a paid-out shield</Link> and <Link href="/proof">/proof</Link> all work read-only.</p>
       </Row>
 
-      {/* Close */}
-      <section className="xrow px-4 py-20 text-center">
-        <h2 className="mx-auto max-w-3xl text-3xl leading-[1.08] [text-wrap:balance] sm:text-5xl">Known worst case. <span className="text-sub">Fixed payout if it touches.</span></h2>
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link href="/trade" className="btn-primary px-6 no-underline hover:no-underline">Open the app</Link>
-          <a href={REPO} target="_blank" rel="noreferrer" className="btn-ghost px-6 no-underline hover:no-underline">Source on GitHub ↗</a>
+      {/* Close: left-aligned, with a line drawing of the idea (a wire, a wick that touches it) */}
+      <section className="xrow cv grid items-center gap-10 px-4 py-20 sm:px-8 lg:grid-cols-[1.4fr_0.6fr]">
+        <div className="sr-l">
+          <h2 className="text-4xl leading-[1.04] sm:text-6xl"><span className="ink">Known worst case.</span> <span className="text-sub">Fixed payout if it touches.</span></h2>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link href="/trade" className="btn-primary px-6 no-underline hover:no-underline"><Roll>Open the app</Roll></Link>
+            <a href={REPO} target="_blank" rel="noreferrer" className="btn-ghost px-6 no-underline hover:no-underline"><Roll>Source on GitHub ↗</Roll></a>
+          </div>
+          <p className="mt-6 text-xs text-sub">Devnet only · TEST USDC has no value · unaudited · not financial advice · {results.total_passed} Rust tests, MIT licensed</p>
         </div>
-        <p className="mt-6 text-xs text-sub">Devnet only · TEST USDC has no value · unaudited · not financial advice · {results.total_passed} Rust tests, MIT licensed</p>
+        <svg viewBox="0 0 320 220" className="sr mx-auto h-auto w-full max-w-sm" aria-hidden="true">
+          {[40, 80, 120, 160].map((r) => <circle key={r} cx="160" cy="150" r={r} fill="none" stroke="rgb(var(--line))" />)}
+          <line x1="0" x2="320" y1="150" y2="150" stroke="rgb(var(--up))" strokeDasharray="5 4" />
+          <polyline points="0,60 50,72 90,58 130,96 160,150 182,84 230,70 270,78 320,64" fill="none" stroke="rgb(var(--ink))" strokeWidth="1.6" strokeLinejoin="round" />
+          <circle cx="160" cy="150" r="5" fill="rgb(var(--up))" />
+        </svg>
       </section>
     </div>
   );

@@ -612,3 +612,22 @@ docs/PERF_REPORT.md.
 - Only opacity, transform and filter are animated; the headline starts at 0 ms, so LCP is not held back.
 - `prefers-reduced-motion: reduce` turns all of it off (checked: 0 animations, tiles hidden).
 - Decoration only: no data is animated or invented. Perf: docs/PERF_REPORT.md (D114).
+
+## D115: Scroll and hover motion, payout simulator, quadrant, footer (Dec 6)
+- From a frame-by-frame study of roster.finance (keyframes, transitions, scroll behaviour, hover states), rebuilt in our
+  own form, no text or assets copied. Motion is CSS only and runs only where scroll-driven animations are supported
+  (`animation-timeline: view()`); elsewhere the page is static. All of it is off under prefers-reduced-motion.
+  - Section heads rise in; the main part of each heading fills from grey to ink as it scrolls up (one element, no
+    per-letter spans); rows, cells and cards stagger in; live ledger counts count up (CSS @property counter; the
+    real number stays in the DOM for screen readers and other browsers).
+  - "Built on" is a slow marquee (pauses on hover); landing buttons roll their label on hover; cards lift; arrows
+    nudge; nav and footer links grow an underline; the hero pill gets one light sweep.
+- New: "Drag the wick" simulator (client island, +2.6 KB JS on / only): live strikes and costs from the server,
+  the visitor drags the most extreme SOL price; bigint money, labelled "your what-if, not a forecast".
+- New: "The empty square" quadrant (static SVG) placing each option from the comparison table on two axes.
+- New: left-aligned heads with side ledes for Why Solana and FAQ; closing section with a line drawing; footer with
+  Product / Read / Source links on every page.
+- Not taken: rotating sourced-quote cards (we have no verified quotes; CLAUDE.md rule 4).
+- Perf guard: below-the-fold rows use `content-visibility: auto` (style/layout before first paint 900 → 700 ms
+  under 4x CPU throttle); tile dissolve trimmed to 12 × 6. `perf/responsive.mjs` gained a narrow `data-clip-ok`
+  opt-out for three deliberate decorative clips (marquee, shine, screen-reader copy); the slider is 44 px tall.
