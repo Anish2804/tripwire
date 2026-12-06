@@ -3,7 +3,7 @@
 Track: Perps and Prediction Markets. Every fact below is backed by a file, a test or a devnet signature in this
 repo. The links stay as placeholders until submission.
 
-**Links:** live app https://tripwire-devnet.vercel.app · repo https://github.com/Anish2804/tripwire · video [VIDEO LINK] · program on Solscan https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet
+**Links:** live app https://tripwire-devnet.vercel.app · repo https://github.com/Anish2804/tripwire · pitch video [PITCH VIDEO LINK] · technical video [TECH VIDEO LINK] · program on Solscan https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet
 
 ## Name and tagline
 

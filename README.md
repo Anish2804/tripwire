@@ -15,9 +15,22 @@ protection: pick a SOL/USD level and an expiry, pay a premium now, and if a veri
 before expiry, claim a fixed USDC payout. Your maximum loss is the premium. A Solana program prices it, holds the
 collateral and settles it; anyone can submit the touch proof.
 
+## What is real, with receipts
+
+| Claim | Evidence (Solana devnet) |
+|---|---|
+| A shield was bought, touched by a verified Pyth price, triggered and paid out | [buy](https://solscan.io/tx/4X9w5LEUjsRH9aUdg6UPL4NjCZYRKjZVNxqv4GghJtAndrRQYfeFDCaDV8wt13UFvG8GjiHAnBtAciUoKhZSbUZT?cluster=devnet) · [trigger](https://solscan.io/tx/pAqNmvJvH16JJRbFiDQWfosWMhoAFLC4XcZadSmtG7uV6JCWAdsKsJZ3EXNzHQNhZSFq1L1F68c3q5uH2xnqLQx?cluster=devnet) · [claim](https://solscan.io/tx/pr9G41e2VMT9KGeBHL8W3Y1os5S9XdUuFPa7YQ5jdKzLjDqZTSMm3or8m32aK4bUMVtM67UpoYKp4QeG2xX7S3c?cluster=devnet) · [live timeline](https://tripwire-devnet.vercel.app/positions/C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp) |
+| Autopilot bought that shield for its owner without custody (SPL delegate), then was revoked | [arm](https://solscan.io/tx/RbiqUvTGfhpDQ8iTfopjdYQ9xS7jdHgya7XfzsPqXjvX5EawrYJSifcSLpjzdP1MWWYqGbYBpSKK4g64jjCqMu5?cluster=devnet) · [revoke](https://solscan.io/tx/2XuGun1UViQUokcWiSBX3ReyabT9dR3KFBZVtmoMNRHAqvNhYV7WJc8AKqcAR3dXULW5t3d6iBu9Bir6FB6ecgU6?cluster=devnet) |
+| "Wait for a wick, then buy and prove it" is refused (`ProofBeforePurchase`) | [refused tx](https://solscan.io/tx/4o7e8aTycNWKJzMYQoT5XKDsENbyEuAYSCWb5j2yu88ge4imSichfJ3rhXkEUth7DgfRECg38oWFsrAze5DWnqeG?cluster=devnet) |
+| Fees can be withdrawn without touching collateral (upgrade 4) | [withdraw_fees](https://solscan.io/tx/3T5nKbwGtZnTD2E7yqWPxv3V1vqoi8R6e8AfGCryX5goHQBWEhmnprikyDmsz9TfkvXQNEYMymKCRF2G1nGKbpiH?cluster=devnet) |
+| The deployed program is the code in this repo | sha256 of the build = `solana program dump` ([docs/PROOFS.md](docs/PROOFS.md)) |
+| Tests | 79 Rust tests (LiteSVM, incl. 300 fuzz sequences) + 12 TypeScript scripts, `npm run verify` |
+
+**Not claimed:** mainnet, real money, outside users (every buyer so far is a project test wallet), an audit.
+
 ## Judge path (60 seconds, no wallet needed)
 
-1. Open **https://tripwire-devnet.vercel.app/trade**. It opens on a 1h Drop shield (or the nearest expiry that can be bought) with a strike picked for you.
+1. Open **https://tripwire-devnet.vercel.app/trade**. It opens on a Sleep 8h Drop shield (or the nearest expiry that can be bought) with a strike picked for you.
    Read the cost, the "If SOL touches … you can claim …" line and **What you are signing**.
 2. Open **[a shield that paid out](https://tripwire-devnet.vercel.app/positions/C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp)**.
    The timeline shows the Pyth price used, published inside the window (purchase_ts < publish_time ≤ expiry_ts),
