@@ -1,7 +1,8 @@
 "use client";
 // The wallet runtime: loaded on demand by ui/wallet.tsx (its own async chunk). Solflare + Phantom via the Solana
 // wallet adapter. The wallet only SIGNS; the Tripwire server builds, simulates and submits transactions to devnet,
-// so the connection below is used by the adapter and by the browser-only Revoke.
+// so the connection below is used only by the adapter and by the browser-only Revoke (which must work even if the
+// Tripwire server is down). Balance reads go through /api/funds (D107).
 import { useEffect, useMemo } from "react";
 import { ConnectionProvider, WalletProvider, useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { WalletModalProvider, useWalletModal } from "@solana/wallet-adapter-react-ui";

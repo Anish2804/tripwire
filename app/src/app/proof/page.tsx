@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useConnectWallet, useConnection, useWallet } from "@ui/wallet";
+import { useConnectWallet, useWallet } from "@ui/wallet";
 import { CopyButton } from "@ui/CopyButton";
 import { MIN_SOL, readFunds, solText, type Funds } from "@ui/funds";
 import type { PositionRow } from "@shared/types";
@@ -43,29 +43,28 @@ const NOT_REAL = [
 /** lamports -> "0.020" SOL (3 decimals, rounded down; bigint only) */
 
 /** Judge quick start: each step ticks from real devnet state for the connected wallet (read once on connect and
- *  after a faucet drip; never polled): balances through the wallet's own devnet connection, positions via the app. */
+ *  after a faucet drip; never polled): balances and positions through the app's API. */
 function QuickStart({ refreshKey }: { refreshKey: number }) {
   const wallet = useWallet();
   const connect = useConnectWallet();
-  const { connection } = useConnection();
   const pk = wallet.publicKey?.toBase58() ?? null;
   const [funds, setFunds] = useState<Funds | null>(null);
   const [pos, setPos] = useState<PositionRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     setFunds(null); setPos(null); setErr(null);
-    if (!pk || !connection || !wallet.publicKey) return;
+    if (!pk || !wallet.publicKey) return;
     let off = false;
     void (async () => {
       try {
-        const f = await readFunds(connection, wallet.publicKey!);
+        const f = await readFunds(wallet.publicKey!);
         if (!off) setFunds(f);
       } catch (e) { if (!off) setErr(`Could not read balances from devnet (${(e as Error).message.slice(0, 80)}).`); }
       const r = await api<{ positions: PositionRow[] }>(`/api/positions?owner=${pk}`);
       if (!off) { if (r.ok) setPos(r.data.positions); else setErr(r.error.message); }
     })();
     return () => { off = true; };
-  }, [pk, connection, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pk, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const funded = !!funds && funds.sol >= MIN_SOL && funds.usdc >= 1_000_000n; // 0.005 SOL for rent + fees, 1 TEST USDC
   const bought = !!pos && pos.length > 0;
@@ -90,7 +89,7 @@ function QuickStart({ refreshKey }: { refreshKey: number }) {
           </li>
         ))}
       </ol>
-      <p className="text-xs text-sub">Ticks come from devnet for the connected wallet: balances read once through your wallet&apos;s connection, positions from chain.</p>
+      <p className="text-xs text-sub">Ticks come from devnet for the connected wallet: balances and positions read once from chain through the Tripwire server.</p>
     </section>
   );
 }

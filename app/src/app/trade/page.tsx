@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useConnectWallet, useConnection, usePrepareWallet, useWallet } from "@ui/wallet";
+import { useConnectWallet, usePrepareWallet, useWallet } from "@ui/wallet";
 import type { Markets, Quote, SeriesRow } from "@shared/types";
 import { SHORT } from "@shared/errors";
 import { fmt6, localTime, parseUnits6, pctBps, solscanTx, tusdc, tusdcUp, usd } from "@shared/format";
@@ -97,7 +97,6 @@ export default function TradePage() {
   const keepBuyErr = useRef(false); // that one re-quote keeps the refusal on screen
   const [qErr, setQErr] = useState<{ error: string; message: string } | null>(null);
   const tx = useTxSteps();
-  const { connection } = useConnection();
   const step = tx.label;
   const [result, setResult] = useState<{ signature: string; position?: string } | null>(null);
   const [buyErr, setBuyErr] = useState<{ error: string; message: string } | null>(null);
@@ -175,9 +174,9 @@ export default function TradePage() {
   async function buy() {
     if (!selected || payout === null || maxCost === null) return;
     setBuyErr(null); setResult(null); tx.start();
-    // one balance read per Buy press, through the wallet's devnet connection; if it fails, the server's simulation
-    // still refuses an unpayable transaction with a plain-English reason
-    const f = connection && wallet.publicKey ? await readFunds(connection, wallet.publicKey).catch(() => null) : null;
+    // one balance read per Buy press, through the app's /api/funds; if it fails, the server's simulation still
+    // refuses an unpayable transaction with a plain-English reason
+    const f = wallet.publicKey ? await readFunds(wallet.publicKey).catch(() => null) : null;
     const refusal = f ? fundsRefusal(f, maxCost) : null;
     if (refusal) { tx.end(false); setBuyErr(refusal); return; }
     const r = await buildSignSend(wallet, "/api/tx/buy", { series: selected.address, payout: payout.toString(), max_cost: maxCost.toString() }, tx.onStep);

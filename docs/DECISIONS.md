@@ -498,3 +498,13 @@ docs/PERF_REPORT.md.
   test wallet through the live app (faucet, custom strikes at the 0.5% edge, buy), polls the push feed over RPC,
   and only when a touch is visible fetches Hermes (latest, then the touching publish_time) and triggers with it;
   then claims. Results: docs/E2E_REPORT.md once it lands.
+
+## D107: fewer public-RPC calls from browsers; CDN cache for /proof rows (2026-12-06)
+- Balance reads (/trade Buy check, /proof quick start) went from the browser to api.devnet.solana.com, which
+  rate-limits by IP. They now go through GET /api/funds?owner=, which reads with the server's RPC_URL. The browser
+  still holds a devnet connection for the wallet adapter and for Revoke, which deliberately works without the
+  Tripwire server (2-3 calls per press).
+- /api/activity?part=rows (past transactions, 75 s to rebuild on a cold server over the public RPC) now sends
+  `Cache-Control: public, s-maxage=30, stale-while-revalidate=86400` (5 s and no stale use when the list is
+  incomplete), so Vercel's CDN serves the last complete list while it refreshes in the background
+  (vercel.com/docs/headers/cache-control-headers). The ledger part stays no-store (fast, live invariants).
