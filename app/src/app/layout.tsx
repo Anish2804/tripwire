@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "./globals.css";
+import { INLINE_CSS } from "../generated/inline-css"; // globals.css compiled at build time (D104)
 import { WalletBridge } from "@ui/wallet";
 import { Nav } from "@ui/Nav";
 import { DISCLAIMER } from "@ui/bits";
@@ -20,7 +20,7 @@ const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="light"||t=
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><style dangerouslySetInnerHTML={{ __html: INLINE_CSS }} /></head>
       <body>
         <WalletBridge>
           <Nav />

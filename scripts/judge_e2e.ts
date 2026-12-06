@@ -28,9 +28,21 @@ const log = (msg: string, extra: Record<string, unknown> = {}) => {
   const line = JSON.stringify({ ts: new Date().toISOString(), label, wallet, t_s: Math.round((Date.now() - t0) / 100) / 10, msg, ...extra });
   console.log(line); appendFileSync(OUT, line + "\n");
 };
+/** One app call. Network errors ("fetch failed": the laptop's connection dropped) are retried 3 times with backoff;
+ *  HTTP error responses are returned as they are. Every call here is safe to repeat: builds are read-only, re-sending
+ *  a signed transaction keeps its signature, the faucet refuses a second drip on chain (D103), and a trigger on a
+ *  shield that is no longer active is refused. */
 async function call<T = any>(path: string, body?: unknown): Promise<{ status: number; body: T }> {
-  const r = await fetch(APP + path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
-  return { status: r.status, body: (await r.json().catch(() => ({}))) as T };
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const r = await fetch(APP + path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
+      return { status: r.status, body: (await r.json().catch(() => ({}))) as T };
+    } catch (e) {
+      if (attempt >= 3) throw e;
+      log("network error, retrying", { path, attempt: attempt + 1, error: String(e).slice(0, 120) });
+      await sleep(2_000 * 2 ** attempt);
+    }
+  }
 }
 async function buildSignSend(buildPath: string, body: Record<string, unknown>) {
   const b = await call(buildPath, { ...body, wallet });

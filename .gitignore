@@ -21,3 +21,4 @@ keeper/logs/
 .vercel
 __pycache__/
 *.pyc
+app/src/generated/

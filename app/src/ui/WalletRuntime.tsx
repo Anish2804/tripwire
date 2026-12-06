@@ -25,7 +25,16 @@ function Reporter({ onState }: { onState: (s: RuntimeState) => void }) {
 
 export default function WalletRuntime({ onState }: { onState: (s: RuntimeState) => void }) {
   // Solflare first: the picker keeps this order within "installed" and "not installed" (wallet-adapter-react-ui WalletModal).
-  const wallets = useMemo(() => [new SolflareWalletAdapter(), new PhantomWalletAdapter()], []);
+  // An installed Phantom or Solflare registers itself as a Wallet Standard wallet, and the adapter then drops the
+  // legacy adapter with a console warning ("…can be removed from your app"). Keep each legacy adapter only when that
+  // wallet is not injected, so the picker can still list it as "not installed" with an install link. Detection is
+  // the adapters' own (wallet-adapter-phantom / -solflare src/adapter.ts).
+  const wallets = useMemo(() => {
+    const w = window as Window & { phantom?: { solana?: { isPhantom?: boolean } }; solana?: { isPhantom?: boolean }; solflare?: { isSolflare?: boolean }; SolflareApp?: unknown };
+    const phantomInjected = !!(w.phantom?.solana?.isPhantom || w.solana?.isPhantom);
+    const solflareInjected = !!(w.solflare?.isSolflare || w.SolflareApp);
+    return [...(solflareInjected ? [] : [new SolflareWalletAdapter()]), ...(phantomInjected ? [] : [new PhantomWalletAdapter()])];
+  }, []);
   return (
     <ConnectionProvider endpoint={DEVNET} config={CONFIG}>
       <WalletProvider wallets={wallets} autoConnect>

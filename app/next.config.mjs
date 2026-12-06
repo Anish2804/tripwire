@@ -4,6 +4,10 @@ import { fileURLToPath } from "url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+// D104: compile globals.css into src/generated/inline-css.ts, which the root layout inlines in <head>. Done here so it
+// runs before every `next dev` / `next build`, however the build is started (locally or on Vercel).
+await import("./scripts/inline-css.mjs");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,

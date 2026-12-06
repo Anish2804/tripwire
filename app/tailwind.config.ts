@@ -1,7 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  content: ["./src/**/*.{ts,tsx}"],
+  content: ["./src/**/*.{ts,tsx}", "!./src/generated/**"], // generated/ holds the compiled CSS itself (D104)
   theme: {
     extend: {
       colors: {
