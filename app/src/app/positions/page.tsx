@@ -14,6 +14,16 @@ import dep from "../../../../deployments/devnet.json";
 interface Resp { owner: string; as_of: string; spot_1e6: string; oracle_publish_time: string; positions: PositionRow[] }
 interface TriggerResp { result: { status: string; signature?: string; reason?: string; message?: string; evidence?: string }; attempts: { status: string; reason?: string; evidence?: string; message?: string }[] }
 
+/** One sentence on the second, backup check through Pyth Hermes (the relay tries it after the devnet price account). */
+function hermesNote(h: TriggerResp["attempts"][number] | undefined): string {
+  if (!h) return "";
+  if (h.reason === "NotTouched") return " The backup check through Pyth Hermes agrees.";
+  const wait = h.reason?.match(/next attempt allowed in (\d+) s/);
+  if (wait) return ` The backup check through Pyth Hermes was skipped: it is rate-limited for another ${wait[1]} s.`;
+  if (h.status === "unavailable") return " The backup check through Pyth Hermes was not available right now.";
+  return ` Backup check through Pyth Hermes: ${h.message ?? h.reason}.`;
+}
+
 /** The project's own wallets (public keys from the deployment record), labelled wherever their positions are shown. */
 const PROJECT_WALLETS: Record<string, string> = {
   [dep.farm_keeper_test_wallet]: "keeper test wallet", [dep.ui_test_wallet]: "UI test wallet (project)",
@@ -73,7 +83,8 @@ function Positions() {
     else {
       const hermes = r.data.attempts.find((a) => a.evidence === "hermes");
       const notYet = res.reason === "NotTouched" ? " Nothing was sent and your shield is still active: press Trigger again once SOL reaches the strike." : "";
-      setMsg((m) => ({ ...m, [p.address]: { ok: false, text: `${res.message ?? res.reason}${hermes ? ` (Hermes: ${hermes.reason})` : ""}${notYet}` } }));
+      const first = res.reason === "NotTouched" ? "Checked the latest Pyth price on devnet: SOL has not reached the strike yet." : (res.message ?? res.reason ?? "");
+      setMsg((m) => ({ ...m, [p.address]: { ok: false, text: `${first}${hermesNote(hermes)}${notYet}` } }));
     }
     void reload();
   }

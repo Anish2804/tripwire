@@ -421,3 +421,11 @@ docs/PERF_REPORT.md.
   the fix: 4.96 s and 5.02 s CPU busy in 5 s idle, navbar click never navigated. Local production build after:
   0 s busy, no Solana RPC calls, navbar clicks 138 ms and 70 ms; the wallet picker still opens.
 - Why the perf gates missed it: their idle runs never loaded the wallet runtime (no remembered wallet, no click).
+
+## D100: clearer Trigger message when Hermes is rate-limited (2026-12-06)
+- Found by hand on /positions: pressing Trigger before a touch showed "The SOL price in this update did not
+  reach the strike. (Hermes: Hermes rate limit: next attempt allowed in 42 s)". The check was real (the relay
+  reads the devnet push-feed account first and it returned NotTouched), but the bracket read as if the rate limit
+  were the reason.
+- Now: "Checked the latest Pyth price on devnet: SOL has not reached the strike yet. The backup check through Pyth
+  Hermes was skipped: it is rate-limited for another 42 s. Nothing was sent…". Text only; the route is unchanged.
