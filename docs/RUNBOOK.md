@@ -11,13 +11,16 @@ freeze: Mon 7 Dec 12:00.
 | Part | Where | Needed for |
 |---|---|---|
 | App + API | Vercel, auto-deploys `main` → https://tripwire-devnet.vercel.app | everything a judge sees |
-| Keeper | one Node process (`npm run keeper`) on the builder's WSL laptop | new 1h ladders, feed refresh when stale, touch watcher, farm, expiries, Autopilot, measured σ (D101) |
+| Keeper | Vercel route `POST /api/keeper/tick` (D109), called every minute by cron-job.org (the user's free account) and every 10 min by `.github/workflows/keeper-tick.yml` | new ladders, feed refresh when stale, touch triggers, farm, expiries, Autopilot |
 | Program | devnet `TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif` | — (no redeploys) |
 
 Without the keeper the app still buys (it refreshes a stale price itself), triggers (relay route) and claims. What
 stops: new 1h series (the 1h ladder lapses within an hour), Autopilot, automatic triggers and expiries.
-**If the laptop sleeps or WSL shuts down, the keeper stops.** Keep Windows awake (power settings: never sleep on
-AC power) and keep the WSL terminal open.
+The laptop is not needed. The keeper stops only if both callers stop (cron-job.org job disabled or failing, and
+GitHub Actions schedules paused) or a secret is wrong. Secrets: `KEEPER_TICK_SECRET` (same value in Vercel env,
+the cron-job.org header `x-keeper-secret`, the GitHub Actions repo secret, and the local `.env`) and
+`FARM_KEYPAIR_JSON` (Vercel env, for the touch farm). **Never run `npm run keeper` at the same time** as the
+scheduled pass: two keepers race to create the same ladder.
 
 ## Daily check (about 5 minutes)
 
@@ -44,7 +47,7 @@ Burn rates were measured on 2026-12-05 from balances on chain (`getSignaturesFor
 | Farm SOL `G4qXWxF5…K3CuvG` | 1.46 SOL | 0.03 SOL/day | < 0.3 SOL | top up 1 SOL |
 | Vault utilisation | 0.06% (32 of 49,984 TEST USDC locked) | — | > 50% (premiums start rising) | `fund_vault` (admin), or wait for expiries |
 | Push feed age | ~20–30 s | — | `STALE_ORACLE` for more than 2 min with the keeper up | check keeper logs (`feed` module); the app also refreshes on its own |
-| 1h ladder | rolled by the keeper about hourly | — | `/trade` shows "No live 1h series" for more than 10 min | restart the keeper |
+| 1h ladder | rolled by the keeper about hourly | — | `/trade` shows "No live 1h series" for more than 10 min | check cron-job.org history; run one keeper pass by hand (below) |
 
 **Top up SOL** (from a funded devnet wallet you control; the admin wallet holds 1.23 SOL):
 ```
@@ -67,7 +70,15 @@ spl-token mint TESTpCnDEY4EvNj9XfvPeKpn2iWNgywrQPwmAM4UeiF 500000 --mint-authori
 - `WATCHER_SKIP_OWNERS` (normally unset) makes the push-feed watcher leave those wallets alone; only
   `scripts/hermes_trigger_proof.ts` uses it (D106). Restart without it afterwards.
 
-**Restart the keeper** (from `~/tripwire`; it re-reads chain state on start, so a restart is safe at any time):
+**Run one keeper pass by hand** (from `~/tripwire`; safe at any time; expect HTTP 200 and a `steps` report):
+```
+curl -s -X POST -H "x-keeper-secret: $(grep ^KEEPER_TICK_SECRET= .env | cut -d= -f2)" https://tripwire-devnet.vercel.app/api/keeper/tick
+gh workflow run keeper-tick.yml                   # or trigger the GitHub backup
+```
+401 = the secret differs between the caller and Vercel. 503 "Disabled" = `KEEPER_TICK_SECRET` is missing in
+Vercel (set it, then Redeploy). Vercel logs show one `"mod":"keeper_tick"` JSON line per pass.
+
+**Emergency fallback only** (laptop keeper; first pause the cron-job.org job so only one keeper runs):
 ```
 ps -eo pid,args | grep "[k]eeper/index.ts"        # find it; kill <pid> if it is stuck
 nohup npm run keeper >> keeper/logs/keeper.out 2>&1 &
@@ -78,7 +89,7 @@ curl -s localhost:8787/health                     # heartbeat within ~10 s
 
 | Symptom | Likely cause | Do |
 |---|---|---|
-| `/api/health` 503, `not_keeping_up` | keeper stopped, or the laptop slept | restart the keeper; wake the laptop |
+| `/api/health` 503, `not_keeping_up` | the scheduled keeper pass is not being called, or it fails | cron-job.org job history (expect 200s); GitHub Actions `keeper-tick` runs; run one pass by hand and read its `steps` |
 | `/trade` SNAPSHOT DATA | the devnet RPC is unreachable from Vercel | wait; check https://status.solana.com [UNVERIFIED: covers devnet]. Buying re-enables by itself when reads work. |
 | "rate-limiting requests right now" messages | RPC 429s (Helius free-tier limits, or the public RPC if `RPC_URL` was reverted) | wait; check `RPC_URL` in Vercel and `.env` is the Helius **devnet** URL (`https://devnet.helius-rpc.com/?api-key=…`; the mainnet URL is refused: genesis check). Fallback: set it back to `https://api.devnet.solana.com` and redeploy |
 | Faucet: "out of devnet SOL / TEST USDC" | faucet drained | top up (above) |

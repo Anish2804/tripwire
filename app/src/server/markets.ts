@@ -17,7 +17,7 @@ export const INDICATIVE_PAYOUT = 100_000_000n; // 100 TEST USDC
 const SIGMA_SEEDED_TS = 1_796_405_803n;
 export function sigmaSource(lastSigmaTs: bigint | undefined): { sigma_source: string; sigma_kind: "realised" | "default"; sigma_set_at: string | null } {
   if (lastSigmaTs === undefined || lastSigmaTs <= SIGMA_SEEDED_TS)
-    return { sigma_source: "fixed 80% default (not yet measured)", sigma_kind: "default", sigma_set_at: null };
+    return { sigma_source: "fixed 80% default set by the admin (not measured)", sigma_kind: "default", sigma_set_at: null };
   return { sigma_source: "realised SOL/USD volatility from the Pyth price, measured by the keeper over up to 24 h", sigma_kind: "realised", sigma_set_at: new Date(Number(lastSigmaTs) * 1000).toISOString() };
 }
 

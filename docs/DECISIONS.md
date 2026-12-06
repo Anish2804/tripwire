@@ -544,3 +544,11 @@ docs/PERF_REPORT.md.
   5iStAuMc6xjgNx7gpj6DucTnrnngpAKjmyMTRUmxHk4QAuHWf8KtyH5WGVnaofsenRzgHPwPTsS626ir4v8NTgcZ (4 SeriesCreated events,
   59,440 CU, fee 5,000 lamports), and the farm step bought its Down and Up 0.6% shields
   (B7ZTB3JF…, 62kLcZkq…).
+- Live 2026-12-06: the user set KEEPER_TICK_SECRET and FARM_KEYPAIR_JSON in Vercel, the GitHub repo secret, and a
+  cron-job.org job (every minute). A hand call to the live route returned 200 (pass 520 ms); a manual run of the
+  GitHub backup workflow got HTTP 200 (run 47663503955). The laptop keeper was stopped at 14:54 UTC; at 15:33 UTC
+  the scheduled pass alone rolled the 1h ladder in one transaction
+  3bVTTuM1ZBhyQ6MfJHiRBbAZrfLtBS71RANPocDxU7pppASyKFVx2YjveyTYeFhHp7cWMA3KrWyzTkUmM7Zdckfh (4 SeriesCreated, 59,440 CU),
+  and /api/health returned ok:true, keeper active_on_chain.
+- σ: the measured-σ job (D101) never wrote on chain (it needs 6 h of samples), so README, /proof and /api/markets
+  now say σ is the fixed 80% default.

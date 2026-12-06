@@ -5,8 +5,8 @@ Compensates a wick-out with fixed USDC; does not stop liquidation on your perp v
 
 Devnet only · TEST USDC has no value · unaudited · MIT licensed.
 Live app: **https://tripwire-devnet.vercel.app** · Program `TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif` (devnet,
-[Solscan](https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet)) · Keeper: one Node
-process on the builder's machine, not on Vercel.
+[Solscan](https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet)) · Keeper: a scheduled pass
+on Vercel (`POST /api/keeper/tick`, called every minute), no always-on machine (D109).
 
 ## In 10 seconds
 
@@ -86,11 +86,12 @@ works even if our servers are offline.
  │ Next.js app (app/)   │  simulate+send  │                     │ create_series, trigger, expire,
  │ /trade /positions    │─────────────────┘                     │ auto_buy (as rule agent)
  │ /guard /proof        │                               ┌───────┴──────────────────────┐
- │ API: quote, tx/*,    │  reads chain state only       │ Keeper (keeper/, one Node    │
- │ hermes/update relay  │  (no database)                │ process): ladder 5 min,      │
- └──────────────────────┘                               │ watcher 2 s, expire 60 s,    │
-                                                        │ autopilot 2 s, touch farm,   │
-                                                        │ feed refresh when stale      │
+ │ API: quote, tx/*,    │  reads chain state only       │ Keeper pass (D109):          │
+ │ hermes/update relay, │  (no database)                │ POST /api/keeper/tick, every │
+ │ keeper/tick          │                               │ minute via cron-job.org, GH  │
+ └──────────────────────┘                               │ Actions backup: feed refresh,│
+                                                        │ ladder, trigger, expire,     │
+                                                        │ autopilot, touch farm        │
                                                         └──────────────────────────────┘
 ```
 
@@ -113,12 +114,11 @@ Premium:
 The Rust table and 1,213 reference vectors match the Python/scipy reference exactly. The TypeScript quote, used by
 the app and keeper, matches all 1,213 vectors and a real devnet buy exactly.
 
-σ is measured, not fixed (D101). Pyth Benchmarks returned HTTP 404, so the keeper measures realised volatility
-itself from the Pyth SOL/USD price it already reads: one sample a minute, 5-minute log returns, gaps over 15 minutes
-skipped, at least 6 h and up to 24 h of data, annualised and clamped to the program's [30%, 200%] (decimal.js, no
-floats; `scripts/test_vol.ts`). A job on the keeper machine holding the admin key writes it with `upsert_market` at
-most hourly and only when it moves by 1 percentage point or more. Until the first write, σ is the 80% seeded
-default, and /trade says which one is in use ("measured, set <time>" or "fixed default").
+σ is the fixed 80% default (a disclosed trust assumption); /trade says so ("fixed default"). Pyth Benchmarks
+returned HTTP 404, so a realised-volatility job was built for the long-running keeper process (D101: one sample a
+minute, 5-minute log returns, gaps skipped, 6–24 h of data, clamped to [30%, 200%], decimal.js, `scripts/test_vol.ts`).
+It never collected the 6 h it needs before the keeper moved to a scheduled pass on Vercel (D109), which keeps no
+samples between runs, so no measured σ has been written on chain.
 
 ### Custom strikes (D102)
 
@@ -166,7 +166,7 @@ I1, I2 and I5 are also checked live against devnet on `/proof`.
   than 30 s before it simulates, and `/trade` calls `POST /api/feed/refresh` when it shows STALE_ORACLE. Tested
   2026-12-05 with the keeper stopped on a local production build: a buy request with the feed 69 s old refreshed it in
   2 transactions and simulated successfully (5.7 s), and loading `/trade` with the feed 63 s old brought it back to
-  LIVE (3 s old). Autopilot and new 1h ladders still need the keeper.
+  LIVE (3 s old). Autopilot and new 1h ladders still need the keeper pass (D109).
 - `trigger_position` accepts any Full-verified SOL/USD PriceUpdateV2 owned by the receiver program. It must be
   published in `(purchase_ts, expiry_ts]`, touch the strike and have confidence ≤ 1%. It has no age-versus-now
   check: the window is the rule.
@@ -310,8 +310,8 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 ## What's not real
 
 - TEST USDC is a devnet token, and the admin funds the vault.
-- σ is measured by the project's own keeper (not by Pyth Benchmarks, which returned 404) and written by a job
-  holding the admin key: a trust assumption, see below.
+- σ is a fixed 80% default set by the admin, not a market or measured volatility (Pyth Benchmarks returned 404):
+  a trust assumption, see below.
 - Positions are PDAs, not transferable tokens. There are no LP shares.
 - Phoenix: partly done. /trade shows the Phoenix SOL perp mark (mainnet, read-only, from
   `GET https://perp-api.phoenix.trade/v1/market/SOL/mark-price`, first read 2026-12-05) and its basis against
@@ -338,7 +338,7 @@ perp venue.
 ## Trust assumptions
 
 - One admin key, which is also the program's upgrade authority (a single key, not a multisig). It funds the
-  vault, sets σ within [30%, 200%] (the keeper machine holds it for the hourly σ job), and can upgrade the
+  vault, sets σ within [30%, 200%] (currently the fixed 80% default), and can upgrade the
   program. Every upgrade so far is listed with its sha256 in [docs/PROOFS.md](docs/PROOFS.md).
 - What the admin cannot do, enforced by the program and covered by tests: withdraw collateral locked for open
   shields (`withdraw_free` only moves free funds) or block trigger, claim or expire (pause stops buys only).
@@ -349,18 +349,25 @@ perp venue.
 - Devnet TEST USDC.
 - One SPL delegate per token account: arming Autopilot replaces any other delegate on your TEST USDC account.
 - The keeper is a convenience, not a requirement: trigger and expire are permissionless and claim is
-  owner-only. Autopilot does need its named agent (the keeper wallet) to be running.
+  owner-only. Autopilot does need its named agent (the keeper wallet), which acts in the keeper pass.
+- The keeper pass depends on an outside scheduler (cron-job.org, free) and GitHub Actions as a backup. Live since
+  2026-12-06: with no keeper process running, the scheduled pass rolled the 1h ladder at 15:33 UTC in one transaction
+  ([3bVTTuM1ZB…](https://solscan.io/tx/3bVTTuM1ZBhyQ6MfJHiRBbAZrfLtBS71RANPocDxU7pppASyKFVx2YjveyTYeFhHp7cWMA3KrWyzTkUmM7Zdckfh?cluster=devnet)). If both
+  stop calling it, the keeper stops; anyone with the secret can also call it by hand.
 
 ## Limitations
 
-- Devnet only, SOL/USD only, admin-funded vault, σ from the project's own keeper.
+- Devnet only, SOL/USD only, admin-funded vault, σ a fixed 80% default.
+- The keeper pass checks for touches about once a minute, not every 2 s (the devnet push feed itself updates
+  about every 31 s). A wick shorter than that can be missed by the keeper; the Trigger button and anyone else can
+  still prove it until expiry + 1 h.
 - On `/proof`, the "latest program transactions" list took about 75 s to build on a cold server over the public
   devnet RPC (2026-12-05). Since 2026-12-06 the app and keeper use a dedicated devnet RPC (Helius), and a fresh
   build of that list took 4.4 s on the live site; Vercel's CDN also serves the last complete list while it
   refreshes (D107). If the RPC still rate-limits, the list shows the newest transactions it could read and says
   how many older ones are missing.
-- The app is on Vercel (https://tripwire-devnet.vercel.app). The keeper runs on one separate machine. Vercel
-  cannot read the keeper's heartbeat, so the hosted `/api/health` judges the keeper from devnet. It reports
+- The app is on Vercel (https://tripwire-devnet.vercel.app), and so is the keeper, as a scheduled pass (D109).
+  A pass keeps no heartbeat, so the hosted `/api/health` judges the keeper from devnet. It reports
   `active_on_chain` only when all three hold: the keeper wallet signed a transaction in the last 75 minutes, the
   1h ladder has not lapsed (a running keeper rolls it before expiry; 5-minute tolerance), and the SOL/USD feed is
   no older than 90 s (the keeper refreshes it after 30 s). Otherwise it reports `not_keeping_up` and lists the
@@ -390,7 +397,8 @@ perp venue.
 ```
 npm ci
 cp .env.example .env        # RPC_URL, keypair paths, optional PYTH_API_KEY (server-side only)
-npm run keeper              # keeper (needs the keeper/farm keypairs)
+npm run keeper              # long-running keeper (local option; needs the keeper/farm keypairs)
+# hosted option instead (D109): set KEEPER_TICK_SECRET and call POST /api/keeper/tick with header x-keeper-secret
 npm run app:build && (cd app && npx next start -p 3000)
 ```
 
