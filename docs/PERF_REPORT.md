@@ -401,6 +401,6 @@ Same `perf/lh.mjs` (local `next start`, 2 runs × 6 routes × mobile/desktop), b
 | after | 80, 95; rerun 94, 98, 98, 99 | 96.5–99 (means) | 99–100 | 0 | 139.0–143.5 KB |
 
 The 80 was the first, cold run of the batch (TBT 758 ms); a home-only rerun of 4 gave 94–99 (TBT 120–260 ms).
-Added weight: one 13,312-byte woff2 (preloaded, `font-display: optional`). No new JavaScript, no new dependency.
+Added weight: one 13,312-byte woff2 (preloaded, `font-display: optional`, served `immutable` for a year from /fonts so later views read it from cache). No new JavaScript, no new dependency.
 `perf/responsive.mjs` (now sets the theme the way the toggle does): 36 of 36 views pass (no sideways scroll, no text
 under 12 px); the wide landing tables stack into cards below 640 px.

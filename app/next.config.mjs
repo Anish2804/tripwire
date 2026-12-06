@@ -11,6 +11,11 @@ await import("./scripts/inline-css.mjs");
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // The heading font uses font-display: optional, so it must come from cache on every view after the first.
+  // Without this, Vercel serves public/ files with max-age=0 and each view revalidates (D113). Rename the file to change it.
+  async headers() {
+    return [{ source: "/fonts/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }];
+  },
   experimental: {
     // shared protocol code lives in ../scripts/lib (one source of truth with the keeper and tests)
     externalDir: true,
