@@ -11,7 +11,7 @@ freeze: Mon 7 Dec 12:00.
 | Part | Where | Needed for |
 |---|---|---|
 | App + API | Vercel, auto-deploys `main` → https://tripwire-devnet.vercel.app | everything a judge sees |
-| Keeper | one Node process (`npm run keeper`) on the builder's WSL laptop | new 1h ladders, feed refresh when stale, touch watcher, farm, expiries, Autopilot |
+| Keeper | one Node process (`npm run keeper`) on the builder's WSL laptop | new 1h ladders, feed refresh when stale, touch watcher, farm, expiries, Autopilot, measured σ (D101) |
 | Program | devnet `TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif` | — (no redeploys) |
 
 Without the keeper the app still buys (it refreshes a stale price itself), triggers (relay route) and claims. What
@@ -58,6 +58,14 @@ faucet.solana.com [UNVERIFIED: current limits].
 spl-token mint TESTpCnDEY4EvNj9XfvPeKpn2iWNgywrQPwmAM4UeiF 500000 --mint-authority <admin keypair path> \
   --recipient-owner 2jBUoPYaqbcqZM9CJFFXtBBMxJQnv3JD18f5Zon73A6E --url devnet
 ```
+
+**Keeper settings and state** (`.env`, gitignored):
+- `ADMIN_KEYPAIR_PATH` set → the σ job writes measured volatility on chain with `upsert_market` (at most hourly,
+  only on a change of 1 point or more). Unset → it only measures; `curl -s localhost:8787/health` shows `sigma`.
+- `keeper/state/price_samples.jsonl` holds the last 25 h of price samples (one a minute) so a restart does not reset
+  the 6 h warm-up. Deleting it restarts the warm-up.
+- `WATCHER_SKIP_OWNERS` (normally unset) makes the push-feed watcher leave those wallets alone; only
+  `scripts/hermes_trigger_proof.ts` uses it (D106). Restart without it afterwards.
 
 **Restart the keeper** (from `~/tripwire`; it re-reads chain state on start, so a restart is safe at any time):
 ```

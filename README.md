@@ -113,7 +113,22 @@ Premium:
 The Rust table and 1,213 reference vectors match the Python/scipy reference exactly. The TypeScript quote, used by
 the app and keeper, matches all 1,213 vectors and a real devnet buy exactly.
 
-σ is a fixed 80% annualised default: Pyth Benchmarks returned HTTP 404, so the keeper cannot measure it (A20).
+σ is measured, not fixed (D101). Pyth Benchmarks returned HTTP 404, so the keeper measures realised volatility
+itself from the Pyth SOL/USD price it already reads: one sample a minute, 5-minute log returns, gaps over 15 minutes
+skipped, at least 6 h and up to 24 h of data, annualised and clamped to the program's [30%, 200%] (decimal.js, no
+floats; `scripts/test_vol.ts`). A job on the keeper machine holding the admin key writes it with `upsert_market` at
+most hourly and only when it moves by 1 percentage point or more. Until the first write, σ is the 80% seeded
+default, and /trade says which one is in use ("measured, set <time>" or "fixed default").
+
+### Custom strikes (D102)
+
+On /trade, "Need a different strike?" creates a series at the strike you type: whole cents, on the protected side
+of SOL with the program's 0.5% buffer, at most 15% away, on the tier's current expiry with at least 15 minutes left.
+The keeper wallet signs `create_series` (no program change: the program accepts the admin or the keeper) and pays
+about 0.00052 SOL of rent; you then buy it like any listed strike. A custom series expires 1 s before its ladder
+batch, so the keeper's ladder and the health check ignore it. Limits: 20 custom series an hour for everyone, read
+from chain, plus 5 per IP an hour. Tested on devnet: series F6SLy32H… created by tx 3bwjTcqv…, listed as custom,
+quoted, a repeat request returned the same series, and bad input was refused in plain English.
 
 ## Security and attacks
 
@@ -286,7 +301,8 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 ## What's not real
 
 - TEST USDC is a devnet token, and the admin funds the vault.
-- σ is a fixed 80% default within the program's bounds [30%, 200%], not measured.
+- σ is measured by the project's own keeper (not by Pyth Benchmarks, which returned 404) and written by a job
+  holding the admin key: a trust assumption, see below.
 - Positions are PDAs, not transferable tokens. There are no LP shares.
 - Phoenix: partly done. /trade shows the Phoenix SOL perp mark (mainnet, read-only, from
   `GET https://perp-api.phoenix.trade/v1/market/SOL/mark-price`, first read 2026-12-05) and its basis against
@@ -298,10 +314,28 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
   no Hermes-evidenced trigger has landed on chain yet.
 - Not audited. No guarantee of any outcome.
 
+## Basis risk: Pyth touch vs your venue's liquidation
+
+Tripwire pays when the Pyth SOL/USD price touches your strike. Your perp venue liquidates on its own mark price.
+The two are close but not equal, so:
+- Pyth touches, your venue does not liquidate: you are paid anyway.
+- Your venue liquidates, Pyth never touches: you are not paid.
+
+Set the strike a little before your liquidation price, on the safe side, to cover that gap. /trade shows the
+Phoenix SOL perp mark next to the Pyth price (read-only) so you can see the current basis. Tripwire never reads
+or changes your perp position. It compensates a wick-out with fixed USDC; it does not stop liquidation on your
+perp venue.
+
 ## Trust assumptions
 
-- The admin funds the vault and can set σ within [30%, 200%]. The admin cannot withdraw locked collateral,
-  and pause never blocks trigger, claim or expire.
+- One admin key, which is also the program's upgrade authority (a single key, not a multisig). It funds the
+  vault, sets σ within [30%, 200%] (the keeper machine holds it for the hourly σ job), and can upgrade the
+  program. Every upgrade so far is listed with its sha256 in [docs/PROOFS.md](docs/PROOFS.md).
+- What the admin cannot do, enforced by the program and covered by tests: withdraw collateral locked for open
+  shields (`withdraw_free` only moves free funds) or block trigger, claim or expire (pause stops buys only).
+- The vault is funded by the admin, not by LPs (LP shares are out of scope).
+- Not audited. Before any mainnet use this would need an audit, a multisig upgrade authority and an
+  independently funded vault; none of these is done.
 - Pyth is the oracle. A touch is a Pyth SOL/USD touch, not your venue's liquidation (basis risk).
 - Devnet TEST USDC.
 - One SPL delegate per token account: arming Autopilot replaces any other delegate on your TEST USDC account.
@@ -310,7 +344,7 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 
 ## Limitations
 
-- Devnet only, SOL/USD only, fixed σ, admin-funded vault.
+- Devnet only, SOL/USD only, admin-funded vault, σ from the project's own keeper.
 - On `/proof`, the live invariants and position counts load in about 3 s, but the "latest program transactions"
   list can take about 75 s on a cold server (measured 2026-12-05 on a local production build), because the public
   devnet RPC refuses batched transaction reads and rate-limits parallel ones. If it keeps rate-limiting, the list
@@ -321,9 +355,9 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
   1h ladder has not lapsed (a running keeper rolls it before expiry; 5-minute tolerance), and the SOL/USD feed is
   no older than 90 s (the keeper refreshes it after 30 s). Otherwise it reports `not_keeping_up` and lists the
   problems. `ok` is true only when that holds and buying is open (breaker LIVE); otherwise HTTP 503.
-- On Vercel, the faucet's per-minute and per-hour cooldowns are held in memory per server instance, so they are
-  weaker there. The faucet still refuses any wallet that already holds 0.02 SOL and 1,000 TEST USDC (checked on
-  chain).
+- Faucet limits are read from chain (D103), so every Vercel instance enforces them: one drip per wallet per hour,
+  5 a minute and 30 an hour for everyone, and no drip to a wallet that already holds 0.02 SOL and 1,000 TEST
+  USDC. Only the extra per-IP minute limit is in memory.
 - The app, keeper and scripts use Solana's public devnet RPC (`api.devnet.solana.com`), which rate-limits by IP. On
   2026-12-05, during six parallel test runs, the live app got `429 Connection rate limits exceeded` on two buy
   builds and on position reads for about 3 minutes. The app says so in plain English ("Nothing was sent. Wait a few

@@ -489,3 +489,12 @@ docs/PERF_REPORT.md.
   not-installed wallet with its install link. Checked headless: no wallet -> picker "Solflare, Phantom", no warnings.
 - scripts/judge_e2e.ts retries network errors ("fetch failed") 3 times with backoff; HTTP errors are reported as
   before. Every call it makes is safe to repeat.
+
+## D106: a Hermes-evidenced trigger, on purpose (2026-12-06)
+- Every touch so far was triggered by the keeper's push-feed watcher (every 2 s), so the Hermes path (post a signed
+  update with the Pyth receiver, then trigger_position) had never landed. The program accepts any Full-verified
+  price published after purchase and before expiry, so a Hermes update is valid evidence.
+- keeper/crank.ts gains WATCHER_SKIP_OWNERS (opt-in, empty by default). scripts/hermes_trigger_proof.ts runs one
+  test wallet through the live app (faucet, custom strikes at the 0.5% edge, buy), polls the push feed over RPC,
+  and only when a touch is visible fetches Hermes (latest, then the touching publish_time) and triggers with it;
+  then claims. Results: docs/E2E_REPORT.md once it lands.

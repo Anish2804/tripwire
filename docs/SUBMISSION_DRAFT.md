@@ -3,7 +3,7 @@
 Track: Perps and Prediction Markets. Every fact below is backed by a file, a test or a devnet signature in this
 repo. The links stay as placeholders until submission.
 
-**Links:** live app [LIVE APP LINK] · repo [REPO LINK] · video [VIDEO LINK] · program on Solscan [PROGRAM LINK]
+**Links:** live app https://tripwire-devnet.vercel.app · repo https://github.com/Anish2804/tripwire · video [VIDEO LINK] · program on Solscan https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet
 
 ## Name and tagline
 
@@ -52,7 +52,7 @@ them. Revoke is one transaction from the wallet and works without our servers.
 
 ## What's not real
 
-TEST USDC on devnet (no value); the vault is admin-funded; volatility is a fixed 80% default; triggers in the proof
+TEST USDC on devnet (no value); the vault is admin-funded; volatility is measured by our own keeper from the Pyth price and written by a job holding the admin key (one key, also the upgrade authority); triggers in the proof
 table come from our keeper test wallet and project test wallet, not independent users; not audited. It pays on a
 Pyth SOL/USD touch, not on a venue's liquidation event (basis risk). Protection bought close to the level is
 expensive.
@@ -75,4 +75,4 @@ Claims read no oracle. 73 Rust tests + fuzz, live devnet app. Compensates a wick
 ## Tweet (one line)
 
 Tripwire: a fixed USDC payout if SOL wicks to your level. Priced and settled by a Solana program against Pyth,
-live on devnet. Compensates the wick; doesn't stop liquidation. [LIVE APP LINK]
+live on devnet. Compensates the wick; doesn't stop liquidation. https://tripwire-devnet.vercel.app

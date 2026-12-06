@@ -88,6 +88,9 @@ export async function refreshPositions(conn: Connection) {
 }
 
 const inflight = new Set<string>();
+// Opt-in, empty by default (D106): wallets the push-feed watcher leaves alone, so scripts/hermes_trigger_proof.ts can
+// land a Hermes-evidenced trigger for its own test wallet. Every other position is watched as before.
+const SKIP_OWNERS = new Set((process.env.WATCHER_SKIP_OWNERS ?? "").split(",").map((x) => x.trim()).filter(Boolean));
 
 /** Every 2 s: compare each Active position with the latest push-feed price; on a touch, trigger with it. */
 export async function watchTick(conn: Connection, keeper: Keypair, market: c.Market, graceSecs: number) {
@@ -98,7 +101,7 @@ export async function watchTick(conn: Connection, keeper: Keypair, market: c.Mar
   for (const p of cache.positions) {
     const s = cache.series.get(p.series.toBase58());
     const key = p.key.toBase58();
-    if (!s || inflight.has(key)) continue;
+    if (!s || inflight.has(key) || SKIP_OWNERS.has(p.owner.toBase58())) continue;
     const v = touchVerdict(p, s, px, market, graceSecs, now);
     if (!v.ok) continue;
     inflight.add(key);
