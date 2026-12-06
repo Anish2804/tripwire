@@ -1,7 +1,16 @@
 # Tripwire
 
+[![verify](https://github.com/Anish2804/tripwire/actions/workflows/verify.yml/badge.svg)](https://github.com/Anish2804/tripwire/actions/workflows/verify.yml)
+![Solana devnet](https://img.shields.io/badge/Solana-devnet-9945FF) ![Pyth](https://img.shields.io/badge/oracle-Pyth%20pull-6A3BEC) ![Phoenix](https://img.shields.io/badge/reads-Phoenix%20perps-1F2937) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 **Wick protection for SOL perp traders: a fixed USDC payout if SOL/USD touches your level.**
 Compensates a wick-out with fixed USDC; does not stop liquidation on your perp venue.
+
+**[Open the live app →](https://tripwire-devnet.vercel.app)** · **[Proof explorer →](https://tripwire-devnet.vercel.app/proof)** · Submission for the Solana "Perps and Prediction Markets" hackathon.
+
+| 🎬 Pitch video (2 min) | 🛠 Technical walkthrough |
+|---|---|
+| _link added before submission_ | _link added before submission_ |
 
 Devnet only · TEST USDC has no value · unaudited · MIT licensed.
 Live app: **https://tripwire-devnet.vercel.app** · Program `TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif` (devnet,
@@ -24,18 +33,22 @@ collateral and settles it; anyone can submit the touch proof.
 | "Wait for a wick, then buy and prove it" is refused (`ProofBeforePurchase`) | [refused tx](https://solscan.io/tx/4o7e8aTycNWKJzMYQoT5XKDsENbyEuAYSCWb5j2yu88ge4imSichfJ3rhXkEUth7DgfRECg38oWFsrAze5DWnqeG?cluster=devnet) |
 | Fees can be withdrawn without touching collateral (upgrade 4) | [withdraw_fees](https://solscan.io/tx/3T5nKbwGtZnTD2E7yqWPxv3V1vqoi8R6e8AfGCryX5goHQBWEhmnprikyDmsz9TfkvXQNEYMymKCRF2G1nGKbpiH?cluster=devnet) |
 | The deployed program is the code in this repo | sha256 of the build = `solana program dump` ([docs/PROOFS.md](docs/PROOFS.md)) |
+| Reads your real Phoenix SOL perp position and turns Phoenix's liquidation price into a Pyth strike | `GET /api/phoenix/position?owner=<wallet>` on the [live app](https://tripwire-devnet.vercel.app/trade) (mainnet, read-only); parsing and the basis shift tested in `scripts/test_basis.ts` (D117) |
+| One key cannot upgrade the program: upgrades need a 2-of-2 Squads v4 multisig | [authority transfer](https://solscan.io/tx/5kPMQuhVBWjmhwSPexxGQZStPpTvEVHL22MUGSJ1gxEH91hfQ9w9v3iXHdrRzpQhagCf6AewqUHGwwA1yniQ6Ay4?cluster=devnet) · both members are the author's keys (D118) |
 | Tests | 79 Rust tests (LiteSVM, incl. 300 fuzz sequences) + 13 TypeScript scripts, `npm run verify` |
 
 **Not claimed:** mainnet, real money, outside users (every buyer so far is a project test wallet), an audit.
 
-## Judge path (60 seconds, no wallet needed)
+## Judge path (90 seconds, no wallet needed)
 
 1. Open **https://tripwire-devnet.vercel.app/trade**. It opens on a Sleep 8h Drop shield (or the nearest expiry that can be bought) with a strike picked for you.
    Read the cost, the "If SOL touches … you can claim …" line and **What you are signing**.
 2. Open **[a shield that paid out](https://tripwire-devnet.vercel.app/positions/C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp)**.
    The timeline shows the Pyth price used, published inside the window (purchase_ts < publish_time ≤ expiry_ts),
    and the buy, trigger and claim signatures, all read live from devnet.
-3. Open **[/proof](https://tripwire-devnet.vercel.app/proof)**: the proof table, the refused "proof before
+3. Trade perps on Phoenix? On `/trade`, open **Your perp** and press **Read my Phoenix position** with your
+   wallet address: side, size, entry and Phoenix's own liquidation price fill in, with the matching Pyth strike.
+4. Open **[/proof](https://tripwire-devnet.vercel.app/proof)**: the proof table, the refused "proof before
    purchase" attack, live invariants, test counts, and "What's real / what's not".
 
 **To transact yourself (about 5 minutes):** set Phantom or Solflare to Devnet and connect on `/proof`. Press
