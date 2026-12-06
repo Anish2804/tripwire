@@ -45,13 +45,23 @@ export async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>
 
 export interface Sourced { inputs: Inputs; live_error?: string }
 
-/** LIVE inputs (30 s cache). If devnet cannot be read, the committed snapshot, labelled SNAPSHOT. */
+/** If a live read fails, the last good live read is served for up to this long (with live_error set) before the
+ *  committed snapshot (D111). Its as_of shows when it was read; the price is re-read separately every 5 s. */
+export const LAST_GOOD_MS = 5 * 60_000;
+
+/** LIVE inputs (30 s cache). If devnet cannot be read: the last good live read (< 5 min), else the committed
+ *  snapshot, labelled SNAPSHOT. */
+let lastGood: { at: number; value: Inputs } | null = null; // survives invalidate()
+
 export async function getInputs(): Promise<Sourced> {
   try {
-    const { value } = await cached("inputs", CACHE_MS, async () => readLiveInputs(await devnet()));
+    const { value, cachedAt } = await cached("inputs", CACHE_MS, async () => readLiveInputs(await devnet()));
+    if (!lastGood || cachedAt >= lastGood.at) lastGood = { at: cachedAt, value };
     return { inputs: await withFreshOracle(value) };
   } catch (e) {
-    return { inputs: readSnapshot(), live_error: (e as Error).message.slice(0, 200) };
+    const live_error = (e as Error).message.slice(0, 200);
+    if (lastGood && Date.now() - lastGood.at < LAST_GOOD_MS) return { inputs: await withFreshOracle(lastGood.value), live_error };
+    return { inputs: readSnapshot(), live_error };
   }
 }
 

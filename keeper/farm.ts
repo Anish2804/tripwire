@@ -39,7 +39,7 @@ export async function farmTick(conn: Connection, farm: Keypair, mint: PublicKey)
   const spot = c.pythTo1e6(px.price, px.expo);
   for (const s of [downs[0], ups[0]].filter(Boolean)) {
     if (owned.has(s.key.toBase58())) continue;
-    const side = m.buyableSide(s.kind, spot, s.strike);
+    const side = m.buyableSide(s.kind, spot, s.strike, now - px.publishTime);
     if (side !== "ok") { log("info", "farm", "skip: not buyable now", { series: s.key.toBase58(), reason: side }); continue; }
     const nonce = BigInt(Date.now());
     const position = c.positionPda(s.key, farm.publicKey, nonce);

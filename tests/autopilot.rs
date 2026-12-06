@@ -263,3 +263,16 @@ fn rule_parameters_validated() {
 }
 
 use anchor_lang::solana_program::instruction::Instruction;
+
+#[test]
+fn p1_auto_buy_reads_only_the_push_feed() {
+    // D110: same pinning as buy_shield.
+    let mut t = setup();
+    t.arm(true, LIQ, MAX_COST, START_TS + 2 * DAY);
+    let now = t.h.now();
+    let other = t.h.sol_price(100_000_000, now);
+    let (a, u, ut) = (t.agent.insecure_clone(), t.user.pubkey(), t.user_token);
+    let ix = t.h.ix_auto_buy(&a.pubkey(), &u, &ut, &t.series, &other, 1);
+    expect_err(t.h.send(&[ix], &a, &[]), "WrongPriceAccount");
+    t.fire(t.series, 100_000_000, 2).expect("push-feed account accepted");
+}

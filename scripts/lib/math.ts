@@ -87,14 +87,22 @@ export function quote(a: {
   return { p1e6, multBps, premium: prem, fee: f, total: prem + f };
 }
 
-/** Buy-side checks the program enforces (side + 0.5% buffer), exact in 1e6 units. */
-export function buyableSide(kind: "Down" | "Up", spot: bigint, strike: bigint): "ok" | "WrongSideOfStrike" | "TooCloseToStrike" {
+/** Strike buffer the program requires for a buy price `ageSecs` old (D110, mirrors state.rs strike_buffer_bps):
+ *  0.5% up to 30 s, then +0.02% per second (60 s -> 1.1%). */
+export function strikeBufferBps(ageSecs: bigint = 0n): bigint {
+  const stale = ageSecs > 30n ? ageSecs - 30n : 0n;
+  return 50n + stale * 2n;
+}
+
+/** Buy-side checks the program enforces (side + buffer for the price's age), exact in 1e6 units. */
+export function buyableSide(kind: "Down" | "Up", spot: bigint, strike: bigint, priceAgeSecs: bigint = 0n): "ok" | "WrongSideOfStrike" | "TooCloseToStrike" {
+  const buf = strikeBufferBps(priceAgeSecs);
   if (kind === "Down") {
     if (spot <= strike) return "WrongSideOfStrike";
-    return spot * BPS >= strike * 10_050n ? "ok" : "TooCloseToStrike";
+    return spot * BPS >= strike * (BPS + buf) ? "ok" : "TooCloseToStrike";
   }
   if (spot >= strike) return "WrongSideOfStrike";
-  return spot * BPS <= strike * 9_950n ? "ok" : "TooCloseToStrike";
+  return spot * BPS <= strike * (BPS - buf) ? "ok" : "TooCloseToStrike";
 }
 
 /** Exact touch test in oracle units: Down price <= strike, Up price >= strike. */

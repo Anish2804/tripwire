@@ -29,6 +29,21 @@ pub const MIN_PAYOUT: u64 = 1_000_000; // 1 test USDC
 pub const MAX_PAYOUT: u64 = 1_000_000_000; // 1,000 test USDC
 /// Spot must be at least 0.5% on the safe side of the strike at buy time.
 pub const STRIKE_BUFFER_BPS: u128 = 50;
+/// P1 (D110): the buy price may be up to buy_max_age_secs old. Past this age the buffer widens by
+/// BUFFER_BPS_PER_STALE_SEC per second (60 s old -> 0.5% + 30 * 0.02% = 1.1%), so a stale price cannot be used to
+/// buy a strike the real price has already moved through.
+pub const BUFFER_FREE_AGE_SECS: i64 = 30;
+pub const BUFFER_BPS_PER_STALE_SEC: u128 = 2;
+/// P1 (D110): buy_shield and auto_buy read only the SOL/USD Pyth push-feed account (shard 0, devnet), the account
+/// A18 names. It only moves forward (the push oracle accepts only newer updates), so a buyer cannot pick an older
+/// price. Triggers still accept any Full-verified update in the position window.
+pub const SOL_USD_PUSH_FEED: Pubkey = pubkey!("7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE");
+
+/// Strike buffer required for a buy price that is `age_secs` old (negative age = future, treated as 0).
+pub fn strike_buffer_bps(age_secs: i64) -> u128 {
+    let stale = age_secs.saturating_sub(BUFFER_FREE_AGE_SECS).max(0) as u128;
+    STRIKE_BUFFER_BPS + stale * BUFFER_BPS_PER_STALE_SEC
+}
 /// L1 defaults (SPEC "L1 AUTOPILOT"): danger zone 6% from the liquidation price, min horizon 8h.
 pub const DEFAULT_TRIGGER_DISTANCE_BPS: u16 = 600;
 pub const DEFAULT_MIN_HORIZON_SECS: u32 = 28_800;

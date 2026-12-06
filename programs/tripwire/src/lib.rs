@@ -120,6 +120,15 @@ pub mod tripwire {
         require!(pyth_feed_id != [0u8; 32], TripwireError::InvalidConfig);
         let now = Clock::get()?.unix_timestamp;
         let m = &mut ctx.accounts.market;
+        // P2 (D110): on an existing market the admin cannot switch the feed, or tighten the confidence limit while
+        // positions are open; either would let the admin block triggers. A new account has an all-zero feed id.
+        if m.pyth_feed_id != [0u8; 32] {
+            require!(m.pyth_feed_id == pyth_feed_id, TripwireError::FeedIdImmutable);
+            require!(
+                max_conf_bps >= m.max_conf_bps || ctx.accounts.vault_state.active_count == 0,
+                TripwireError::ConfidenceTightenedWithOpenPositions
+            );
+        }
         m.symbol = symbol;
         m.pyth_feed_id = pyth_feed_id;
         m.sigma_bps = sigma_bps;
@@ -529,7 +538,8 @@ pub struct BuyShield<'info> {
     #[account(seeds = [SERIES_SEED, market.key().as_ref(), &series.series_id.to_le_bytes()], bump = series.bump,
         constraint = series.market == market.key() @ TripwireError::MarketMismatch)]
     pub series: Box<Account<'info, Series>>,
-    /// Owner (Pyth receiver program) and discriminator enforced by Account<>.
+    /// Owner (Pyth receiver program) and discriminator enforced by Account<>; only the SOL/USD push feed (D110).
+    #[account(address = SOL_USD_PUSH_FEED @ TripwireError::WrongPriceAccount)]
     pub price_update: Box<Account<'info, PriceUpdateV2>>,
     #[account(address = vault_state.usdc_mint @ TripwireError::WrongMint)]
     pub usdc_mint: Box<Account<'info, Mint>>,
@@ -722,7 +732,8 @@ pub struct AutoBuy<'info> {
     #[account(seeds = [SERIES_SEED, market.key().as_ref(), &series.series_id.to_le_bytes()], bump = series.bump,
         constraint = series.market == market.key() @ TripwireError::MarketMismatch)]
     pub series: Box<Account<'info, Series>>,
-    /// Owner (Pyth receiver program) and discriminator enforced by Account<>.
+    /// Owner (Pyth receiver program) and discriminator enforced by Account<>; only the SOL/USD push feed (D110).
+    #[account(address = SOL_USD_PUSH_FEED @ TripwireError::WrongPriceAccount)]
     pub price_update: Box<Account<'info, PriceUpdateV2>>,
     #[account(address = vault_state.usdc_mint @ TripwireError::WrongMint)]
     pub usdc_mint: Box<Account<'info, Mint>>,

@@ -130,7 +130,7 @@ export async function runTick(conn: Connection, keeper: Keypair, farm: Keypair |
       const cands = eligibleSeries(r, series, st.spot1e6, st.chainTime, {
         sigmaBps: BigInt(st.market.sigma_bps), locked: st.vault.locked_usdc, vaultBalance: st.vaultBalance,
         maxUtilBps: BigInt(st.vault.max_util_bps), feeBps: BigInt(st.vault.fee_bps),
-      });
+      }, st.chainTime - st.price.publishTime);
       if (!cands.length) { s.done.push({ rule: r.key.toBase58(), not_bought: "no eligible series" }); continue; }
       const best = cands[0];
       const ownerToken = getAssociatedTokenAddressSync(st.vault.usdc_mint, r.owner);
@@ -172,7 +172,7 @@ export async function runTick(conn: Connection, keeper: Keypair, farm: Keypair |
     const downs = g.filter((x) => x.kind === "Down").sort((a, b) => (a.strike > b.strike ? -1 : 1));
     const ups = g.filter((x) => x.kind === "Up").sort((a, b) => (a.strike < b.strike ? -1 : 1));
     for (const se of [downs[0], ups[0]].filter(Boolean)) {
-      if (owned.has(se.key.toBase58()) || m.buyableSide(se.kind, spot, se.strike) !== "ok") continue;
+      if (owned.has(se.key.toBase58()) || m.buyableSide(se.kind, spot, se.strike, now - px.publishTime) !== "ok") continue;
       const nonce = BigInt(Date.now());
       const position = c.positionPda(se.key, farm.publicKey, nonce);
       try {

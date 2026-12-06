@@ -189,6 +189,38 @@ fn upsert_market_validates_bounds() {
 }
 
 #[test]
+fn p2_feed_id_is_immutable_and_confidence_cannot_tighten_with_open_positions() {
+    // D110: otherwise the admin could block every trigger.
+    let mut h = Harness::new();
+    h.setup_vault(10_000 * USDC);
+    let admin = h.admin.insecure_clone();
+    let mut other_feed = SOL_USD_FEED;
+    other_feed[0] ^= 1;
+    let ix = h.ix_upsert_market(&admin.pubkey(), "SOL/USD", other_feed, 8_000, 100);
+    expect_err(h.send(&[ix], &admin, &[]), "FeedIdImmutable");
+
+    // no open position: tightening is allowed (and back)
+    let ix = h.ix_upsert_market(&admin.pubkey(), "SOL/USD", SOL_USD_FEED, 8_000, 50);
+    h.send(&[ix], &admin, &[]).expect("tighten with no open position");
+    let ix = h.ix_upsert_market(&admin.pubkey(), "SOL/USD", SOL_USD_FEED, 8_000, 100);
+    h.send(&[ix], &admin, &[]).expect("loosen");
+
+    // one open position: tightening refused, same or looser accepted, sigma still adjustable
+    let series = h.series(Kind::Down, 95_000_000, START_TS + 86_400);
+    let (buyer, buyer_token) = h.user(1_000 * USDC);
+    let px = h.sol_price(100_000_000, h.now() - 1);
+    h.buy(&buyer, &buyer_token, &series, &px, 10 * USDC, u64::MAX, 0).expect("buy");
+    h.warp(1);
+    let ix = h.ix_upsert_market(&admin.pubkey(), "SOL/USD", SOL_USD_FEED, 8_000, 99);
+    expect_err(h.send(&[ix], &admin, &[]), "ConfidenceTightenedWithOpenPositions");
+    let ix = h.ix_upsert_market(&admin.pubkey(), "SOL/USD", SOL_USD_FEED, 9_000, 100);
+    h.send(&[ix], &admin, &[]).expect("same confidence, new sigma");
+    let ix = h.ix_upsert_market(&admin.pubkey(), "SOL/USD", SOL_USD_FEED, 9_000, 150);
+    h.send(&[ix], &admin, &[]).expect("looser confidence");
+    h.assert_invariants();
+}
+
+#[test]
 fn upsert_market_refused_for_non_admin() {
     // A14 #32 (upsert_market)
     let mut h = Harness::new();

@@ -28,7 +28,7 @@ export interface Candidate<S> { series: S; quote: m.Quote }
  *  >= 10 min to expiry, cost cap, utilisation), cheapest total first. */
 export function eligibleSeries<S extends Pick<Series, "kind" | "strike" | "expiry_ts">>(
   r: Pick<Rule, "perp_is_long" | "liq_price" | "min_horizon_secs" | "payout" | "max_total_cost">,
-  series: S[], spot1e6: bigint, now: bigint, mk: Market,
+  series: S[], spot1e6: bigint, now: bigint, mk: Market, priceAgeSecs: bigint = 0n,
 ): Candidate<S>[] {
   const want = r.perp_is_long ? "Down" : "Up";
   const out: Candidate<S>[] = [];
@@ -37,7 +37,7 @@ export function eligibleSeries<S extends Pick<Series, "kind" | "strike" | "expir
     if (r.perp_is_long ? s.strike < r.liq_price : s.strike > r.liq_price) continue; // strike bound
     if (s.expiry_ts < now + BigInt(r.min_horizon_secs)) continue; // horizon
     if (s.expiry_ts - now < 600n) continue; // TooLateToBuy
-    if (m.buyableSide(s.kind, spot1e6, s.strike) !== "ok") continue;
+    if (m.buyableSide(s.kind, spot1e6, s.strike, priceAgeSecs) !== "ok") continue;
     const q = m.quote({
       spot: spot1e6, strike: s.strike, sigmaBps: mk.sigmaBps, tauSecs: s.expiry_ts - now, payout: r.payout,
       locked: mk.locked, vaultBalance: mk.vaultBalance, maxUtilBps: mk.maxUtilBps, feeBps: mk.feeBps,

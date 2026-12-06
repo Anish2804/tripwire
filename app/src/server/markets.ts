@@ -68,7 +68,7 @@ export function quoteFor(i: Inputs, s: Row, payout: bigint, now: bigint) {
   else if (breaker === "STALE_ORACLE") refusal = "StaleOracle";
   else if (payout < m.ONE || payout > 1_000n * m.ONE) refusal = "PayoutOutOfRange";
   else if (tau < MIN_HORIZON_SECS) refusal = "TooLateToBuy";
-  else { const side = m.buyableSide(s.kind, spot, s.strike); if (side !== "ok") refusal = side; }
+  else { const side = m.buyableSide(s.kind, spot, s.strike, now - i.oracle.publish_time); if (side !== "ok") refusal = side; }
   const q = tau > 0n ? m.quote({
     spot, strike: s.strike, sigmaBps: BigInt(i.market.sigma_bps), tauSecs: tau, payout,
     locked: i.vault.locked, vaultBalance: i.vault.balance, maxUtilBps: BigInt(i.vault.max_util_bps), feeBps: BigInt(i.vault.fee_bps),

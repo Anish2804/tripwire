@@ -443,6 +443,17 @@ impl Harness {
         self.forge_price(pyth_solana_receiver_sdk::ID, VerificationLevel::Full, SOL_USD_FEED, price, (price as u64) / 2_000, -8, publish_time)
     }
 
+    /// Copy a forged price account to the SOL/USD push-feed address (what the Pyth pusher does on devnet), since
+    /// buy_shield and auto_buy accept only that account (D110). Returns the push-feed address.
+    pub fn pin(&mut self, price_update: &Pubkey) -> Pubkey {
+        let push = tripwire::state::SOL_USD_PUSH_FEED;
+        if *price_update != push {
+            let acc = self.svm.get_account(price_update).unwrap();
+            self.svm.set_account(push, acc).unwrap();
+        }
+        push
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn ix_buy(&self, buyer: &Pubkey, buyer_token: &Pubkey, market: &Pubkey, series: &Pubkey, price_update: &Pubkey, mint: &Pubkey, payout: u64, max_cost: u64, nonce: u64) -> Instruction {
         Instruction::new_with_bytes(
@@ -545,6 +556,7 @@ impl Harness {
 
     /// auto_buy signed by `agent`; records the position on success.
     pub fn auto_buy(&mut self, agent: &Keypair, rule_owner: &Pubkey, owner_token: &Pubkey, series: &Pubkey, price_update: &Pubkey, nonce: u64) -> TxResult {
+        let price_update = &self.pin(price_update);
         let ix = self.ix_auto_buy(&agent.pubkey(), rule_owner, owner_token, series, price_update, nonce);
         let r = self.send(&[ix], agent, &[]);
         if r.is_ok() {
@@ -565,6 +577,7 @@ impl Harness {
     /// buy_shield on SOL/USD with a generous max_cost; records the position on success.
     #[allow(clippy::too_many_arguments)]
     pub fn buy(&mut self, buyer: &Keypair, buyer_token: &Pubkey, series: &Pubkey, price_update: &Pubkey, payout: u64, max_cost: u64, nonce: u64) -> TxResult {
+        let price_update = &self.pin(price_update);
         let ix = self.ix_buy(&buyer.pubkey(), buyer_token, &market_pda("SOL/USD"), series, price_update, &self.usdc_mint, payout, max_cost, nonce);
         let r = self.send(&[ix], buyer, &[]);
         if r.is_ok() {

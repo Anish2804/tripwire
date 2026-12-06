@@ -168,6 +168,48 @@ fn t05_buffer_and_wrong_side_refused() {
 }
 
 #[test]
+fn p1_buy_reads_only_the_push_feed() {
+    // D110: a Full-verified SOL/USD update at any other address (e.g. an older Hermes update the buyer posted) is refused.
+    let mut t = setup(10_000 * USDC);
+    let other = t.fresh(SPOT);
+    let (b, m) = (t.buyer.insecure_clone(), market_pda("SOL/USD"));
+    let ix = t.h.ix_buy(&b.pubkey(), &t.buyer_token, &m, &t.down, &other, &t.h.usdc_mint, 10 * USDC, BIG, 0);
+    expect_err(t.h.send(&[ix], &b, &[]), "WrongPriceAccount");
+    let pinned = t.h.pin(&other);
+    let ix = t.h.ix_buy(&b.pubkey(), &t.buyer_token, &m, &t.down, &pinned, &t.h.usdc_mint, 10 * USDC, BIG, 0);
+    t.h.send(&[ix], &b, &[]).expect("same price on the push-feed account is accepted");
+    // triggers still accept any Full-verified update in the window
+    let pos = position_pda(&t.down, &b.pubkey(), 0);
+    t.h.positions.push(pos);
+    t.h.warp(10);
+    let wick = t.h.sol_price(DOWN_K, t.h.now());
+    t.trigger(t.down, pos, wick).expect("trigger with a non-push-feed account");
+}
+
+#[test]
+fn p1_buffer_widens_with_price_age() {
+    // D110: 0.5% up to 30 s old, then +0.02% per second: 31 s -> 0.52%, 60 s -> 1.1%.
+    let mut t = setup(10_000 * USDC);
+    let now = t.h.now();
+    let mut nonce = 0;
+    for (spot, age, kind_down, ok) in [
+        (95_475_000u64, 30i64, true, true),   // Down $95 at 0.5%
+        (95_475_000, 31, true, false),        // needs $95.494 at 31 s
+        (95_494_000, 31, true, true),
+        (96_044_999, 60, true, false),        // needs $96.045 at 60 s
+        (96_045_000, 60, true, true),
+        (103_845_001, 60, false, false),      // Up $105 at 60 s: spot <= $103.845
+        (103_845_000, 60, false, true),
+    ] {
+        let p = t.h.sol_price(spot, now - age);
+        let series = if kind_down { t.down } else { t.up };
+        let r = t.buy(series, p, 10 * USDC, nonce);
+        if ok { r.unwrap_or_else(|e| panic!("spot {spot} age {age}: {e:?}")); } else { expect_err(r, "TooCloseToStrike"); }
+        nonce += 1;
+    }
+}
+
+#[test]
 fn too_late_to_buy_and_payout_range() {
     let mut t = setup(10_000 * USDC);
     let p = t.fresh(SPOT);
@@ -413,6 +455,7 @@ fn t29_wrong_mint_refused_on_buy() {
     let fake_mint = t.h.create_mint(6);
     let fake_token = t.h.token_account(&fake_mint, &t.buyer.pubkey(), 1_000 * USDC);
     let p = t.fresh(SPOT);
+    let p = t.h.pin(&p);
     let m = market_pda("SOL/USD");
     let b = t.buyer.insecure_clone();
     let ix = t.h.ix_buy(&b.pubkey(), &fake_token, &m, &t.down, &p, &t.h.usdc_mint, 10 * USDC, BIG, 0);
@@ -473,6 +516,7 @@ fn t31_pda_substitution_refused() {
     let ix = t.h.ix_trigger(&m, &btc_series, &pos_down, &w);
     expect_err(t.h.send(&[ix], &anyone, &[]), "ConstraintSeeds");
     let p = t.fresh(SPOT);
+    let p = t.h.pin(&p);
     let b = t.buyer.insecure_clone();
     let ix = t.h.ix_buy(&b.pubkey(), &t.buyer_token, &m, &btc_series, &p, &t.h.usdc_mint, 10 * USDC, BIG, 9);
     expect_err(t.h.send(&[ix], &b, &[]), "ConstraintSeeds");

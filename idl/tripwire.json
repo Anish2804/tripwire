@@ -127,8 +127,9 @@
         {
           "name": "price_update",
           "docs": [
-            "Owner (Pyth receiver program) and discriminator enforced by Account<>."
-          ]
+            "Owner (Pyth receiver program) and discriminator enforced by Account<>; only the SOL/USD push feed (D110)."
+          ],
+          "address": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE"
         },
         {
           "name": "usdc_mint"
@@ -314,8 +315,9 @@
         {
           "name": "price_update",
           "docs": [
-            "Owner (Pyth receiver program) and discriminator enforced by Account<>."
-          ]
+            "Owner (Pyth receiver program) and discriminator enforced by Account<>; only the SOL/USD push feed (D110)."
+          ],
+          "address": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE"
         },
         {
           "name": "usdc_mint"
@@ -1784,6 +1786,21 @@
       "code": 6037,
       "name": "SeriesMismatch",
       "msg": "Position belongs to a different series"
+    },
+    {
+      "code": 6038,
+      "name": "WrongPriceAccount",
+      "msg": "Buys must read the SOL/USD Pyth push-feed account"
+    },
+    {
+      "code": 6039,
+      "name": "FeedIdImmutable",
+      "msg": "A market's Pyth feed id cannot change"
+    },
+    {
+      "code": 6040,
+      "name": "ConfidenceTightenedWithOpenPositions",
+      "msg": "The confidence limit cannot be tightened while positions are open"
     }
   ],
   "types": [

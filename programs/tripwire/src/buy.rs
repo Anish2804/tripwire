@@ -42,18 +42,19 @@ pub fn execute_buy(a: BuyAccounts, args: BuyArgs, now: i64) -> Result<math::Quot
     require!((MIN_PAYOUT..=MAX_PAYOUT).contains(&args.payout), TripwireError::PayoutOutOfRange);
 
     let px = oracle::read_fresh(a.price_update, a.market, now, a.vault_state.buy_max_age_secs)?;
-    // Side and 0.5% buffer, compared exactly in oracle units.
+    // Side and buffer (0.5%, wider for a price older than 30 s, D110), compared exactly in oracle units.
+    let buffer = strike_buffer_bps(now.checked_sub(px.publish_time).ok_or_else(ovf)?);
     let (p, k) = oracle::common_scale(px.price, px.expo, a.series.strike)?;
     let p_bps = p.checked_mul(math::BPS).ok_or_else(ovf)?;
     match a.series.kind {
         Kind::Down => {
             require!(p > k, TripwireError::WrongSideOfStrike);
-            let min = k.checked_mul(math::BPS + STRIKE_BUFFER_BPS).ok_or_else(ovf)?;
+            let min = k.checked_mul(math::BPS.checked_add(buffer).ok_or_else(ovf)?).ok_or_else(ovf)?;
             require!(p_bps >= min, TripwireError::TooCloseToStrike);
         }
         Kind::Up => {
             require!(p < k, TripwireError::WrongSideOfStrike);
-            let max = k.checked_mul(math::BPS - STRIKE_BUFFER_BPS).ok_or_else(ovf)?;
+            let max = k.checked_mul(math::BPS.checked_sub(buffer).ok_or_else(ovf)?).ok_or_else(ovf)?;
             require!(p_bps <= max, TripwireError::TooCloseToStrike);
         }
     }

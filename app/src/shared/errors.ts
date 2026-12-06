@@ -16,7 +16,7 @@ export const PLAIN: Record<string, string> = {
   NotFullyVerified: "That price update was not fully verified by Pyth, so it cannot be used.",
   SlippageExceeded: "The price moved and the shield now costs more than your maximum. Refresh the quote.",
   UtilizationCapExceeded: "The vault has sold as much protection as it can for now. Try a smaller payout or later.",
-  TooCloseToStrike: "SOL is within 0.5% of this strike. Pick a strike further away.",
+  TooCloseToStrike: "SOL is too close to this strike (0.5% minimum, more when the price is over 30 s old). Pick a strike further away, or wait a few seconds for a fresh price.",
   WrongSideOfStrike: "SOL has already crossed this strike, so this shield cannot be sold.",
   TooLateToBuy: "This series ends in less than 10 minutes, so it is closed for new shields.",
   PayoutOutOfRange: "Payout must be between 1 and 1,000 TEST USDC.",
@@ -48,6 +48,9 @@ export const PLAIN: Record<string, string> = {
   NotAdminOrKeeper: "Only the admin or the keeper can do this.",
   NonPositivePrice: "The oracle reported a non-positive price, so it was rejected.",
   SeriesMismatch: "That shield belongs to a different series.",
+  WrongPriceAccount: "Buys must use the official Pyth SOL/USD price account. Nothing was charged.",
+  FeedIdImmutable: "A market's price feed cannot be changed once it exists.",
+  ConfidenceTightenedWithOpenPositions: "The price-confidence limit cannot be tightened while shields are open, because that could block payouts.",
 };
 
 const BY_CODE = new Map<number, string>((idl as { errors: { code: number; name: string }[] }).errors.map((e) => [e.code, e.name]));

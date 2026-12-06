@@ -45,7 +45,10 @@ export async function readState(conn: Connection): Promise<ProtocolState> {
   const keys = [c.vaultPda(), c.marketPda("SOL/USD"), c.vaultTokenPda(), c.feeTokenPda(), c.SOL_USD_PUSH_FEED];
   const [ai, slot] = await Promise.all([conn.getMultipleAccountsInfo(keys, "confirmed"), conn.getSlot("confirmed")]);
   if (ai.some((a) => !a)) throw new Error("protocol accounts missing");
-  const chainTime = BigInt((await conn.getBlockTime(slot)) ?? Math.floor(Date.now() / 1000));
+  // RPCs sometimes answer "Block not available for slot" for the newest slot; that used to fail the whole read and
+  // made the app show its saved SNAPSHOT (seen live 2026-12-06, D111). Fall back to the wall clock, as for null.
+  const blockTime = await conn.getBlockTime(slot).catch(() => null);
+  const chainTime = BigInt(blockTime ?? Math.floor(Date.now() / 1000));
   const price = c.decodePriceUpdateV2(ai[4]!.owner, ai[4]!.data);
   return {
     vault: c.decodeAccount<c.VaultState>("VaultState", ai[0]!.data),

@@ -39,7 +39,7 @@ export async function autopilotTick(conn: Connection, agent: Keypair, mint: impo
       const cands = eligibleSeries(r, [...cache.series.values()], st.spot1e6, st.chainTime, {
         sigmaBps: BigInt(st.market.sigma_bps), locked: st.vault.locked_usdc, vaultBalance: st.vaultBalance,
         maxUtilBps: BigInt(st.vault.max_util_bps), feeBps: BigInt(st.vault.fee_bps),
-      });
+      }, st.chainTime - st.price.publishTime);
       if (!inDangerZone(r, st.spot1e6)) continue;
       if (!cands.length) {
         count("autopilot_no_eligible_series");

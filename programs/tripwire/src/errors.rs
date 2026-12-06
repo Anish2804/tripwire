@@ -79,4 +79,10 @@ pub enum TripwireError {
     NonPositivePrice,
     #[msg("Position belongs to a different series")]
     SeriesMismatch,
+    #[msg("Buys must read the SOL/USD Pyth push-feed account")]
+    WrongPriceAccount,
+    #[msg("A market's Pyth feed id cannot change")]
+    FeedIdImmutable,
+    #[msg("The confidence limit cannot be tightened while positions are open")]
+    ConfidenceTightenedWithOpenPositions,
 }
