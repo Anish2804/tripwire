@@ -603,3 +603,12 @@ docs/PERF_REPORT.md.
 - Landing content is unchanged in substance: live terms table, live ledger counts, receipts, Phoenix vs Pyth,
   comparison, FAQ, try-it. New: three product cards with drawings labelled "schematic · not data"; the timeline
   example stays labelled illustrative. Perf: docs/PERF_REPORT.md (D113).
+
+## D114: Opening animation on the landing page (Dec 6)
+- Same effect as roster.finance's load sequence, rebuilt from scratch in CSS only (no JavaScript, no library): badge
+  and headline sharpen from a blur and rise 8 px; the lede reveals word by word; buttons and the disclaimer follow;
+  the live terms panel appears through a tile dissolve (16 × 8 page-coloured tiles fading out in a fixed scattered
+  order). Done about 1.7 s after load; no animation keeps running.
+- Only opacity, transform and filter are animated; the headline starts at 0 ms, so LCP is not held back.
+- `prefers-reduced-motion: reduce` turns all of it off (checked: 0 animations, tiles hidden).
+- Decoration only: no data is animated or invented. Perf: docs/PERF_REPORT.md (D114).

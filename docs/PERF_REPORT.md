@@ -404,3 +404,9 @@ The 80 was the first, cold run of the batch (TBT 758 ms); a home-only rerun of 4
 Added weight: one 13,312-byte woff2 (preloaded, `font-display: optional`, served `immutable` for a year from /fonts so later views read it from cache). No new JavaScript, no new dependency.
 `perf/responsive.mjs` (now sets the theme the way the toggle does): 36 of 36 views pass (no sideways scroll, no text
 under 12 px); the wide landing tables stack into cards below 640 px.
+
+## D114: opening animation, Dec 6
+
+`perf/lh.mjs` on `/` only, 4 runs, local `next start`: mobile 98, 91, 99, 99 (LCP 871–899 ms; the 91 run had TBT
+368 ms, and the animation adds no JavaScript), desktop 100, 99, 100, 100 (LCP 242–263 ms). CLS 0 in all runs.
+Before D114 (same setup): mobile 94–99, LCP about 900 ms. `perf/responsive.mjs`: 36 of 36 views pass.

@@ -61,3 +61,17 @@
 .when-light { display: none; }
 :root[data-theme="light"] .when-light { display: inline; }
 :root[data-theme="light"] .when-dark { display: none; }
+
+/* Opening animation (D114): CSS only, compositor-friendly (opacity, transform, filter), runs once per page load.
+   Elements start visible to the browser at 0 ms, so first paint and LCP are not held back by JavaScript. */
+@keyframes reveal { from { opacity: 0; filter: blur(10px); transform: translateY(8px); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes reveal-word { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
+@keyframes tile-out { to { opacity: 0; } }
+.reveal { animation: reveal 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
+.reveal-word { display: inline-block; white-space: pre; animation: reveal-word 0.55s ease-out var(--d, 0ms) both; }
+.tiles { position: absolute; inset: 0; z-index: 5; display: grid; pointer-events: none; }
+.tiles > span { background: rgb(var(--wash)); animation: tile-out 0.35s ease-out var(--d, 0ms) both; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal-word { animation: none; }
+  .tiles { display: none; }
+}

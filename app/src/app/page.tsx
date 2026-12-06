@@ -61,6 +61,21 @@ const COMPARE = [
               ];
 const COMPARE_COLS = ["Stop-loss order", "More margin", "Watching the chart"];
 
+const LEDE = "Pick a SOL price and an expiry, pay once. If a verified Pyth price touches that level before expiry, you claim a fixed USDC payout. You know your worst case before you buy: the premium. No margin, no funding, nothing to liquidate.";
+
+/** Tile dissolve over the live panel: page-coloured squares fade out in a fixed scattered order (decoration only). */
+const TILE_COLS = 16, TILE_ROWS = 8;
+function Tiles() {
+  return (
+    <div aria-hidden="true" className="tiles" style={{ gridTemplateColumns: `repeat(${TILE_COLS}, 1fr)`, gridTemplateRows: `repeat(${TILE_ROWS}, 1fr)` }}>
+      {Array.from({ length: TILE_COLS * TILE_ROWS }, (_, i) => {
+        const row = Math.floor(i / TILE_COLS);
+        return <span key={i} style={{ "--d": `${700 + row * 45 + ((i * 37) % 23) * 28}ms` } as React.CSSProperties} />;
+      })}
+    </div>
+  );
+}
+
 const TH = ({ children, right = false }: { children?: React.ReactNode; right?: boolean }) =>
   <th className={`px-4 py-3 font-mono text-xs font-normal uppercase tracking-wider text-sub ${right ? "text-right" : "text-left"}`}>{children}</th>;
 
@@ -109,29 +124,29 @@ export default async function Home() {
 
   return (
     <div className="frame -mx-4 -my-6 sm:mx-0">
-      {/* Hero */}
+      {/* Hero. Opening animation is CSS only (D114): no JavaScript, starts at 0 ms, off under prefers-reduced-motion. */}
       <section className="px-4 pb-14 pt-16 text-center sm:pt-24">
-        <p className="mx-auto inline-flex flex-wrap items-center justify-center gap-x-2 rounded-full border border-line bg-paper px-4 py-1.5 text-xs text-sub">
+        <p className="reveal mx-auto inline-flex flex-wrap items-center justify-center gap-x-2 rounded-full border border-line bg-paper px-4 py-1.5 text-xs text-sub">
           <span className="h-1.5 w-1.5 rounded-full bg-up" aria-hidden="true" />
           Live on Solana devnet<span className="hidden sm:inline"> · built for the Perps &amp; Prediction Markets hackathon</span>
         </p>
-        <h1 className="mx-auto mt-6 max-w-4xl text-[2.6rem] leading-[1.02] [text-wrap:balance] sm:text-7xl">
+        <h1 className="reveal mx-auto mt-6 max-w-4xl text-[2.6rem] leading-[1.02] [text-wrap:balance] sm:text-7xl" style={{ "--d": "60ms" } as React.CSSProperties}>
           A wick can take your perp. Tripwire pays you back.
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-sub">
-          Pick a SOL price and an expiry, pay once. If a verified Pyth price touches that level before expiry, you claim a
-          fixed USDC payout. You know your worst case before you buy: the premium. No margin, no funding, nothing to liquidate.
+          {LEDE.split(" ").map((w, i) => <span key={i} className="reveal-word" style={{ "--d": `${260 + i * 22}ms` } as React.CSSProperties}>{w} </span>)}
         </p>
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <div className="reveal mt-8 flex flex-col justify-center gap-3 sm:flex-row" style={{ "--d": "650ms" } as React.CSSProperties}>
           <Link href="/trade" className="btn-primary px-6 no-underline hover:no-underline">Open the app</Link>
           <a href="#how" className="btn-ghost px-6 no-underline hover:no-underline"><span aria-hidden="true" className="mr-2 text-xs">▶</span>How it works</a>
         </div>
-        <div className="mx-auto mt-6 max-w-xl text-left"><Disclaimer /></div>
+        <div className="reveal mx-auto mt-6 max-w-xl text-left" style={{ "--d": "750ms" } as React.CSSProperties}><Disclaimer /></div>
       </section>
 
       {/* Live terms: the product shot is the real order screen */}
       {menu.length && night?.available ? (
         <section className="xrow bg-paper" aria-labelledby="terms-h">
+          <Tiles />
           <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-6 sm:px-8">
             <div>
               <h2 id="terms-h" className="text-lg tracking-tight">Live terms on SOL/USD, Sleep 8h</h2>
