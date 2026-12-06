@@ -367,6 +367,10 @@ perp venue.
 - The keeper pass checks for touches about once a minute, not every 2 s (the devnet push feed itself updates
   about every 31 s). A wick shorter than that can be missed by the keeper; the Trigger button and anyone else can
   still prove it until expiry + 1 h.
+- When Pyth's own devnet pusher stalls, the once-a-minute keeper pass lets the SOL/USD price age past the 60 s buy
+  limit for up to about a minute (seen 2026-12-06: 64-73 s, then refreshed). During that time /api/health returns
+  503 (STALE_ORACLE); pressing Buy or opening /trade refreshes the price first, so buying still works. The old
+  long-running keeper checked every 10 s and kept it under 55 s.
 - On `/proof`, the "latest program transactions" list took about 75 s to build on a cold server over the public
   devnet RPC (2026-12-05). Since 2026-12-06 the app and keeper use a dedicated devnet RPC (Helius), and a fresh
   build of that list took 4.4 s on the live site; Vercel's CDN also serves the last complete list while it

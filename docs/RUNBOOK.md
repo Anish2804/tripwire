@@ -76,7 +76,9 @@ curl -s -X POST -H "x-keeper-secret: $(grep ^KEEPER_TICK_SECRET= .env | cut -d= 
 gh workflow run keeper-tick.yml                   # or trigger the GitHub backup
 ```
 401 = the secret differs between the caller and Vercel. 503 "Disabled" = `KEEPER_TICK_SECRET` is missing in
-Vercel (set it, then Redeploy). Vercel logs show one `"mod":"keeper_tick"` JSON line per pass.
+Vercel (set it, then Redeploy). Vercel logs show one `"mod":"keeper_tick"` JSON line per pass. A short 503 with `breaker: STALE_ORACLE` and no
+keeper problems is Pyth's devnet pusher stalling between passes; it clears at the next pass (about a minute) or as
+soon as someone opens /trade or presses Buy. Alert on a 503 that lasts more than 5 minutes, not on one check.
 
 **Emergency fallback only** (laptop keeper; first pause the cron-job.org job so only one keeper runs):
 ```
