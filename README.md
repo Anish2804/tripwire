@@ -45,9 +45,9 @@ strike, press **Trigger** on `/positions` (or the keeper does it), then **Claim*
 
 | Landing | Trade (phone) | Proof explorer |
 |---|---|---|
-| <img src="docs/screens/home-1440-light.jpg" width="300" alt="Landing page"> | <img src="docs/screens/trade-390-light.jpg" width="150" alt="Trade page on a phone"> | <img src="docs/screens/position-proof-1440-dark.jpg" width="300" alt="Proof explorer for a claimed shield"> |
+| <img src="docs/screens/home-1440-dark.jpg" width="300" alt="Landing page"> | <img src="docs/screens/trade-390-dark.jpg" width="150" alt="Trade page on a phone"> | <img src="docs/screens/position-proof-1440-dark.jpg" width="300" alt="Proof explorer for a claimed shield"> |
 
-All 36 screenshots (390 / 768 / 1440 px, light and dark): [docs/screens/](docs/screens/).
+All 36 screenshots (390 / 768 / 1440 px, dark default and light): [docs/screens/](docs/screens/).
 
 ## Why Solana
 

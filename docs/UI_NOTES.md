@@ -27,10 +27,12 @@ CSS variables in `app/src/app/globals.css`, stored as RGB triplets and mapped to
   themes. axe (WCAG 2.0/2.1 A + AA) reports 0 violations on 7 views in light and dark.
 - **Colour is never the only signal:** direction is shown with an arrow and a word (↓ Drop, ↑ Rise). Status pills
   have an icon and a word. Links inside text are underlined.
-- **Theme:** dark mode follows the system setting unless the user picks one with the header toggle (saved in
+- **Theme:** dark by default (D113); light if the user picks it with the header toggle (saved in
   localStorage `theme`). An inline script in `layout.tsx` sets `data-theme` before the first paint, so the page
   never flashes the wrong theme.
-- **Type and numbers:** system fonts (no web font download). Numbers are tabular.
+- **Type and numbers:** system fonts for text; headings (h1/h2, `font-display`) use one self-hosted face, Space
+  Grotesk 500 latin (13,312 bytes, OFL, `app/public/fonts/`), preloaded with `font-display: optional` so it can
+  never shift layout or delay first paint (a slow first visit keeps the system font for that view). Numbers are tabular.
 - **Components:** `.btn`, `.btn-primary`, `.btn-ghost`, `.input`, `.card`, `.pill`, `.label`. Buttons and
   inputs are at least 44 px tall. Shared React pieces live in `app/src/ui/kit.tsx`: Cost, Skeleton,
   InlineStatus, Stepper, ExplorerLink (five unused ones were removed in the submission polish).

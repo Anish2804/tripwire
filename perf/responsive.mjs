@@ -15,6 +15,8 @@ const b = await chromium.launch();
 let problems = 0;
 for (const [name, route, wait] of ROUTES) for (const w of [390, 768, 1440]) for (const scheme of ["light", "dark"]) {
   const ctx = await b.newContext({ viewport: { width: w, height: 900 }, colorScheme: scheme });
+  // the site is dark unless the visitor saved "light" (D113), so pick the theme the way the toggle does
+  await ctx.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, scheme);
   const page = await ctx.newPage();
   await page.goto(base + route, { waitUntil: "load" });
   await page.waitForTimeout(wait);

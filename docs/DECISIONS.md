@@ -592,3 +592,14 @@ docs/PERF_REPORT.md.
 - Program upgrade 4: `withdraw_fees` (admin; only fee_token, never vault_token, so collateral and invariants are
   untouched; `InsufficientFees`) and `set_keeper` (admin; replaces the series authority, e.g. after a key leak).
   2 new Rust tests (79 total); the harness fee ledger now subtracts withdrawn fees. Deployment: docs/PROOFS.md.
+
+## D113: Landing restyle on a framed dark layout (Dec 6)
+- Reference: roster.finance's design language only (no text, names or assets): near-black neutral palette, hairline
+  "blueprint" frame with crosshair marks, centered hero and two-tone section heads, cell grids, mono labels.
+- Dark is now the default theme; the toggle saves "light". Palette re-checked for WCAG AA: lowest text contrast
+  5.45:1 (light, green on wash), 6.95:1 (dark); form borders >= 3.55:1.
+- Headings use self-hosted Space Grotesk 500 latin (13 KB, OFL, notice in app/public/fonts/README.txt), preloaded,
+  `font-display: optional` (no layout shift, no render delay). Body text stays on system fonts.
+- Landing content is unchanged in substance: live terms table, live ledger counts, receipts, Phoenix vs Pyth,
+  comparison, FAQ, try-it. New: three product cards with drawings labelled "schematic · not data"; the timeline
+  example stays labelled illustrative. Perf: docs/PERF_REPORT.md (D113).

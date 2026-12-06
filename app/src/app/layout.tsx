@@ -15,12 +15,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 // Runs before first paint: applies a saved theme choice so there is no flash of the wrong theme.
-const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
+// Dark unless the visitor chose light (the toggle saves it).
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark")}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><style dangerouslySetInnerHTML={{ __html: INLINE_CSS }} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><link rel="preload" href="/fonts/space-grotesk-500-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /><style dangerouslySetInnerHTML={{ __html: INLINE_CSS }} /></head>
       <body>
         <WalletBridge>
           <Nav />

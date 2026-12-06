@@ -1,9 +1,9 @@
 "use client";
 // Light/dark switch. The saved choice ("theme" in localStorage) is applied before first paint by the inline script
-// in app/layout.tsx; without a saved choice the system setting decides (CSS prefers-color-scheme).
+// in app/layout.tsx; without a saved choice the site is dark.
 const isDark = () => {
   const t = document.documentElement.getAttribute("data-theme");
-  return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return t !== "light"; // dark is the default (layout sets data-theme before first paint)
 };
 
 export function ThemeToggle() {

@@ -10,9 +10,11 @@ const config: Config = {
           .map((k) => [k, `rgb(var(--${k}) / <alpha-value>)`])),
       },
       fontFamily: {
-        // system fonts only: 0 bytes to download (no web font)
+        // system fonts for text; one 13 KB display face for headings
         sans: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+        // headings and big numbers: self-hosted Space Grotesk 500 (13 KB, font-display: optional, D113)
+        display: ['"Space Grotesk"', "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
       },
     },
   },

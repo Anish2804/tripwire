@@ -2,29 +2,28 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens (RGB triplets so Tailwind opacity modifiers work). Light by default; dark from the system setting
-   unless the user picked a theme (data-theme on <html>, set before first paint by the inline script in layout).
-   Every text colour is AA (>= 4.5:1) on paper, wash and its tinted background in both themes; "edge" (form
-   borders) is >= 3:1. Green and red are only for direction and outcome, always with a sign or word. */
-:root {
+/* Design tokens (RGB triplets so Tailwind opacity modifiers work); data-theme on <html> is set before first paint. */
+/* Neutral near-black palette (dark is the default; light is the toggle). AA checked: sub on paper 6.9:1 (dark),
+   7.7:1 (light); edge (form borders) >= 3:1. Green and red are only for direction and outcome, always with a word. */
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --wash: 14 14 15; --paper: 22 22 24; --ink: 237 237 237; --sub: 160 160 166; --line: 40 40 44; --edge: 112 112 118;
+  --brand: 160 180 250; --up: 74 201 140; --down: 255 128 112; --warn: 240 182 80;
+  --upbg: 20 44 32; --downbg: 56 26 24; --warnbg: 54 40 16;
+}
+:root[data-theme="light"] {
   color-scheme: light;
-  --wash: 247 246 242; --paper: 255 254 251; --ink: 28 27 25; --sub: 87 83 77; --line: 222 218 210; --edge: 138 133 124;
+  --wash: 250 250 250; --paper: 255 255 255; --ink: 17 17 19; --sub: 82 82 90; --line: 228 228 231; --edge: 132 132 140;
   --brand: 30 64 175; --up: 6 118 71; --down: 180 35 24; --warn: 138 75 0;
   --upbg: 232 245 237; --downbg: 253 236 234; --warnbg: 253 243 225;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --wash: 20 19 18; --paper: 29 28 26; --ink: 237 235 230; --sub: 168 163 154; --line: 56 54 50; --edge: 122 117 108;
-    --brand: 147 170 245; --up: 74 201 140; --down: 255 128 112; --warn: 240 182 80;
-    --upbg: 22 48 35; --downbg: 58 28 25; --warnbg: 56 42 18;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --wash: 20 19 18; --paper: 29 28 26; --ink: 237 235 230; --sub: 168 163 154; --line: 56 54 50; --edge: 122 117 108;
-  --brand: 147 170 245; --up: 74 201 140; --down: 255 128 112; --warn: 240 182 80;
-  --upbg: 22 48 35; --downbg: 58 28 25; --warnbg: 56 42 18;
+
+/* Display face for headings only: 13 KB, self-hosted, preloaded in layout. "optional": if it is not there by first
+   paint the system font stays for that page view, so it can never shift layout or delay the first paint. */
+@font-face {
+  font-family: "Space Grotesk"; font-style: normal; font-weight: 500; font-display: optional;
+  src: url(/fonts/space-grotesk-500-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @layer base {
@@ -32,6 +31,7 @@
   a { @apply text-brand underline-offset-2 hover:underline; }
   /* links inside running text are underlined, not told apart by colour alone (WCAG 1.4.1) */
   :where(p, li, dd, td, label, small, span) a { text-decoration-line: underline; }
+  h1, h2 { font-family: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 500; letter-spacing: -0.03em; }
   :focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 }
@@ -43,14 +43,21 @@
   .pill { @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold; }
   .label { @apply text-xs font-semibold uppercase tracking-wide text-sub; }
   .num { font-variant-numeric: tabular-nums; }
+  /* landing page: blueprint frame, hairline cell grids, crosshair marks where rows meet the frame */
+  .frame { @apply relative sm:border-x sm:border-line; }
+  .xrow { @apply relative border-t border-line; }
+  .xrow::before, .xrow::after { content: "+"; position: absolute; top: -0.72rem; font: 400 14px/1 ui-monospace, monospace; color: rgb(var(--edge)); display: none; }
+  .xrow::before { left: -0.33rem; }
+  .xrow::after { right: -0.33rem; }
+  @media (min-width: 640px) { .xrow::before, .xrow::after { display: block; } }
+  .cells { @apply grid gap-px overflow-hidden border-y border-line bg-line; }
+  .cell { @apply bg-wash p-5; }
+  .chip { @apply inline-block border border-line px-2 py-1 font-mono text-xs text-sub; }
+  .kick { @apply text-sm text-sub; }
   .input { @apply min-h-[44px] w-full rounded-md border border-edge bg-paper px-3 py-2 text-ink focus:border-ink focus:outline-none; }
 }
 
-/* theme toggle icons: chosen by CSS from the same rules as the tokens, so server HTML is right in either theme */
-.when-dark { display: none; }
-:root[data-theme="dark"] .when-dark { display: inline; }
-:root[data-theme="dark"] .when-light { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .when-dark { display: inline; }
-  :root:not([data-theme="light"]) .when-light { display: none; }
-}
+/* theme toggle icons: chosen by CSS from the same rule as the tokens (dark unless data-theme="light") */
+.when-light { display: none; }
+:root[data-theme="light"] .when-light { display: inline; }
+:root[data-theme="light"] .when-dark { display: none; }
