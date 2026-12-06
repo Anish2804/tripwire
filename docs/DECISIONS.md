@@ -552,3 +552,22 @@ docs/PERF_REPORT.md.
   and /api/health returned ok:true, keeper active_on_chain.
 - σ: the measured-σ job (D101) never wrote on chain (it needs 6 h of samples), so README, /proof and /api/markets
   now say σ is the fixed 80% default.
+
+## D110: program upgrade 3, buy price pinning and feed-id lock (2026-12-06)
+- Audit finding P1: buy_shield/auto_buy accepted any Full-verified SOL/USD PriceUpdateV2 up to 60 s old, so a buyer
+  could post the most favourable Hermes update of the last minute and buy a strike the real price had already
+  crossed. Fix: the buy price account is pinned to the push feed (it only moves forward), and the strike buffer
+  widens by 0.02% per second past 30 s of age (1.1% at 60 s). Rejected: a 10-30 s max age (Pyth's devnet pusher
+  runs ~31 s, so most buys would fail with StaleOracle); a fresh price posted per buy (several transactions, A18).
+  Triggers still accept any Full-verified update in the window: that is the permissionless-proof design.
+- Audit finding P2: upsert_market could switch an existing market's feed id or tighten max_conf_bps, letting the
+  admin block triggers. Fix: feed id fixed once set; max_conf_bps may only go down when no position is Active.
+- New errors appended at the end of the enum (existing codes unchanged). TypeScript mirrors the buffer
+  (scripts/lib/math.ts strikeBufferBps, parity test in scripts/test_math.ts). Deployment: docs/PROOFS.md, upgrade 3.
+- Not done (not requested): a fee withdrawal instruction (fees stay in fee_token).
+
+## D111: snapshot fallback after one failed read (2026-12-06)
+- /api/markets sometimes showed the committed SNAPSHOT (2 days old). Captured live_error:
+  "failed to get block time for slot 530152464: Block not available for slot 530152464". readState now falls back
+  to the wall clock when getBlockTime throws (it already did for null), and getInputs serves the last good live read
+  (< 5 min) before the snapshot. The snapshot file was regenerated from devnet (2026-12-06, 556 series).

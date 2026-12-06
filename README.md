@@ -97,7 +97,8 @@ works even if our servers are offline.
 
 The app builds and simulates each transaction, the wallet only signs, and the app submits it. Every number on
 screen is read from chain state or computed from it. When devnet cannot be read, the app shows a committed
-snapshot labelled SNAPSHOT and disables buying.
+snapshot labelled SNAPSHOT and disables buying. A single failed read first falls back to the last good live read
+(up to 5 minutes old) instead (D111).
 
 ## Pricing (integers only, u128, 1e6 fixed point)
 
@@ -135,17 +136,19 @@ quoted, a repeat request returned the same series, and bad input was refused in 
 | Attack | Defence | Test |
 |---|---|---|
 | Retroactive proof (wait for a wick, then buy and prove it) | per-position `purchase_ts`; proof must be published after it | `t06_proof_published_before_purchase_refused`; **refused on devnet** (proof table) |
-| Stale-information buy | buy price ≤ 60 s old (devnet push cadence ~31 s) + 0.5% strike buffer | `t01`, `t05`, `future_oracle_timestamp_refused` |
+| Stale-information buy | buys read only the push-feed account, which only moves forward (no picking an older price); price ≤ 60 s old; 0.5% strike buffer, +0.02% per second past 30 s (1.1% at 60 s) (D110) | `t01`, `t05`, `future_oracle_timestamp_refused`, `p1_buy_reads_only_the_push_feed`, `p1_buffer_widens_with_price_age`, `p1_auto_buy_reads_only_the_push_feed` |
 | Fake or wrong price account | receiver-program owner, Full verification, feed id | `t14_wrong_feed_refused`, `t15_fake_price_account_refused` |
 | Keeper down | permissionless trigger until expiry + grace; app Trigger route | `t18`, Gate 3 on devnet with the keeper stopped |
-| Admin abuse | withdraw only above locked; pause blocks buys only | `t12`, `t20`, admin tests |
+| Admin abuse | withdraw only above locked; pause blocks buys only; a market's feed id cannot change and its confidence limit cannot tighten while shields are open (D110) | `t12`, `t20`, admin tests, `p2_feed_id_is_immutable_and_confidence_cannot_tighten_with_open_positions`; **refused on devnet in simulation** |
 | Double claim / double trigger | status machine | `t09`, `t10_t11` |
 | Insolvency | 80% utilisation cap; invariants I1–I4 after every step | `t04`, fuzz |
 | Delegate misuse (Autopilot) | only `auto_buy` signs with the Authority PDA; pays only vault/fee accounts; owner forced to rule owner | `a1`–`a8`, I5 |
 | PDA substitution, wrong mint, wrong claim destination | seeds, mint and owner constraints | `t29`, `t30`, `t31`, `create_series_refuses_pda_substitution` |
 
-Residual stale-information edge (A23): at 80% vol, a 60 s old price can be about 0.11% off (1σ). The 0.5%
-buffer is about 4.5σ. This is a model estimate, not a guarantee, and jumps can exceed it.
+Residual stale-information edge (A23, D110): at 80% vol, a 30 s old price can be about 0.08% off (1σ), so the 0.5%
+buffer is about 6σ; at the 60 s limit the buffer is 1.1% against about 0.11% (1σ), about 10σ. Until D110 (Dec 6) a
+buyer could pass any Full-verified update up to 60 s old and pick the most favourable one; that is now refused. This
+is a model estimate, not a guarantee, and jumps can exceed it.
 
 Invariants: I1 vault balance ≥ locked · I2 locked = Σ payout of Active + Triggered · I3 a position pays at most
 once · I4 total TEST USDC conserved · I5 the Autopilot agent never moves USDC and never owns a position.
@@ -155,8 +158,9 @@ I1, I2 and I5 are also checked live against devnet on `/proof`.
 
 - Feed: SOL/USD `0xef0d8b6f…80b56d`. Devnet push-feed account `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE`
   (PriceUpdateV2, Full verification).
-- `buy_shield` and `auto_buy` read the push-feed account: age ≤ 60 s, confidence ≤ 1% of price, publish time
-  not in the future.
+- `buy_shield` and `auto_buy` read only the push-feed account (`WrongPriceAccount` for any other, D110): age ≤ 60 s,
+  confidence ≤ 1% of price, publish time not in the future, and a strike buffer of 0.5% that widens by 0.02% per
+  second for a price older than 30 s.
 - Pyth's own devnet pusher sometimes stalls for minutes, which would block every buy (`StaleOracle`). The keeper
   then refreshes the same account itself: `update_price_feed` on the Pyth push oracle (shard 0) is permissionless,
   so it posts the latest Full-verified Hermes update when the feed is more than 30 s old, at most once per 30 s,
@@ -234,7 +238,8 @@ Pyth accounts touched by each of the 3 claims: 0, 0, 0. Refused attack log: `Pro
 <!-- PROOF TABLE END -->
 
 Rows before 18:44 UTC ran on the first deployed binary, before two upgrades that added the shared buy path and
-then Autopilot; [docs/PROOFS.md](docs/PROOFS.md) lists each upgrade with its sha256. Farm rows are the project's own
+then Autopilot. All rows above predate upgrade 3 (2026-12-06, D110: buy price pinning, age buffer, feed-id lock);
+[docs/PROOFS.md](docs/PROOFS.md) lists each upgrade with its sha256. Farm rows are the project's own
 bot ("keeper test wallet"), not users. "UI test wallet (project)" is a
 project-controlled wallet that signed through the app's own routes, the way a browser wallet would. Full details:
 [docs/PROOFS.md](docs/PROOFS.md). A per-position proof explorer is at `/positions/<position address>`.
@@ -282,12 +287,12 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
 | Suite | Passed |
 |---|---:|
 | pricing (vs Python/scipy reference) | 12 |
-| admin, setup, happy paths, events | 20 |
-| refusals (SPEC 1–20, 29–31, each refused with its named error) and the full lifecycle | 27 |
-| SPEC 32 (non-admin calls an admin instruction) is covered in the admin suite above: `init_vault`, `fund_vault`, `withdraw_free`, `upsert_market` and `set_paused` are each refused for a non-admin signer | (in admin 20) |
-| autopilot (SPEC's 8 + 5 more) | 13 |
+| admin, setup, happy paths, events, feed-id and confidence locks (D110) | 21 |
+| refusals (SPEC 1–20, 29–31, each refused with its named error), the full lifecycle, buy price pinning and age buffer (D110) | 29 |
+| SPEC 32 (non-admin calls an admin instruction) is covered in the admin suite above: `init_vault`, `fund_vault`, `withdraw_free`, `upsert_market` and `set_paused` are each refused for a non-admin signer | (in admin 21) |
+| autopilot (SPEC's 8 + 6 more) | 14 |
 | fuzz: 300 random sequences × 40 steps, I1–I5 after every step | 1 |
-| **Rust total** | **73**, 0 failed |
+| **Rust total** | **77**, 0 failed |
 | TypeScript: math parity (1,213 vectors + the first devnet buy), ladder grouping, Autopilot logic, feed-refresh rules, health keeper-duty rules, Phoenix mark parsing | 6 scripts pass |
 
 ## Labels used in the app
@@ -341,7 +346,8 @@ perp venue.
   vault, sets σ within [30%, 200%] (currently the fixed 80% default), and can upgrade the
   program. Every upgrade so far is listed with its sha256 in [docs/PROOFS.md](docs/PROOFS.md).
 - What the admin cannot do, enforced by the program and covered by tests: withdraw collateral locked for open
-  shields (`withdraw_free` only moves free funds) or block trigger, claim or expire (pause stops buys only).
+  shields (`withdraw_free` only moves free funds) or block trigger, claim or expire (pause stops buys only; since
+  D110 the feed id of a market is fixed and its confidence limit cannot be tightened while shields are open).
 - The vault is funded by the admin, not by LPs (LP shares are out of scope).
 - Not audited. Before any mainnet use this would need an audit, a multisig upgrade authority and an
   independently funded vault; none of these is done.

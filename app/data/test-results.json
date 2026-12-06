@@ -1,19 +1,19 @@
 {
- "recorded_at": "2026-12-05T09:22:39Z",
- "git_head": "7ba37f2",
+ "recorded_at": "2026-12-06T15:52:49Z",
+ "git_head": "09d415f",
  "command": "cargo test -p tripwire-tests; npx tsx scripts/test_math.ts; npx tsx scripts/test_ladder.ts; npx tsx scripts/test_autopilot.ts; npx tsx scripts/test_feed.ts; npx tsx scripts/test_health.ts; npx tsx scripts/test_phoenix.ts",
  "suites": [
   {
    "suite": "admin",
    "result": "ok",
-   "passed": 20,
+   "passed": 21,
    "failed": 0,
    "label": "Admin, setup and happy paths (LiteSVM)"
   },
   {
    "suite": "autopilot",
    "result": "ok",
-   "passed": 13,
+   "passed": 14,
    "failed": 0,
    "label": "L1 Autopilot: the 8 SPEC tests + the other auto_buy checks, I1-I5 after every step (LiteSVM)"
   },
@@ -34,15 +34,15 @@
   {
    "suite": "refusals",
    "result": "ok",
-   "passed": 27,
+   "passed": 29,
    "failed": 0,
    "label": "Refusals: each must fail with its named error (LiteSVM)"
   }
  ],
- "total_passed": 73,
+ "total_passed": 77,
  "total_failed": 0,
  "typescript": [
-  "TS math parity OK: 1213 vectors + the live devnet buy match exactly",
+  "TS math parity OK: 1213 vectors + the live devnet buy match exactly; buy buffer by price age matches the program",
   "ladder grouping OK: seed and keeper batches recognised, newest 1h batch = series 24-27",
   "autopilot logic OK: danger-zone and strike-bound boundaries match the program; eligibility and cheapest-first hold",
   "feed refresh logic OK: freshness boundary, no-price guard, 30 s rate limit, 429 back-off, worst-case age 55s < 60s",

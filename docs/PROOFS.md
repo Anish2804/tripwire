@@ -273,3 +273,20 @@ Checks afterwards: owner TEST USDC 998.623044 → 1003.623044 (+5.000000 exactly
 "keeper wallet", claim signed by "UI test wallet (project)". The position stayed Triggered (unclaimed) from
 2026-12-04 20:29 to 2026-12-05 09:52 UTC, because only the owner can claim. Owner and agent are project wallets,
 not users.
+
+## Upgrade 3 (2026-12-06, D110, asked for by the user: "solve all these issues")
+- Changes: `buy_shield` and `auto_buy` accept only the SOL/USD push-feed account `7UVimffx…pjLiE`
+  (`WrongPriceAccount`); strike buffer 0.5% + 0.02% per second of price age past 30 s; `upsert_market` refuses a
+  new feed id on an existing market (`FeedIdImmutable`) and a lower `max_conf_bps` while `active_count > 0`
+  (`ConfidenceTightenedWithOpenPositions`). No account layout changed. 77 Rust tests pass on it (4 new).
+- `solana program deploy --buffer ~/keys/upgrade-buffer-3.json --upgrade-authority admin` (0.5 SOL lent by the keeper
+  wallet for the buffer rent, returned after): signature
+  `5p5vxMW7HQPxJC4zdHV6y2yDSnPWted9hR6Az6mMDJUZa2xCmsBrmVHHzpg2xL6YvmuExKiuCYLRY8DJnvYD6DS1`, slot 530153539. The CLI
+  extended ProgramData to 492,200 bytes. Buffer closed.
+- Binary sha256 `94de701c0f633e1c2c42db81890badbcf4910fb607ae73d1e9b031cc3fd5041a`, identical for the local build and
+  `solana program dump` of the deployed program.
+- Post-upgrade simulations against devnet (nothing sent): buy_shield with the push feed ok (30,990 CU); buy_shield
+  with a non-receiver account refused by Anchor's owner check (`AccountOwnedByWrongProgram`; the named
+  `WrongPriceAccount` case, a genuine price account at another address, is covered by the LiteSVM tests);
+  upsert_market with another feed id refused `FeedIdImmutable`; max_conf_bps 100 -> 99 with 5 active shields refused
+  `ConfidenceTightenedWithOpenPositions`; unchanged values ok (9,011 CU).
