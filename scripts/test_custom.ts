@@ -1,5 +1,5 @@
 // Custom-strike rule tests (scripts/lib/custom.ts): parsing, side, 0.5% buffer, 15% cap, cents, time left, expiry tag.
-import { checkCustom, customExpiry, customRange, isCustomOf, parseStrikeUsd } from "./lib/custom";
+import { checkCustom, customExpiry, customRange, duplicatesLadder, isCustomOf, parseStrikeUsd } from "./lib/custom";
 import { latestGroups } from "./lib/ladder";
 import type { SeriesRow } from "./lib/chain";
 import { PublicKey } from "@solana/web3.js";
@@ -59,5 +59,14 @@ eq("custom not in newest batch", g.map((s) => Number(s.series_id)).sort(), [1, 2
   }
 }
 
+// duplicate ladder batch (same side and strike, 1 s earlier) is not listed as custom
+{
+  const ladder = [{ kind: "Down", strike: 61_080_000n }, { kind: "Up", strike: 62_320_000n }];
+  eq("dup: same side+strike", duplicatesLadder({ kind: "Down", strike: 61_080_000n }, ladder), true);
+  eq("dup: other side", duplicatesLadder({ kind: "Up", strike: 61_080_000n }, ladder), false);
+  eq("dup: other strike (a real custom)", duplicatesLadder({ kind: "Down", strike: 60_500_000n }, ladder), false);
+  eq("dup: one cent off", duplicatesLadder({ kind: "Up", strike: 62_330_000n }, ladder), false);
+}
+
 if (fails) { console.error(`custom strikes: ${fails} failed`); process.exit(1); }
-console.log("custom strikes OK: parsing, side and 0.5% buffer, 15% cap, cents, 15-min horizon, shown range = accepted range (5,000 random prices), expiry tag keeps the ladder batch intact");
+console.log("custom strikes OK: parsing, side and 0.5% buffer, 15% cap, cents, 15-min horizon, shown range = accepted range (5,000 random prices), expiry tag keeps the ladder batch intact, a duplicate ladder batch is not listed as custom");

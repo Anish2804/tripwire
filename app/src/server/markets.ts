@@ -1,7 +1,7 @@
 // Pure builders for /api/markets and /api/quote. All money is bigint in TEST USDC base units (1e6);
 // prices are 1e6 USD. Quotes use the same integer math as the program (scripts/lib/math.ts, parity-tested).
 import * as m from "../../../scripts/lib/math";
-import { isCustomOf } from "../../../scripts/lib/custom";
+import { duplicatesLadder, isCustomOf } from "../../../scripts/lib/custom";
 import { LADDER, tierOf } from "../../../scripts/lib/ladder";
 import { fmtUsd, pythTo1e6 } from "../../../scripts/lib/client";
 import { explain } from "../shared/errors";
@@ -115,7 +115,7 @@ export function buildMarkets(i: Inputs) {
       expiry_ts: g[0].expiry_ts.toString(),
       expiry_iso: new Date(Number(g[0].expiry_ts) * 1000).toISOString(),
       ladder_centre: usd(centre),
-      series: [...g.map((s) => ({ s, custom: false })), ...i.series.filter((s) => isCustomOf(s.expiry_ts, g[0].expiry_ts) && s.expiry_ts > now).map((s) => ({ s, custom: true }))]
+      series: [...g.map((s) => ({ s, custom: false })), ...i.series.filter((s) => isCustomOf(s.expiry_ts, g[0].expiry_ts) && s.expiry_ts > now && !duplicatesLadder(s, g)).map((s) => ({ s, custom: true }))]
         .sort((a, b) => Number(a.s.strike - b.s.strike)).map(({ s, custom }) => ({
         address: s.key,
         custom,

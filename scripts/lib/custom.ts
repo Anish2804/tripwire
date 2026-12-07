@@ -15,6 +15,11 @@ export const MIN_SECS_LEFT = 15n * 60n;
 
 export const customExpiry = (batchExpiry: bigint) => batchExpiry - 1n;
 export const isCustomOf = (seriesExpiry: bigint, batchExpiry: bigint) => seriesExpiry === batchExpiry - 1n;
+/** A series 1 s before the batch with the same side and strike as a ladder series is not a custom strike: it is a
+ *  duplicate ladder batch (two keeper passes in the same second, seen once on 2026-12-07 05:01 UTC). It is a real,
+ *  fully collateralised series, but listing it would show the same strike twice, labelled "custom". */
+export const duplicatesLadder = (s: { kind: string; strike: bigint }, ladder: { kind: string; strike: bigint }[]) =>
+  ladder.some((l) => l.kind === s.kind && l.strike === s.strike);
 
 export type CustomCheck = { ok: true } | { ok: false; error: string; message: string };
 
