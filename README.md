@@ -37,7 +37,7 @@ collateral and settles it; anyone can submit the touch proof.
 | One key cannot upgrade the program: upgrades need a 2-of-2 Squads v4 multisig | [authority transfer](https://solscan.io/tx/5kPMQuhVBWjmhwSPexxGQZStPpTvEVHL22MUGSJ1gxEH91hfQ9w9v3iXHdrRzpQhagCf6AewqUHGwwA1yniQ6Ay4?cluster=devnet) · both members are the author's keys (D118) |
 | Tests | 79 Rust tests (LiteSVM, incl. 300 fuzz sequences) + 13 TypeScript scripts, `npm run verify` |
 
-**Not claimed:** mainnet, real money, outside users (checked on chain 2026-12-07: all 130 positions belong to project wallets: the touch-farm bot, the UI test wallet, the author's Phantom and the `judge_e2e.ts` script wallets), an audit.
+**Not claimed:** mainnet, real money, outside users (checked on chain 2026-12-07 05:20 UTC: all 132 positions belonged to project wallets: the touch-farm bot, the UI test wallet, the author's Phantom and the `judge_e2e.ts` script wallets; wallets that buy after that are not counted as users either), an audit.
 
 ## Judge path (90 seconds, no wallet needed)
 
@@ -129,7 +129,7 @@ flowchart TB
     direction LR
     HERMES["Pyth Hermes<br/>signed updates"]
     PHXAPI["Phoenix perps API<br/>mainnet · read-only"]
-    CRON["cron-job.org · 1 min<br/>GitHub Actions · 10 min"]
+    CRON["cron-job.org · 1 min<br/>GitHub Actions backup"]
   end
 
   W <-->|"unsigned tx · signature"| UI
@@ -216,7 +216,8 @@ current gap, moved 0.3% toward the price (`scripts/lib/basis.ts`, D117).
 ### Keeper pass (no always-on machine)
 
 `POST /api/keeper/tick`, behind a secret, runs once a minute from cron-job.org, with a GitHub Actions schedule
-every 10 minutes as backup (D109). Every duty is permissionless or bounded by the program, so a stopped keeper
+as backup (D109). The backup is set to every 10 minutes, but GitHub delays and drops scheduled runs: between
+2026-12-06 14:53 and 2026-12-07 02:43 UTC it actually ran 3 times. Every duty is permissionless or bounded by the program, so a stopped keeper
 delays work but cannot block trigger, claim or expire. One pass, in order:
 
 1. **Feed:** if the devnet Pyth push feed is older than 30 s, post the latest Full-verified Hermes update.

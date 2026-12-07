@@ -315,7 +315,7 @@ export default async function Home() {
               </div>
             );
           })() : null}
-          <p className="px-4 py-4 text-center text-xs text-sub sm:px-8">Read {led.as_of.slice(11, 16)} UTC. As of Dec 7, 2026, every buyer is one of the project&apos;s own test wallets; no outside users are claimed. The checks: vault ≥ locked collateral, locked = sum of open payouts, open count matches, Autopilot agent holds nothing (<Link href="/proof">details</Link>).</p>
+          <p className="px-4 py-4 text-center text-xs text-sub sm:px-8">Read {led.as_of.slice(11, 16)} UTC. Most shields so far were bought by the project&apos;s own test wallets (the touch-farm bot alone bought over 100); this site claims no outside users. The checks: vault ≥ locked collateral, locked = sum of open payouts, open count matches, Autopilot agent holds nothing (<Link href="/proof">details</Link>).</p>
         </Row>
       ) : null}
 

@@ -158,3 +158,13 @@ Wallet 2Rd18XhDTjsJAW6zkG51h5Coe5GkhBCjsccpzDoDNvJr: faucet 2.2 s, buys 1.6 s an
 watcher, claim 2.9 s (664CZF7oGzUUADaSumkrtJSqfbTQ4jhaaXugufM9ogFdXrCA2fMUcedqWGfKDbNkNh3JSdfU5SQyYnvvJQhKBBRz),
 5 TEST USDC paid. The script stopped once on a laptop network error ("fetch failed") before the claim, which was
 then done by hand; the script now retries network errors (D105).
+
+### 2026-12-07: new wallet on the live site, final check (scripts/judge_e2e.ts 45 audit-dec7)
+Wallet 13g3nWpRZ6t2h9W2FcKkMUuMxAGHLf8GjV3mZpkWDmRz (new keypair, started 05:05:07 UTC): faucet 2.6 s
+([5tevVEMs…](https://solscan.io/tx/5tevVEMsobsbJxijMJL59MzCKChrw5JafFNiwSSvf5zEagM7s1F5Mk5TmPPc1c7mz8J5dvjd9LjSybWrnDkbd2fn?cluster=devnet)),
+buy 1h Drop $61.24 (0.67% away) 2.3 s ([5z7og92A…](https://solscan.io/tx/5z7og92A3gjnYVTZCS1e7pJdpfsa89Z2adWfFZ3eU3avmgwVYY7M4tz4wwXw5fHDJVwZDt3tx3ZfE22h4LSgxGPG?cluster=devnet)),
+buy 1h Rise $61.98 (0.53% away) 2.7 s ([4EdpJCMT…](https://solscan.io/tx/4EdpJCMT56wWHfnb2c36WJrmc2LxaiPcruAD1M53pi7Gjv2Ycyzo4stUYZQ9JaeDweRYc3eHDHeHuZJ9VCSnV8RL?cluster=devnet)).
+SOL touched after about 400 s of market time; the Trigger button relay landed in 1.5 s
+([3hXeUoda…](https://solscan.io/tx/3hXeUodaYnxZ316ZM1VCpjrVSWZsbnVRbTPM2bHag7Y7g3jR8zddJmuS5AmrNPLh4c93dNx48xqTw2KNvwtHDiRR?cluster=devnet))
+and the claim in 1.9 s ([3thJmdmk…](https://solscan.io/tx/3thJmdmkoFd6a1c4gynFLGZWStUmsdr8WwmGyLN9PWaS5DN2FtjwkJnySGRRC5xSLv1t9pBChrAmBRDnj2tkQUkF?cluster=devnet)).
+**E2E PASS.** Raw log appended to docs/e2e/judge_e2e.jsonl.
