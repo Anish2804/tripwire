@@ -51,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               ))}
             </div>
             <p className="font-semibold text-ink">{DISCLAIMER}</p>
-            <p>Pays on a Pyth SOL/USD touch, not on your venue&apos;s liquidation event (basis risk). It compensates after the touch; it does not prevent liquidation. Protection bought close to the level is expensive (one-touch odds are high). Autopilot uses the liquidation price you type in; it cannot read your venue. Devnet only · TEST USDC has no value · admin-funded vault · unaudited.</p>
+            <p>Pays on a Pyth SOL/USD touch, not on your venue&apos;s liquidation event (basis risk). It compensates after the touch; it does not prevent liquidation. Protection bought close to the level is expensive (one-touch odds are high). Autopilot uses the liquidation price you type in or read from your Phoenix SOL position (mainnet, read-only); the rule keeps that number and does not follow later changes on your venue. Devnet only · TEST USDC has no value · admin-funded vault · unaudited.</p>
           </footer>
         </WalletBridge>
       </body>

@@ -17,18 +17,18 @@ stop-loss fills at the bottom of the wick, and nothing pays out when the wick ha
 ## What it does
 
 Tripwire sells one-touch protection on SOL/USD. A trader picks a direction (Drop hedges a long, Rise hedges a
-short), an expiry (1 hour, 8 hours, 24 hours, 7 days), a strike from a ladder, and a payout of 1 to 1,000 USDC.
+short), an expiry (1 hour, 8 hours, 24 hours, 7 days), a strike from a ladder, and a payout of 1 to 1,000 TEST USDC (devnet).
 They pay a premium now. If a verified Pyth SOL/USD price published after the purchase and before expiry touches
 the strike, anyone can submit that proof, and the trader claims the fixed payout. Maximum loss is the premium.
 It compensates a wick-out with fixed USDC; it does not stop liquidation on the perp venue.
 
-Autopilot (optional): the trader types their perp's liquidation price and signs one rule plus a capped SPL
+Autopilot (optional): the trader types their perp's liquidation price (or reads it from their Phoenix SOL position) and signs one rule plus a capped SPL
 approval. When SOL nears that price, the keeper buys one shield for them, paid from the approval and owned by
 them. Revoke is one transaction from the wallet and works without our servers.
 
 ## How it works on Solana
 
-- An Anchor program (13 instructions) prices each shield on chain with integer math (u128, 1e6 fixed point):
+- An Anchor program (15 instructions) prices each shield on chain with integer math (u128, 1e6 fixed point):
   driftless one-touch probability `2·Φ(−x)`, a utilisation multiplier, and an 80% vault cap. It locks the full
   payout in the vault.
 - Buys and triggers read a Full-verified Pyth `PriceUpdateV2` account. The program checks the owner, feed id,

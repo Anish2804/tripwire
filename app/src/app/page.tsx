@@ -135,7 +135,7 @@ export default async function Home() {
   ) : null;
 
   // Worked example on the live price, rounded to the dollar: 10x long, liquidation about 9% below entry.
-  const entry = spot !== null ? (spot / 1_000_000n) * 1_000_000n : 60_000_000n;
+  const entry = spot !== null ? (spot / 1_000_000n) * 1_000_000n : 0n; // only used when spot was read
   const liq = (entry * 91n) / 100n;
   const paidOut = led ? led.positions.triggered + led.positions.claimed : null;
   const invHold = led ? led.invariants.filter((x) => x.holds === true).length : null;
@@ -234,7 +234,7 @@ export default async function Home() {
 
       {/* Built on: a slow marquee (CSS; static under reduced motion) */}
       <section className="xrow" aria-label="Built on">
-        <p className="pt-6 text-center font-mono text-xs uppercase tracking-wider text-sub">Built on and priced with</p>
+        <p className="pt-6 text-center font-mono text-xs uppercase tracking-wider text-sub">Built with</p>
         <div data-clip-ok="" className="marquee mt-4 border-t border-line py-5">
           <div className="marquee-track">
             {[0, 1].map((copy) => (
@@ -250,19 +250,19 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* The problem */}
-      <Row id="problem" kicker="The problem, told plainly" lead="A perp can be liquidated" tail="on a wick you slept through."
+      {/* The problem: a hypothetical example, shown only when the live price was read (no made-up price) */}
+      {spot !== null ? (<Row id="problem" kicker="The problem, told plainly" lead="A perp can be liquidated" tail="on a wick you slept through."
         lede="A leveraged position only has to touch its liquidation level once. The price can be back a minute later; the position is not. A stop-loss sells at the bottom of the wick, and nobody watches the chart at 3 a.m.">
         <div className="stagger overflow-hidden rounded-md border border-line">
           <div className="grid grid-cols-1 bg-paper md:grid-cols-[1fr_9rem_1fr]">
-            <div className="border-b border-line p-5 md:border-b-0"><p className="font-mono text-xs text-sub">Tonight</p><p className="mt-1 text-lg font-semibold text-sub">A 10x long, unprotected</p></div>
+            <div className="border-b border-line p-5 md:border-b-0"><p className="font-mono text-xs text-sub">Without a shield</p><p className="mt-1 text-lg font-semibold text-sub">A 10x long, unprotected</p></div>
             <div className="hidden border-x border-line md:block" />
-            <div className="border-t-2 border-ink p-5"><p className="font-mono text-xs text-sub">The same night</p><p className="mt-1 text-lg font-semibold">The same long, with a Sleep 8h shield</p></div>
+            <div className="border-t-2 border-ink p-5"><p className="font-mono text-xs text-sub">With a shield</p><p className="mt-1 text-lg font-semibold">The same long, with a Sleep 8h shield</p></div>
           </div>
           {[
-            ["23:00", "You open the position", `10x long SOL at $${fmt6(entry, 0)}, liquidation ≈ $${fmt6(liq, 2)}`, "You buy a shield at your liquidation price", `drop to $${fmt6(liq, 2)} · pays 100 TEST USDC · cost: the premium`],
-            ["03:42", "SOL wicks for 40 seconds", "Your venue liquidates you. The margin is gone.", "The same wick touches your strike", "Pyth publishes the price; the keeper, or anyone, triggers the shield"],
-            ["07:00", "You wake up", `SOL is back near $${fmt6(entry, 0)}. The position is not.`, "You claim 100 TEST USDC", "Your venue still liquidated you: the payout compensates, it does not prevent"],
+            ["Evening", "You open the position", `10x long SOL at $${fmt6(entry, 0)}, liquidation ≈ $${fmt6(liq, 2)}`, "You buy a shield at your liquidation price", `drop to $${fmt6(liq, 2)} · pays 100 TEST USDC · cost: the premium`],
+            ["Overnight", "SOL wicks down briefly", "Your venue liquidates you. The margin is gone.", "The same wick touches your strike", "Pyth publishes the price; the keeper, or anyone, triggers the shield"],
+            ["Morning", "You wake up", `SOL is back near $${fmt6(entry, 0)}. The position is not.`, "You claim 100 TEST USDC", "Your venue still liquidated you: the payout compensates, it does not prevent"],
           ].map(([t, a, ac, b, bc], i) => (
             <div key={t} className="grid grid-cols-1 border-t border-line md:grid-cols-[1fr_9rem_1fr]">
               <div className="order-2 p-5 md:order-1"><p className="font-semibold text-sub"><span aria-hidden="true" className="mr-2">{i === 1 ? "×" : "–"}</span>{a}</p><span className="chip mt-2">{ac}</span></div>
@@ -273,8 +273,8 @@ export default async function Home() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-center font-mono text-xs text-sub">Example · illustrative times and prices, not a real trade</p>
-      </Row>
+        <p className="mt-3 text-center font-mono text-xs text-sub">Hypothetical example, not a real trade · prices rounded from the live Pyth price</p>
+      </Row>) : null}
 
       {/* Live numbers */}
       {led ? (
@@ -315,7 +315,7 @@ export default async function Home() {
               </div>
             );
           })() : null}
-          <p className="px-4 py-4 text-center text-xs text-sub sm:px-8">Read {led.as_of.slice(11, 16)} UTC. Buyers so far are the project&apos;s own test wallets, not outside users. The checks: vault ≥ locked collateral, locked = sum of open payouts, open count matches, Autopilot agent holds nothing (<Link href="/proof">details</Link>).</p>
+          <p className="px-4 py-4 text-center text-xs text-sub sm:px-8">Read {led.as_of.slice(11, 16)} UTC. As of Dec 7, 2026, every buyer is one of the project&apos;s own test wallets; no outside users are claimed. The checks: vault ≥ locked collateral, locked = sum of open payouts, open count matches, Autopilot agent holds nothing (<Link href="/proof">details</Link>).</p>
         </Row>
       ) : null}
 
@@ -350,13 +350,13 @@ export default async function Home() {
       ) : null}
 
       {/* How it works */}
-      <Row id="how" kicker="How it works" lead="Three transactions." tail="No trust in us required." flush>
+      <Row id="how" kicker="How it works" lead="Three transactions." tail="The rules are in the program." flush>
         <ol className="cells stagger grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["Pick a level", "A SOL/USD price and an expiry. The trade screen shows the cost, the payout and exactly what you sign."],
             ["Pay the premium", "One transaction: the program prices it against the on-chain Pyth price and locks the full payout in the vault."],
             ["A touch is proven", "Any Pyth price published after your purchase and before expiry that reaches the level. Anyone can submit it; our keeper does within about a minute."],
-            ["Claim", "The fixed payout goes to your wallet. Claiming reads no oracle, so nothing can block it."],
+            ["Claim", "The fixed payout goes to your wallet. Claiming reads no oracle, so an oracle outage cannot block it."],
           ].map(([t, d], i) => (
             <li key={t} className="cell">
               <span className="font-mono text-xs text-sub">0{i + 1}</span>
@@ -442,13 +442,13 @@ export default async function Home() {
       ) : null}
 
       {/* Why Solana */}
-      <Row id="why-solana" kicker="Why it lives on Solana" lead="Insurance that settles in seconds," tail="without trusting us." flush side
+      <Row id="why-solana" kicker="Why it lives on Solana" lead="The rules live on chain," tail="not on our server." flush side
         lede="Each of these is a property of the program and the chain, not a promise from us. The numbers were measured on devnet.">
         <ul className="cells stagger grid-cols-1 sm:grid-cols-2">
           {[
             ["One transaction to buy", "Price check, premium, fee and collateral lock in one atomic transaction: about 41,000 compute units and a 5,000-lamport fee, measured on devnet."],
             ["The oracle is checked on chain", "The program reads a Full-verified Pyth price, and refuses any proof published before your purchase or after expiry."],
-            ["Nobody has to be trusted to pay", "Triggering is permissionless until expiry + 1 hour, and claiming reads no oracle. If our keeper stops, you or anyone can trigger."],
+            ["No server has to be trusted to pay", "Triggering is permissionless until expiry + 1 hour, and claiming reads no oracle. If our keeper stops, you or anyone can trigger."],
             ["Autopilot without custody", "A capped SPL token approval lets the keeper buy for you, only within limits the program enforces. Revoke it in one transaction."],
           ].map(([t, d]) => (
             <li key={t} className="cell p-7"><h3 className="font-display text-lg font-medium tracking-tight">{t}</h3><p className="mt-2 text-sm leading-relaxed text-sub">{d}</p></li>

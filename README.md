@@ -37,7 +37,7 @@ collateral and settles it; anyone can submit the touch proof.
 | One key cannot upgrade the program: upgrades need a 2-of-2 Squads v4 multisig | [authority transfer](https://solscan.io/tx/5kPMQuhVBWjmhwSPexxGQZStPpTvEVHL22MUGSJ1gxEH91hfQ9w9v3iXHdrRzpQhagCf6AewqUHGwwA1yniQ6Ay4?cluster=devnet) · both members are the author's keys (D118) |
 | Tests | 79 Rust tests (LiteSVM, incl. 300 fuzz sequences) + 13 TypeScript scripts, `npm run verify` |
 
-**Not claimed:** mainnet, real money, outside users (every buyer so far is a project test wallet), an audit.
+**Not claimed:** mainnet, real money, outside users (checked on chain 2026-12-07: all 130 positions belong to project wallets: the touch-farm bot, the UI test wallet, the author's Phantom and the `judge_e2e.ts` script wallets), an audit.
 
 ## Judge path (90 seconds, no wallet needed)
 
@@ -91,7 +91,7 @@ recovers a minute later. Stop-losses fill at the bottom of the wick, and nothing
 4. `claim_payout` pays the fixed amount. It reads no oracle account.
 5. Untouched: after expiry + grace, `expire_position` releases the collateral and the vault keeps the premium.
 
-**Autopilot (L1).** Set a rule with your perp side and liquidation price (typed by you). The rule and an SPL
+**Autopilot (L1).** Set a rule with your perp side and liquidation price (typed by you, or read from your Phoenix SOL position). The rule and an SPL
 approval capped at your max cost go in one transaction. When SOL comes within your distance (default 6%) of
 liquidation, the keeper calls `auto_buy`. It buys the cheapest shield the program accepts, paid from your
 approval and owned by you. Revoke (rule + SPL revoke) is built in your browser and sent straight to Solana. It
@@ -341,11 +341,12 @@ I1, I2 and I5 are also checked live against devnet on `/proof`.
   [2ZBdq4Tz…](https://solscan.io/tx/2ZBdq4TzNE9jMhcPfqD4c57S5XUNJhV4YcSwMHeMDFR1u5Qb6SjAzzoyz56iSmoozqgeYTBnmYFZQLLDFFQnHHxe?cluster=devnet). The first attempt failed with ComputationalBudgetExceeded
   (the trigger instruction had no compute units declared to the Pyth SDK); fixed in `scripts/lib/trigger.ts`, which
   the app's Trigger-button Hermes fallback also uses.
-- **What this means:** the keeper and the Trigger button do not search Hermes history for the moment of a wick.
-  In the shipped app, a wick is proven only if a push-feed update (about every 31 s on devnet), or the latest Hermes
-  update at click time, shows the price past the strike. The program itself accepts an older in-window update from
-  anyone until expiry + grace, so a shorter wick can be proven by posting the update from that second; the app does
-  not do this for you.
+- **What this means:** the Trigger button checks the push feed, then only the latest Hermes update at click time;
+  it does not search older Hermes prices. Since D112 the keeper pass also samples signed Hermes prices every 4 s
+  (at most 64 s back) for shields within 1.5% of their strike and triggers with a sample that touched (see
+  Limitations). A touch shorter than that grid can be missed by both. The program itself accepts an older
+  in-window update from anyone until expiry + grace, so such a wick can still be proven by posting the update from
+  that second; the app does not do this for you.
 
 ## Autopilot (L1, shipped)
 
@@ -478,9 +479,10 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
   against your Phoenix account. Tested against live positions of Phoenix traders found through the public fills
   endpoint; no position of our own.
 - Trigger examples come from keeper test wallets and the project's UI test wallet, not independent users.
-- The app does not search Hermes history for a wick. It catches only wicks that a push-feed update (about every
-  31 s) or the latest Hermes update shows. A Hermes-evidenced trigger has landed once, on purpose, from a script
-  (see Pyth integration); the shipped app still triggers on the push feed first.
+- Wick detection is sampled, not continuous: the keeper pass reads the push feed (updated about every 31 s) and,
+  for shields near their strike, signed Hermes prices every 4 s; the Trigger button uses the push feed and the
+  latest Hermes update. A shorter touch can be missed by the app (anyone can still prove it on chain). A
+  Hermes-evidenced trigger landed on devnet on 2026-12-06, run on purpose from a script (see Pyth integration).
 - Not audited. No guarantee of any outcome.
 
 ## Basis risk: Pyth touch vs your venue's liquidation

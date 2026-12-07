@@ -242,6 +242,8 @@ the purchase), preflight skipped so the failure lands:
 - The Phantom/Solflare extension click path is not exercised by any automated run (Gate 3 signs headlessly).
 - No position has been triggered on chain with Hermes evidence yet. Posting an older Hermes update IS proven
   (next section); the app never searches Hermes history for a wick.
+  *Superseded (note added 2026-12-07):* a Hermes-evidenced trigger landed on 2026-12-06 (D106, README "Pyth
+  integration"), and since D112 the keeper pass samples signed Hermes prices every 4 s for shields near their strike.
 
 ## Older Hermes update posted to devnet (2026-12-05, new Hermes key)
 `RPC_URL=https://api.devnet.solana.com npx tsx scripts/verify_hermes_post.ts 1800`, real output:
