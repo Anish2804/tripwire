@@ -119,7 +119,10 @@ function Sketch({ kind }: { kind: "Down" | "Up" | "Auto" }) {
       <polyline points={path.replace(/[ML]/g, " ").trim()} fill="none" stroke="rgb(var(--ink))" strokeWidth="1.6" strokeLinejoin="round" />
       {kind === "Auto" ? <circle cx="88" cy="60" r="3.2" fill="rgb(var(--warn))" /> : null}
       <circle cx={down ? 104 : 120} cy={strikeY} r="4" fill="rgb(var(--up))" />
-      <text x="6" y={down ? strikeY - 6 : strikeY + 16} fontSize="12" fontFamily="ui-monospace, monospace" fill="rgb(var(--sub))">{kind === "Auto" ? "LIQUIDATION LEVEL" : "STRIKE"}</text>
+      {kind === "Auto"
+        // two short lines left of the dip, so the price path and the orange dot never cross the label
+        ? <text x="6" y={strikeY - 18} fontSize="11" fontFamily="ui-monospace, monospace" fill="rgb(var(--sub))"><tspan x="6">LIQUIDATION</tspan><tspan x="6" dy="12">LEVEL</tspan></text>
+        : <text x="6" y={down ? strikeY - 6 : strikeY + 16} fontSize="12" fontFamily="ui-monospace, monospace" fill="rgb(var(--sub))">STRIKE</text>}
       <text x={down ? 112 : 128} y={down ? strikeY + 18 : strikeY - 8} fontSize="12" fontFamily="ui-monospace, monospace" fill="rgb(var(--up))">TOUCH → PAYS</text>
       {kind === "Auto" ? <text x="140" y="70" fontSize="12" fontFamily="ui-monospace, monospace" fill="rgb(var(--warn))">BUYS HERE</text> : null}
     </svg>
