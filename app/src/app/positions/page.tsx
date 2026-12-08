@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useWallet } from "@ui/wallet";
 import type { PositionRow } from "@shared/types";
-import { fmt6, fmt6Up, localTime, pctBps, short, solscanAccount, solscanTx, timeLeft, tusdc, usd } from "@shared/format";
+import { fmt6, fmt6Up, utcTime, pctBps, short, sideName, solscanAccount, solscanTx, timeLeft, tusdc, usd } from "@shared/format";
 import { api, Disclaimer, ErrorBox, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
 import { Cost } from "@ui/kit";
@@ -162,7 +162,7 @@ function Positions() {
                   <td className="whitespace-nowrap px-3 py-3 text-right num">{fmt6(BigInt(r.p.payout))}<div className="text-xs text-sub" title={tusdc(BigInt(r.p.cost), 6)}>cost {fmt6Up(BigInt(r.p.cost), 4)}</div></td>
                   <td className="px-3 py-3 text-right num">{distance(r.p)}{r.p.trigger_price ? <div className="text-xs text-sub">touched {usd(BigInt(r.p.trigger_price), 4)}</div> : null}</td>
                   <td className="px-3 py-3 num">{timeCell(r)}</td>
-                  <td className="whitespace-nowrap px-3 py-3 num text-sub">{localTime(BigInt(r.p.purchase_ts))}</td>
+                  <td className="whitespace-nowrap px-3 py-3 num text-sub">{utcTime(BigInt(r.p.purchase_ts))}</td>
                   <td className="px-3 py-3 text-right">{action(r)}<div className="mt-1 max-w-[14rem] text-left">{note(r.p)}</div></td>
                 </tr>
               ))}
@@ -185,13 +185,13 @@ function Positions() {
                 <div><dt className="label">Distance</dt><dd className="num">{distance(p)}</dd></div>
                 <div><dt className="label">Time left</dt><dd className="num">{timeCell(r)}</dd></div>
                 <div><dt className="label">Cost</dt><dd><Cost v={BigInt(p.cost)} /></dd></div>
-                <div><dt className="label">Bought</dt><dd className="num">{localTime(BigInt(p.purchase_ts))}</dd></div>
+                <div><dt className="label">Bought</dt><dd className="num">{utcTime(BigInt(p.purchase_ts))}</dd></div>
                 {p.trigger_price ? <div className="col-span-2"><dt className="label">Touched at</dt><dd className="num">{usd(BigInt(p.trigger_price), 4)}</dd></div> : null}
               </dl>
               {p.status === "Active" && spot !== null ? (() => {
                 const k = BigInt(p.strike_1e6), gap = spot > k ? spot - k : k - spot;
                 return (
-                  <PriceBar spot={spot} label={`SOL ${usd(spot, 2)} now; this ${p.kind} shield pays if SOL touches ${usd(k)}, ${pctBps(BigInt(p.distance_bps))} away.`}
+                  <PriceBar spot={spot} label={`SOL ${usd(spot, 2)} now; this ${sideName(p.kind)} shield pays if SOL touches ${usd(k)}, ${pctBps(BigInt(p.distance_bps))} away.`}
                     marks={[{ v: k, text: `strike ${usd(k)}`, tone: "up" }]}
                     zone={{ from: k, to: p.kind === "Down" ? k - gap : k + gap, tone: "up", text: "pays if touched" }} />
                 );

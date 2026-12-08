@@ -9,7 +9,7 @@ import dep from "../../../../deployments/devnet.json";
 import tests from "../../../data/test-results.json";
 import milestones from "../../../data/milestones.json";
 import proofs from "../../../data/proofs.json";
-import { fmt6, short, solscanAccount, solscanTx } from "@shared/format";
+import { fmt6, short, solscanAccount, solscanTx, utcTime } from "@shared/format";
 import { api, Disclaimer, ErrorBox, usePoll } from "@ui/bits";
 
 interface Ledger {
@@ -221,9 +221,9 @@ export default function ProofPage() {
                 {groupRows(rw.rows).map((r) => (
                   <tr key={r.signature + r.action} className="border-t border-line">
                     <td className="py-2 pr-2"><span className="font-mono text-xs">{r.action}</span>{r.n > 1 ? <span className="ml-1 text-xs text-sub" title={`${r.n} ${r.action} events in one transaction`}>×{r.n}</span> : null}
-                      <div className="text-xs text-sub sm:hidden">{r.signer_label}{r.signer_label === "user wallet" ? ` ${short(r.signer)}` : ""} · <span className="num">{r.block_time ? new Date(r.block_time * 1000).toLocaleString() : "–"}</span></div></td>
+                      <div className="text-xs text-sub sm:hidden">{r.signer_label}{r.signer_label === "user wallet" ? ` ${short(r.signer)}` : ""} · <span className="num">{r.block_time ? utcTime(r.block_time) : "–"}</span></div></td>
                     <td className="hidden pr-2 sm:table-cell">{r.signer_label}{r.signer_label === "user wallet" ? ` ${short(r.signer)}` : ""}</td>
-                    <td className="hidden pr-2 num text-sub sm:table-cell">{r.block_time ? new Date(r.block_time * 1000).toLocaleString() : "–"}</td>
+                    <td className="hidden pr-2 num text-sub sm:table-cell">{r.block_time ? utcTime(r.block_time) : "–"}</td>
                     <td className="pr-2"><a href={solscanTx(r.signature)} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a></td>
                     <td>{r.positions.map((p, i) => <span key={p}>{i ? " · " : ""}<Link href={`/positions/${p}`}>{r.positions.length > 1 ? `proof ${i + 1}` : "proof"}</Link></span>)}</td>
                   </tr>

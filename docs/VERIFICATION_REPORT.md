@@ -2,7 +2,7 @@
 
 Run 2026-12-04, 21:15–21:42 UTC, on commit `5fd25cf` (origin/main). Two servers were checked:
 - **Live app:** https://tripwire-devnet.vercel.app (Vercel production).
-- **Local app:** http://127.0.0.1:3000 on LAPTOP-U4OK7D3B (WSL2), which also runs the keeper.
+- **Local app:** `http://127.0.0.1:3000` on LAPTOP-U4OK7D3B (WSL2), which also runs the keeper.
 
 Pass 1, with the fixes that followed it, is in git history at `5fd25cf:docs/VERIFICATION_REPORT.md`.
 

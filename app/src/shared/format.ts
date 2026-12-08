@@ -50,9 +50,15 @@ export function timeLeft(secs: bigint): string {
   return `${m}m ${secs % 60n}s`;
 }
 
+/** The on-chain side Down/Up, in the words the site uses: a Drop shield (hedges a long) or a Rise shield. */
+export const sideName = (k: string) => (k === "Down" ? "Drop" : "Rise");
 export const short = (s: string, n = 4) => (s.length > 2 * n + 1 ? `${s.slice(0, n)}…${s.slice(-n)}` : s);
 export const solscanTx = (sig: string) => `https://solscan.io/tx/${sig}?cluster=devnet`;
 export const solscanAccount = (a: string) => `https://solscan.io/account/${a}?cluster=devnet`;
-export const localTime = (unix: bigint | number) =>
-  new Date(Number(unix) * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+/** One time format for the whole site, e.g. "Dec 8, 15:15:39 UTC": the same for every visitor and on server and
+ *  client (no hydration drift), and it matches Solscan and the home page. */
+export const utcTime = (unix: bigint | number, seconds = true) => {
+  const d = new Date(Number(unix) * 1000), iso = d.toISOString();
+  return `${d.toLocaleString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}, ${iso.slice(11, seconds ? 19 : 16)} UTC`;
+};
 export const pctBps = (bps: bigint) => `${bps / 100n}.${(bps % 100n).toString().padStart(2, "0")}%`;

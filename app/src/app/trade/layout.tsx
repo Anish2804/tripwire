@@ -1,0 +1,3 @@
+// Sets this route's browser tab title ("Trade · Tripwire" via the root template); the page itself is a client component.
+export const metadata = { title: "Trade" };
+export default function Layout({ children }: { children: React.ReactNode }) { return children; }

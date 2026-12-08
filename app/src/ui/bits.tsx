@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BreakerState } from "@shared/types";
 import { explainText } from "@shared/errors";
+import { utcTime } from "@shared/format";
 
 export const DISCLAIMER = "Compensates a wick-out with fixed USDC; does not stop liquidation on your perp venue.";
 
@@ -14,7 +15,7 @@ export function ModeBadge({ mode, asOf }: { mode: "LIVE" | "SNAPSHOT"; asOf?: st
   // a buying status next to the breaker badge (e.g. "LIVE" beside "Paused: stale oracle").
   return mode === "LIVE"
     ? <span className="pill border-sub text-sub" title={`Read from devnet${asOf ? ` at ${asOf}` : ""}`}>LIVE DATA</span>
-    : <span className="pill border-warn bg-warnbg text-warn" title={asOf}>SNAPSHOT DATA {asOf ? `· ${new Date(asOf).toLocaleString()}` : ""}</span>;
+    : <span className="pill border-warn bg-warnbg text-warn" title={asOf}>SNAPSHOT DATA {asOf ? `· ${utcTime(Math.floor(Date.parse(asOf) / 1000))}` : ""}</span>;
 }
 
 const BREAKER: Record<BreakerState, [string, string]> = {

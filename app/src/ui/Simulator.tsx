@@ -30,6 +30,8 @@ export function Simulator({ rows, spot }: { rows: SimRow[]; spot: string }) {
   const extreme = BigInt(value) * CENT;
   const touched = down ? extreme <= strike : extreme >= strike;
   const net = touched ? PAYOUT - cost : -cost;
+  // a gain is rounded DOWN (the cost is shown rounded up), so "you pay" + "what-if" always add up to the payout
+  const gain2 = (v: bigint) => fmt6((v / CENT) * CENT, 2);
 
   // chart: x = the extreme price over the range, y = net result (a step at the strike)
   const W = 560, H = 180, P = 28;
@@ -60,7 +62,7 @@ export function Simulator({ rows, spot }: { rows: SimRow[]; spot: string }) {
           <line x1={sx} x2={sx} y1="14" y2={H - 22} stroke="rgb(var(--up))" strokeDasharray="4 3" />
           <text x={sx + (down ? -6 : 6)} y="24" textAnchor={down ? "end" : "start"} className="simlbl" fontSize="12" fill="rgb(var(--up))" fontFamily="ui-monospace, monospace">strike ${fmt6(strike, 2)}</text>
           <path d={path} fill="none" stroke="rgb(var(--ink))" strokeWidth="2" />
-          <text x={down ? P : W - P} y={yWin - 8} textAnchor={down ? "start" : "end"} className="simlbl" fontSize="12" fill="rgb(var(--up))" fontFamily="ui-monospace, monospace">+{fmt6(PAYOUT - cost, 2)}</text>
+          <text x={down ? P : W - P} y={yWin - 8} textAnchor={down ? "start" : "end"} className="simlbl" fontSize="12" fill="rgb(var(--up))" fontFamily="ui-monospace, monospace">+{gain2(PAYOUT - cost)}</text>
           <text x={down ? W - P : P} y={yLose + 18} textAnchor={down ? "end" : "start"} className="simlbl" fontSize="12" fill="rgb(var(--down))" fontFamily="ui-monospace, monospace">−{fmt6Up(cost, 2)}</text>
           <line x1={vx} x2={vx} y1="14" y2={H - 22} stroke="rgb(var(--sub))" />
           <circle cx={vx} cy={touched ? yWin : yLose} r="5" fill={touched ? "rgb(var(--up))" : "rgb(var(--down))"} />
@@ -79,7 +81,7 @@ export function Simulator({ rows, spot }: { rows: SimRow[]; spot: string }) {
           ["You pay now", fmt6Up(cost, 2)],
           ["Pays if touched", fmt6(PAYOUT, 2)],
           ["Maximum loss", `−${fmt6Up(cost, 2)}`],
-          ["This what-if", `${net < 0n ? "−" : "+"}${net < 0n ? fmt6Up(-net, 2) : fmt6(net, 2)}`],
+          ["This what-if", `${net < 0n ? "−" : "+"}${net < 0n ? fmt6Up(-net, 2) : gain2(net)}`],
         ].map(([k, v], i) => (
           <div key={k} className="bg-paper px-5 py-3">
             <dt className="font-mono text-xs uppercase tracking-wider text-sub">{k}</dt>

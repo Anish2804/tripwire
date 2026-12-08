@@ -11,7 +11,7 @@ const PROGRAM_ID = dep.program_id;
 const DESCRIPTION = "A fixed USDC payout if SOL wicks to your level: one-touch protection on SOL/USD, priced and settled by a Solana program against the Pyth price. Compensates a wick-out; does not stop liquidation. Devnet, TEST USDC, unaudited.";
 export const metadata: Metadata = {
   metadataBase: new URL("https://tripwire-devnet.vercel.app"),
-  title: "Tripwire · wick protection for SOL perp traders (devnet)",
+  title: { default: "Tripwire · wick protection for SOL perp traders (devnet)", template: "%s · Tripwire" },
   description: DESCRIPTION,
   openGraph: { type: "website", siteName: "Tripwire", url: "/", title: "Tripwire · wick protection for SOL perp traders", description: DESCRIPTION },
   twitter: { card: "summary_large_image", title: "Tripwire · wick protection for SOL perp traders", description: DESCRIPTION },

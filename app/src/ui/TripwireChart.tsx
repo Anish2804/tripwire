@@ -3,7 +3,7 @@
 // strike line and spot marker move with a CSS transform transition (off under prefers-reduced-motion).
 // Prices are bigint 1e6 everywhere; they become plain numbers only to place pixels. Every label is formatted from
 // the bigint values (CLAUDE.md rule 2).
-import { localTime, pctBps, usd } from "@shared/format";
+import { sideName, utcTime, pctBps, usd } from "@shared/format";
 
 export type PricePoint = { t: number; p: bigint }; // Pyth publish_time (unix s), price 1e6
 
@@ -14,9 +14,9 @@ const END_X = W - PAD_R;
 /** Expiry label for the axis: the time if it is today, otherwise the date (keeps it short on phones). */
 const shortTime = (unix: number) => {
   const d = new Date(unix * 1000);
-  return d.toDateString() === new Date().toDateString()
-    ? d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return d.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)
+    ? `${d.toISOString().slice(11, 16)} UTC`
+    : d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 };
 const px = (x: number) => `${(x / W) * 100}%`;
 /** Vertical placement by transform (box height is the CSS variable --ch): moving labels never counts as layout shift. */
@@ -24,8 +24,9 @@ const ty = (y: number, extra = "") => ({ transform: `translateY(calc(${(y / H).t
 
 function signedPct(from: bigint, to: bigint): string {
   if (from <= 0n) return "";
-  const bps = ((to - from) * 10_000n) / from;
-  return `${bps < 0n ? "−" : "+"}${pctBps(bps < 0n ? -bps : bps)}`;
+  // rounded to the nearest 0.01% exactly like the server's distance_from_spot, so both show the same number
+  const d = to - from, bps = ((d < 0n ? -d : d) * 10_000n + from / 2n) / from;
+  return `${d < 0n ? "−" : "+"}${pctBps(bps)}`;
 }
 
 export function TripwireChart({ points, spot, strike, kind, nowTs, expiryTs, payoutText, purchaseTs, stale = false, idPrefix = "twc" }: {
@@ -56,7 +57,7 @@ export function TripwireChart({ points, spot, strike, kind, nowTs, expiryTs, pay
 
   const desc = [
     `SOL/USD ${usd(spot, 4)} now${stale ? " (price is stale)" : ""}.`,
-    strike !== null ? `A ${kind} shield pays${payoutText ? ` ${payoutText}` : ""} if SOL touches ${usd(strike)} (${dist} from now)${expiryTs ? ` before ${localTime(expiryTs)}` : ""}.` : "No strike selected.",
+    strike !== null ? `A ${sideName(kind)} shield pays${payoutText ? ` ${payoutText}` : ""} if SOL touches ${usd(strike)} (${dist} from now)${expiryTs ? ` before ${utcTime(expiryTs)}` : ""}.` : "No strike selected.",
     points.length > 1 ? `${points.length} Pyth prices recorded over the last ${minutes} min, between ${usd(lo + pad, 2)} and ${usd(hi - pad, 2)}.` : "Collecting prices: one point per data refresh.",
   ].join(" ");
 

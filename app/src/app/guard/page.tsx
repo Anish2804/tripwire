@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useConnectWallet, useConnection, useWallet } from "@ui/wallet";
-import { localTime, parseUnits6, pctBps, short, solscanAccount, solscanTx, tusdc, usd } from "@shared/format";
+import { utcTime, parseUnits6, pctBps, short, solscanAccount, solscanTx, tusdc, usd } from "@shared/format";
 import { api, Disclaimer, ErrorBox, ManualBadge, usePoll } from "@ui/bits";
 import { buildSignSend } from "@ui/sign";
 import { TxSteps, useTxSteps } from "@ui/TxSteps";
@@ -24,7 +24,7 @@ interface Mine {
   token: null | { address: string; balance: string; delegate: string | null; delegated_amount: string; delegate_is_tripwire: boolean };
 }
 
-const HORIZONS = [["3600", "1h"], ["28800", "8h"], ["86400", "24h"]] as const;
+const HORIZONS = [["3600", "1h"], ["28800", "Sleep 8h"], ["86400", "24h"]] as const;
 const LIFETIMES = [["86400", "1 day"], ["604800", "7 days"]] as const;
 
 function Outcome({ err, done }: { err: { error: string; message: string } | null; done: { what: string; signature: string } | null }) {
@@ -122,7 +122,7 @@ export default function GuardPage() {
                 <dt className="text-sub">Buys when SOL is within</dt><dd className="num">{pctBps(BigInt(rule.trigger_distance_bps))} of liquidation</dd>
                 <dt className="text-sub">Payout / max cost</dt><dd className="num">{tusdc(BigInt(rule.payout))} / <Cost v={BigInt(rule.max_total_cost)} /></dd>
                 <dt className="text-sub">Shield must last at least</dt><dd className="num">{rule.min_horizon_secs / 3600} h</dd>
-                <dt className="text-sub">Rule ends</dt><dd>{localTime(BigInt(rule.expiry_ts))}</dd>
+                <dt className="text-sub">Rule ends</dt><dd>{utcTime(BigInt(rule.expiry_ts))}</dd>
                 <dt className="text-sub">Agent (only it can buy)</dt><dd className="num"><a href={solscanAccount(rule.agent)} target="_blank" rel="noreferrer">{short(rule.agent, 6)}</a>{rule.agent === mine.agent_default ? " · Tripwire keeper" : ""}</dd>
                 <dt className="text-sub">TEST USDC approval</dt><dd className="num">{mine.token?.delegate_is_tripwire ? `${tusdc(BigInt(mine.token.delegated_amount), 4)} to Tripwire` : "none"}</dd>
               </dl>
@@ -155,7 +155,7 @@ export default function GuardPage() {
             <div className="grid grid-cols-2 gap-2">
               {(["long", "short"] as const).map((k) => (
                 <button key={k} onClick={() => setSide(k)} className={`btn border ${side === k ? "border-ink bg-ink text-paper" : "border-edge bg-paper"}`}>
-                  {k === "long" ? "Long (buys a Down shield)" : "Short (buys an Up shield)"}
+                  {k === "long" ? "Long (buys a Drop shield)" : "Short (buys a Rise shield)"}
                 </button>
               ))}
             </div>
@@ -216,7 +216,7 @@ export default function GuardPage() {
               {e ? (
                 <>
                   <p className="text-sm leading-6">
-                    If SOL were at {usd(BigInt(est.evaluated_at_1e6), 4)} right now, the cheapest shield it could buy pays <b className="num">{tusdc(payout ?? 0n)}</b> if SOL touches <b className="num">{usd(BigInt(e.strike_1e6), 4)}</b> before {localTime(BigInt(e.expiry_ts))}, for about <Cost v={BigInt(e.total)} bold />.
+                    If SOL were at {usd(BigInt(est.evaluated_at_1e6), 4)} right now, the cheapest shield it could buy pays <b className="num">{tusdc(payout ?? 0n)}</b> if SOL touches <b className="num">{usd(BigInt(e.strike_1e6), 4)}</b> before {utcTime(BigInt(e.expiry_ts))}, for about <Cost v={BigInt(e.total)} bold />.
                   </p>
                   {!e.within_max_cost ? <p className="text-xs font-semibold text-warn">That is above your max total cost, so Autopilot would not buy at this price.</p> : null}
                 </>

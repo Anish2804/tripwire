@@ -647,8 +647,8 @@ docs/PERF_REPORT.md.
 ## D117: Read the trader's Phoenix position; basis-adjusted strike (Dec 6)
 - Why: the second rating named "Phoenix is display-only; Autopilot relies on a typed liquidation price" and "basis
   risk" as the two product gaps a perp trader would hit first.
-- Source (official docs, then checked on live responses 2026-12-06): `GET https://perp-api.phoenix.trade/v1/trader/
-  state/{authority}` (public, `security: []`): `snapshot.subaccounts[].positions[]` with `symbol`,
+- Source (official docs, then checked on live responses 2026-12-06):
+  `GET https://perp-api.phoenix.trade/v1/trader/state/{authority}` (public, `security: []`): `snapshot.subaccounts[].positions[]` with `symbol`,
   `basePositionLots` (signed decimal string), `entryPriceUsd`; `margin.positions[symbol].liquidationPrice
   { value, decimals }` (value -1 = no boundary). Lot size from `GET /v1/view/exchange/market/SOL`
   (`baseLotsDecimals`). Live accounts found through `GET /v1/trades/SOL/fills` plus the fee payer of each fill's

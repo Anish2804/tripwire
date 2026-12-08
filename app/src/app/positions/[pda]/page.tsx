@@ -1,7 +1,7 @@
 "use client";
 // Proof explorer (ADDENDUM A5): everything needed to check a position by hand, read from devnet.
 import Link from "next/link";
-import { localTime, short, solscanAccount, tusdc, usd } from "@shared/format";
+import { sideName, utcTime, short, solscanAccount, tusdc, usd } from "@shared/format";
 import { Disclaimer, ErrorBox, usePoll } from "@ui/bits";
 
 interface TxRef { signature: string; block_time: number | null; fee_payer: string; fee_payer_label: string; explorer: string }
@@ -47,7 +47,7 @@ function Timeline({ p }: { p: Proof }) {
   const touched = p.evidence?.touch.holds ?? null;
   const verdict = pub === null
     ? (p.position.status === "Active"
-        ? { tone: "text-sub", text: `No trigger yet. A Pyth price published after ${localTime(buy)} and at or before ${localTime(exp)} that touches the strike can trigger it until ${localTime(end)}.` }
+        ? { tone: "text-sub", text: `No trigger yet. A Pyth price published after ${utcTime(buy)} and at or before ${utcTime(exp)} that touches the strike can trigger it until ${utcTime(end)}.` }
         : { tone: "text-sub", text: "No oracle evidence was accepted for this position." })
     : inside && touched
       ? { tone: "text-up", text: `Accepted: the price was published ${pub - buy} s after the purchase and ${exp - pub} s before expiry, and it touched the strike.` }
@@ -66,7 +66,7 @@ function Timeline({ p }: { p: Proof }) {
       </div>
       <ul aria-hidden="true" className="grid gap-1 text-xs text-sub sm:grid-cols-2">
         {[...marks].sort((a, b) => a[0] - b[0]).map(([t, label, c]) => (
-          <li key={label}><span className={`mr-1 inline-block h-2.5 w-0.5 align-middle ${c}`} />{label}: <span className="num text-ink">{localTime(t)}</span> <span className="num">({t})</span></li>
+          <li key={label}><span className={`mr-1 inline-block h-2.5 w-0.5 align-middle ${c}`} />{label}: <span className="num text-ink">{utcTime(t)}</span> <span className="num">({t})</span></li>
         ))}
         <li><span className="mr-1 inline-block h-2 w-3 rounded-sm bg-upbg align-middle" />window: purchase_ts &lt; publish_time ≤ expiry_ts</li>
       </ul>
@@ -101,10 +101,10 @@ export default function ProofExplorer({ params }: { params: { pda: string } }) {
         <dl>
           <Row k="Position PDA"><a href={p.position.explorer} target="_blank" rel="noreferrer">{p.position.address}</a></Row>
           <Row k="Owner"><a href={solscanAccount(p.position.owner)} target="_blank" rel="noreferrer">{short(p.position.owner, 6)}</a> · {p.position.owner_label}</Row>
-          <Row k="Series"><span className={p.series.kind === "Down" ? "text-down" : "text-up"}>{p.series.kind}</span> · strike {usd(BigInt(p.series.strike_1e6), 4)} · <a href={p.series.explorer} target="_blank" rel="noreferrer">{short(p.series.address, 6)}</a></Row>
-          <Row k="Payout / paid">{tusdc(BigInt(p.position.payout))} / {tusdc(BigInt(p.position.premium_paid) + BigInt(p.position.fee_paid), 6)}</Row>
-          <Row k="purchase_ts">{p.position.purchase_ts} ({localTime(BigInt(p.position.purchase_ts))})</Row>
-          <Row k="expiry_ts">{p.series.expiry_ts} ({localTime(BigInt(p.series.expiry_ts))}) · trigger accepted until expiry + {p.grace_secs / 60} min with an in-window price</Row>
+          <Row k="Series"><span className={p.series.kind === "Down" ? "text-down" : "text-up"}>{sideName(p.series.kind)}</span> · strike {usd(BigInt(p.series.strike_1e6), 4)} · <a href={p.series.explorer} target="_blank" rel="noreferrer">{short(p.series.address, 6)}</a></Row>
+          <Row k="Payout / cost paid">{tusdc(BigInt(p.position.payout))} / {tusdc(BigInt(p.position.premium_paid) + BigInt(p.position.fee_paid), 6)}</Row>
+          <Row k="purchase_ts">{p.position.purchase_ts} ({utcTime(BigInt(p.position.purchase_ts))})</Row>
+          <Row k="expiry_ts">{p.series.expiry_ts} ({utcTime(BigInt(p.series.expiry_ts))}) · trigger accepted until expiry + {p.grace_secs / 60} min with an in-window price</Row>
           <Row k="Status">{p.position.status}</Row>
           {p.autopilot ? <Row k="Bought by Autopilot">rule <a href={solscanAccount(p.autopilot.rule)} target="_blank" rel="noreferrer">{short(p.autopilot.rule, 6)}</a> · agent {p.autopilot.agent_label} · cost pulled from the owner via their approval; the agent never owns the position</Row> : null}
         </dl>
@@ -119,7 +119,7 @@ export default function ProofExplorer({ params }: { params: { pda: string } }) {
             <Row k="Source">{e.source}</Row>
             <Row k="Price">{oracleNum(e.price, e.expo)} (raw {e.price}, expo {e.expo})</Row>
             <Row k="Confidence">± {oracleNum(e.conf, e.expo)} · limit {e.confidence.max_bps / 100}% of price · <Check ok={e.confidence.holds} /></Row>
-            <Row k="publish_time">{e.publish_time} ({localTime(BigInt(e.publish_time))})</Row>
+            <Row k="publish_time">{e.publish_time} ({utcTime(BigInt(e.publish_time))})</Row>
             <Row k="Window">purchase_ts {e.window.purchase_ts} &lt; publish_time {e.publish_time} ≤ expiry_ts {e.window.expiry_ts} · <Check ok={e.window.inside} /></Row>
             <Row k="Touch">{e.touch.rule}: {oracleNum(e.price, e.expo)} vs strike {usd(BigInt(p.series.strike_1e6), 4)} · <Check ok={e.touch.holds} /></Row>
           </dl>
@@ -130,7 +130,7 @@ export default function ProofExplorer({ params }: { params: { pda: string } }) {
         <h2 className="font-bold">Transactions</h2>
         <dl>
           {txs.map(([k, t]) => (
-            <Row key={k} k={k}>{t ? <><a href={t.explorer} target="_blank" rel="noreferrer">{short(t.signature, 10)}</a> · signed by {t.fee_payer_label}{t.block_time ? ` · ${localTime(t.block_time)}` : ""}</> : <span className="text-sub">none</span>}</Row>
+            <Row key={k} k={k}>{t ? <><a href={t.explorer} target="_blank" rel="noreferrer">{short(t.signature, 10)}</a> · signed by {t.fee_payer_label}{t.block_time ? ` · ${utcTime(t.block_time)}` : ""}</> : <span className="text-sub">none</span>}</Row>
           ))}
         </dl>
         <p className="mt-2 text-xs text-sub">Program {p.program}. Read live from devnet; every value can be checked on Solscan.</p>

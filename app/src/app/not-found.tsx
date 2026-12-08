@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Page not found · Tripwire" };
+export const metadata = { title: "Page not found" }; // the root template adds " · Tripwire"
 
 export default function NotFound() {
   return (

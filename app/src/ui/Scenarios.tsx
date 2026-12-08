@@ -3,7 +3,7 @@
 // position (D117: mainnet, read-only), in which case Phoenix's own liquidation price replaces the leverage estimate.
 // bigint, 1e6 fixed point. Estimates: ignore fees, funding and maintenance margin.
 import { memo, useState } from "react";
-import { parseUnits6, usd, usdOutcome } from "@shared/format";
+import { parseUnits6, sideName, usd, usdOutcome } from "@shared/format";
 import { ManualBadge } from "./bits";
 import { PhoenixImport, plain, type PhoenixPos } from "./PhoenixImport";
 
@@ -91,7 +91,7 @@ export const Scenarios = memo(function Scenarios({ kind, strike, payout, cost, o
           </p>
         )}
         {(long && kind === "Up") || (!long && kind === "Down") ? (
-          <p className="mt-2 text-xs font-semibold text-warn">A {kind} shield pays when SOL {kind === "Down" ? "falls" : "rises"} to the strike; it does not hedge a {side} position.</p>
+          <p className="mt-2 text-xs font-semibold text-warn">A {sideName(kind)} shield pays when SOL {kind === "Down" ? "falls" : "rises"} to the strike; it does not hedge a {side} position.</p>
         ) : null}
       </>
     );

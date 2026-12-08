@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useConnectWallet, usePrepareWallet, useWallet } from "@ui/wallet";
 import type { Markets, Quote, SeriesRow } from "@shared/types";
 import { SHORT } from "@shared/errors";
-import { fmt6, localTime, parseUnits6, pctBps, solscanTx, tusdc, tusdcUp, usd } from "@shared/format";
+import { fmt6, utcTime, parseUnits6, pctBps, solscanTx, tusdc, tusdcUp, usd } from "@shared/format";
 import { Cost, ExplorerLink, InlineStatus, Skeleton } from "@ui/kit";
 import { TripwireChart } from "@ui/TripwireChart";
 import { usePriceHistory } from "@ui/priceHistory";
@@ -250,22 +250,22 @@ export default function TradePage() {
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className="text-xl font-bold">SOL/USD</h1>
           <span className={`text-2xl font-bold num ${stale ? "text-sub" : ""}`}>{usd(spot, 4)}</span>
-          <span className="text-xs text-sub">Pyth · {m.mode === "SNAPSHOT" ? `saved snapshot, published ${localTime(BigInt(m.oracle.publish_time))}` : `published ${m.oracle.age_seconds}s ago`}{m.oracle.fully_verified ? " · fully verified" : ""}</span>
+          <span className="text-xs text-sub">Pyth · {m.mode === "SNAPSHOT" ? `saved snapshot, published ${utcTime(BigInt(m.oracle.publish_time))}` : `published ${m.oracle.age_seconds}s ago`}{m.oracle.fully_verified ? " · fully verified" : ""}</span>
           <div className="ml-auto flex flex-wrap gap-2"><ModeBadge mode={m.mode} asOf={m.as_of} /><BreakerBadge state={m.breaker.state} /></div>
         </div>
         {stale ? (
-          <div className="mt-2"><InlineStatus tone="warn">{m.breaker.message} Price shown was published {localTime(BigInt(m.oracle.publish_time))}.{feedNote ? ` ${feedNote}` : ""}</InlineStatus></div>
+          <div className="mt-2"><InlineStatus tone="warn">{m.breaker.message} Price shown was published {utcTime(BigInt(m.oracle.publish_time))}.{feedNote ? ` ${feedNote}` : ""}</InlineStatus></div>
         ) : null}
         <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-          <div><div className="label">Volatility (sigma)</div><div className="num" title={m.market.sigma_source}>{m.market.sigma_bps / 100}% a year · {m.market.sigma_kind === "realised" && m.market.sigma_set_at ? `measured, set ${localTime(BigInt(Math.floor(Date.parse(m.market.sigma_set_at) / 1000)))}` : "fixed default"}</div></div>
+          <div><div className="label">Volatility (sigma)</div><div className="num" title={m.market.sigma_source}>{m.market.sigma_bps / 100}% a year · {m.market.sigma_kind === "realised" && m.market.sigma_set_at ? `measured, set ${utcTime(BigInt(Math.floor(Date.parse(m.market.sigma_set_at) / 1000)))}` : "fixed default"}</div></div>
           <div>
             <div className="label">Vault utilisation</div>
             <div className="mt-1 h-2 w-full rounded bg-wash" role="img" aria-label={`Vault utilisation ${m.vault.utilisation} of a ${m.vault.max_utilisation} cap`}>
               <div className="h-2 rounded bg-ink" style={{ width: `${Math.min(100, Number(util) / 80)}%` }} />
             </div>
-            <div className="num text-xs text-sub">{m.vault.utilisation} of {m.vault.max_utilisation} cap · {m.vault.locked.display} locked</div>
+            <div className="num text-xs text-sub">{m.vault.utilisation} of {m.vault.max_utilisation} cap · <span title={tusdc(BigInt(m.vault.locked.base_units), 6)}>{tusdc(BigInt(m.vault.locked.base_units))}</span> locked</div>
           </div>
-          <div><div className="label">Vault</div><div className="num">{m.vault.balance.display}</div></div>
+          <div><div className="label">Vault</div><div className="num" title={tusdc(BigInt(m.vault.balance.base_units), 6)}>{tusdc(BigInt(m.vault.balance.base_units))}</div></div>
         </div>
         <PhoenixLine />
       </section>
@@ -298,7 +298,7 @@ export default function TradePage() {
                   className={`btn whitespace-nowrap border px-1 ${tier === t ? "border-ink bg-ink text-paper" : "border-edge bg-paper"}`}>{label}</button>
               ))}
             </div>
-            <p className="mt-1 min-h-[1.25rem] text-xs text-sub">{expiry !== null ? <>Ends {localTime(expiry)} · in <Countdown to={Number(expiry)} /></> : " "}</p>
+            <p className="mt-1 min-h-[1.25rem] text-xs text-sub">{expiry !== null ? <>Ends {utcTime(expiry)} · in <Countdown to={Number(expiry)} /></> : " "}</p>
           </div>
 
           <div>
@@ -354,7 +354,7 @@ export default function TradePage() {
                 {!quote.buyable && quote.refusal ? <ErrorBox error={quote.refusal} /> : null}
                 {buyable && expiry !== null ? (
                   <p className="text-sm leading-6">
-                    If SOL touches <b className="num">{usd(strike)}</b> before <b>{localTime(expiry)}</b>, you can claim <b className="num">{tusdc(BigInt(quote.payout.base_units))}</b>.
+                    If SOL touches <b className="num">{usd(strike)}</b> before <b>{utcTime(expiry)}</b>, you can claim <b className="num">{tusdc(BigInt(quote.payout.base_units))}</b>.
                     You pay <Cost v={total!} bold /> now (at most <Cost v={maxCost!} /> if the price moves before you sign); if it never touches, that is what you lose.
                     It does not stop liquidation on your perp venue. It pays on the Pyth SOL/USD price.
                   </p>
