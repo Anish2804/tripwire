@@ -113,7 +113,6 @@ details.faq[open]::details-content { height: auto; }
 :root { interpolate-size: allow-keywords; }
 details.faq summary span[aria-hidden] { transition: transform 0.25s ease; }
 
-@property --n { syntax: "<integer>"; inherits: false; initial-value: 0; }
 @supports (animation-timeline: view()) {
   /* rise into place as the element enters the viewport */
   .sr { animation: sr-in linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
@@ -134,18 +133,13 @@ details.faq summary span[aria-hidden] { transition: transform 0.25s ease; }
     animation: ink linear both; animation-timeline: view(); animation-range: entry 40% cover 45%; }
   @keyframes ink { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
-  /* live counts: count up from 0 while the number enters; the real number stays in the DOM for everything else */
-  .count { counter-reset: n var(--n); animation: count linear both; animation-timeline: view(); animation-range: entry 10% cover 40%; }
-  .count::after { content: counter(n); }
-  .count > .count-v { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  @keyframes count { from { --n: 0; } to { --n: var(--to); } }
+  /* live counts are NOT animated (D124): a scroll-linked count-up showed a partial value (0, or 8 of 10) until the
+     cell was 40% up the screen, i.e. a wrong number on screen. The real number is always shown as it is. */
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shine::after, .marquee-track, .sr, .sr-l, .stagger > *, .ink, .count { animation: none !important; }
+  .shine::after, .marquee-track, .sr, .sr-l, .stagger > *, .ink { animation: none !important; }
   .ink { color: inherit; background: none; }
-  .count::after { content: none; }
-  .count > .count-v { position: static; width: auto; height: auto; clip: auto; }
   .marquee-track > :last-child { display: none; }
   .roll > span, .lift, .nudge, .uline { transition: none; }
 }

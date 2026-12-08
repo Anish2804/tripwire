@@ -74,7 +74,8 @@ const Roll = ({ children }: { children: string }) => (
 );
 
 /** A live count that counts up as it scrolls into view (CSS). The real number stays in the DOM. */
-const Count = ({ v }: { v: number }) => <span className="count relative" style={{ "--to": v } as React.CSSProperties}><span className="count-v" data-clip-ok="">{v}</span></span>;
+// live counts: the real number, never animated (D124)
+const Count = ({ v }: { v: number }) => <span>{v}</span>;
 
 const COMPARE = [
                 ["Cost known before the wick", "No, fills at the wick price", "Yes, capital locked up", "Your sleep", "Yes, the premium"],

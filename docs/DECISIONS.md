@@ -738,3 +738,10 @@ docs/PERF_REPORT.md.
   (2jBUoPYa…), and first appeared between 10:23 and 10:54 UTC. None of their keys exist on the project machine.
   Chain data cannot show who holds a wallet; the author confirmed the 10 wallets belong to 10 different people the
   author sent the link to. README and the submission text quote the counter's number as a minimum ("10+", "23+").
+
+## D124: live counts are no longer animated (2026-12-08)
+- Bug seen on a phone: the home page showed **0 outside wallets / 0 shields** (and 8 / 18 on a desktop) while the
+  chain read 10 / 23. Cause: the live numbers counted up from 0 with a scroll-linked CSS animation
+  (`animation-timeline: view()`, range `entry 10% cover 40%`), so a cell low on the screen showed a partial value.
+- Fix: the animation is removed; each count renders the real number as plain text. Checked on a local production
+  build at 390 px and 1440 px, at five scroll positions each: every cell showed the API's numbers.
