@@ -28,6 +28,7 @@ function hermesNote(h: TriggerResp["attempts"][number] | undefined): string {
 const PROJECT_WALLETS: Record<string, string> = {
   [dep.farm_keeper_test_wallet]: "keeper test wallet", [dep.ui_test_wallet]: "UI test wallet (project)",
   [dep.author_wallet]: "author's wallet (project)",
+  ...Object.fromEntries(dep.e2e_test_wallets.map((w) => [w, "E2E test wallet (project)"])),
 };
 
 const STATUS_CLS: Record<string, string> = {

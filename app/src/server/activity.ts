@@ -44,6 +44,12 @@ export async function ledger() {
     const active = all.filter((p) => p.status === "Active");
     const triggered = all.filter((p) => p.status === "Triggered");
     const lockedExpected = [...active, ...triggered].reduce((a, p) => a + p.payout, 0n);
+    // Outside wallets: owners of Position accounts that are not one of the project's own wallets (admin, keeper,
+    // touch-farm, faucet, UI test wallet, the author's wallet). Read from chain, so the count cannot be set by hand.
+    const project = new Set(Object.keys(knownWallets()));
+    const byOwner = new Map<string, number>();
+    for (const p of all) { const o = p.owner.toBase58(); if (!project.has(o)) byOwner.set(o, (byOwner.get(o) ?? 0) + 1); }
+    const outside = [...byOwner].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([owner, positions]) => ({ owner, positions }));
     const invariants = [
       { id: "I1", rule: "vault TEST USDC balance >= locked collateral", holds: st.vaultBalance >= st.vault.locked_usdc,
         detail: `${st.vaultBalance} >= ${st.vault.locked_usdc}` },
@@ -60,6 +66,7 @@ export async function ledger() {
       as_of: new Date().toISOString(), program: c.PROGRAM_ID.toBase58(), invariants,
       positions: { total: all.length, active: active.length, triggered: triggered.length,
         claimed: all.filter((p) => p.status === "Claimed").length, expired: all.filter((p) => p.status === "Expired").length },
+      outside: { wallets: outside.length, positions: outside.reduce((a, o) => a + o.positions, 0), owners: outside },
     };
   });
   return value;

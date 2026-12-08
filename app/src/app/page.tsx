@@ -285,12 +285,14 @@ export default async function Home() {
       {led ? (
         <Row id="live" kicker="Live from devnet" lead="Every shield is funded" tail="before you click." flush
           lede="When you buy, the program locks the full payout in the vault. These counts are read from every position account on chain.">
-          <dl className="cells stagger grid-cols-2 sm:grid-cols-4">
+          <dl className="cells stagger grid-cols-2 sm:grid-cols-3">
             {[
-              [<Count key="t" v={led.positions.total} />, "shields bought"],
+              [<Count key="t" v={led.positions.total} />, "shields bought in total"],
               [<Count key="p" v={paidOut!} />, "touched, payout earned"],
               [<Count key="e" v={led.positions.expired} />, "expired untouched"],
               [<><Count v={invHold!} />/{invChecked}</>, "solvency checks holding now"],
+              [<Count key="w" v={led.outside.wallets} />, "outside wallets (not ours)"],
+              [<Count key="o" v={led.outside.positions} />, "shields they bought"],
             ].map(([v, k]) => (
               <div key={String(k)} className="cell py-10 text-center"><dt className="sr-only">{k}</dt><dd><span className="block font-display text-5xl font-medium tabular-nums tracking-tight">{v}</span><span className="mt-2 block text-sm text-sub">{k}</span></dd></div>
             ))}
@@ -320,7 +322,9 @@ export default async function Home() {
               </div>
             );
           })() : null}
-          <p className="px-4 py-4 text-center text-xs text-sub sm:px-8">Read {led.as_of.slice(11, 16)} UTC. Most shields so far were bought by the project&apos;s own test wallets (the touch-farm bot alone bought over 100); this site claims no outside users. The checks: vault ≥ locked collateral, locked = sum of open payouts, open count matches, Autopilot agent holds nothing (<Link href="/proof">details</Link>).</p>
+          <p className="px-4 py-4 text-center text-xs text-sub sm:px-8">Read {led.as_of.slice(11, 16)} UTC. {led.outside.wallets === 0
+            ? "Every shield so far was bought by the project's own wallets (the touch-farm bot alone bought over 100); no outside wallets yet."
+            : `Outside wallets are owners of shields that are not one of the project's own wallets, counted from chain (list on /proof). The rest were bought by the project's own wallets, mostly the touch-farm bot.`} The checks: vault ≥ locked collateral, locked = sum of open payouts, open count matches, Autopilot agent holds nothing (<Link href="/proof">details</Link>).</p>
         </Row>
       ) : null}
 

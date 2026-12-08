@@ -16,6 +16,7 @@ interface Ledger {
   as_of: string; program: string;
   invariants: { id: string; rule: string; holds: boolean | null; detail: string }[];
   positions: Record<string, number>;
+  outside: { wallets: number; positions: number; owners: { owner: string; positions: number }[] };
 }
 interface Rows {
   as_of: string; missing?: number;
@@ -149,6 +150,16 @@ export default function ProofPage() {
         {/* two lines reserved on phones (the counts wrap there) so the ledger arriving does not move the cards below */}
         {!a ? <p className="min-h-[3rem] text-sub sm:min-h-0">Positions on chain: reading devnet…</p> : null}
         {a ? <p className="min-h-[3rem] text-sub sm:min-h-0">Positions on chain: {a.positions.total} ({a.positions.active} active, {a.positions.triggered} triggered, {a.positions.claimed} claimed, {a.positions.expired} expired)</p> : null}
+        {a ? (
+          <div className="mt-2">
+            <p>Outside wallets (owners that are not a project wallet): <b className="num">{a.outside.wallets}</b>, with <b className="num">{a.outside.positions}</b> shield{a.outside.positions === 1 ? "" : "s"}.</p>
+            {a.outside.owners.length ? (
+              <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                {a.outside.owners.map((o) => <li key={o.owner}><Link className="num" href={`/positions?owner=${o.owner}`}>{short(o.owner)}</Link> <span className="text-sub">×{o.positions}</span></li>)}
+              </ul>
+            ) : <p className="text-xs text-sub">None yet: every position so far belongs to a project wallet.</p>}
+          </div>
+        ) : null}
       </section>
 
       <section className="card">
