@@ -1,9 +1,9 @@
 # Submission draft: Tripwire
 
 Track: Perps and Prediction Markets. Every fact below is backed by a file, a test or a devnet signature in this
-repo. The links stay as placeholders until submission.
+repo.
 
-**Links:** live app https://tripwire-devnet.vercel.app · repo https://github.com/Anish2804/tripwire · pitch video [PITCH VIDEO LINK] · technical video [TECH VIDEO LINK] · program on Solscan https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet
+**Links:** live app https://tripwire-devnet.vercel.app · repo https://github.com/Anish2804/tripwire · demo video (3:34) https://drive.google.com/file/d/1xfjMDROtHjneqQOc7jdFLupRDAGiuQaG/view · technical video (4:19) https://drive.google.com/file/d/1Umw2VkR-3vz7sV2IyVaT6QF93bYXOnS4/view · program on Solscan https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet
 
 ## Name and tagline
 

@@ -10,9 +10,9 @@ Compensates a wick-out with fixed USDC; does not stop liquidation on your perp v
 
 **[Open the live app →](https://tripwire-devnet.vercel.app)** · **[Proof explorer →](https://tripwire-devnet.vercel.app/proof)** · Submission for the Solana "Perps and Prediction Markets" hackathon.
 
-| 🎬 Pitch video (2 min) | 🛠 Technical walkthrough |
+| 🎬 Demo video (3:34) | 🛠 Technical walkthrough (4:19) |
 |---|---|
-| _link added before submission_ | _link added before submission_ |
+| [Watch on Google Drive](https://drive.google.com/file/d/1xfjMDROtHjneqQOc7jdFLupRDAGiuQaG/view) | [Watch on Google Drive](https://drive.google.com/file/d/1Umw2VkR-3vz7sV2IyVaT6QF93bYXOnS4/view) |
 
 Devnet only · TEST USDC has no value · unaudited · MIT licensed.
 Live app: **https://tripwire-devnet.vercel.app** · Program `TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif` (devnet,

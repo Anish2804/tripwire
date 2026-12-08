@@ -18,7 +18,10 @@ export const revalidate = 60;
 
 const REPO = "https://github.com/Anish2804/tripwire";
 // Real, uploaded video URLs only. Empty = the Videos cell is not shown (no placeholder links).
-const VIDEOS: ReadonlyArray<readonly [string, string]> = [];
+const VIDEOS: ReadonlyArray<readonly [string, string]> = [
+  ["Demo video (3:34)", "https://drive.google.com/file/d/1xfjMDROtHjneqQOc7jdFLupRDAGiuQaG/view"],
+  ["Technical walkthrough (4:19)", "https://drive.google.com/file/d/1Umw2VkR-3vz7sV2IyVaT6QF93bYXOnS4/view"],
+];
 const opt = async <T,>(p: Promise<T>): Promise<T | null> => { try { return await p; } catch { return null; } };
 
 async function load() {
