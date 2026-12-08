@@ -678,3 +678,44 @@ docs/PERF_REPORT.md.
   and it is still bounded by the program (cannot touch locked collateral or block trigger/claim/expire).
 - Honest limit: both members are the author's, so this stops a single stolen key, not the author. Any program fix
   from now on needs a Squads proposal approved from the Phantom wallet too; none is planned (freeze).
+
+## D119: Live-site audit fixes: picked row opens on /trade, author wallet label, one row per transaction (Dec 8)
+- Why: a full audit of the live site (every route, 36 responsive views, 477 links, axe, the controls clicked in
+  a browser) found three things a judge would notice.
+- Home "Live terms" rows and the wick slider's "Buy it on /trade" link went to plain `/trade`, which always
+  opened on the default strike: clicking "Rise $62.27" showed "Drop to $57.53". They now link to
+  `/trade?series=<address>`; the trade page opens on that series' expiry, side and strike, or says the shield is
+  no longer listed (its batch rolled over) and opens the default.
+- The author's own Phantom (Squads member 2) bought during the demo recording and was shown as "user wallet" on
+  /proof, while the site says it claims no outside users. It is now `author_wallet` in `deployments/devnet.json`
+  and labelled "author's wallet (project)".
+- /proof "Latest program transactions" showed one row per event, so a keeper transaction that creates 4–6 series
+  looked like the same signature repeated. Rows are now grouped per transaction and action ("create_series ×4"),
+  with a proof link for each position ("proof 1 · proof 2").
+- Commit 1957853; `scripts/verify.sh` VERIFY OK (79 Rust tests passed, 0 failed); checked on the live site.
+
+## D120: Cosmetic fixes from the same audit (Dec 8)
+- One time format everywhere, in UTC ("Dec 8, 15:15:39 UTC", `utcTime` in `shared/format.ts`): before, /trade,
+  /positions and /guard showed the browser's local time with no zone and /proof used `toLocaleString`.
+- /trade vault and locked amounts with thousands separators and 2 decimals (full precision on hover).
+- Position proof "Payout / paid" → "Payout / cost paid" (it read as a partial payout); series shown as Drop/Rise.
+- Down/Up → Drop/Rise in every user-facing label (`sideName`); Autopilot "8h" → "Sleep 8h". Autopilot keeps no 7d
+  option on purpose: it is a minimum ("shield must last at least"), so 24h already allows 7d shields.
+- Wick slider: gains rounded down (costs are rounded up), so "you pay" + "what-if" add up to the payout.
+- Chart distance rounded to the nearest 0.01% like the server, so it equals the strike's "% away".
+- A tab title per page ("Trade · Tripwire", …); the 404 title no longer repeats the suffix.
+- Commit a0c3492; VERIFY OK; checked on the live site with the browser set to Asia/Kolkata and America/New_York.
+
+## D121: Live "outside wallets" counter; end-to-end test wallets are project wallets (Dec 8)
+- Why: the author plans to ask people to try the app after submitting, and the user asked for the submission to
+  claim "10+ users" before any existed. That would be fake data (CLAUDE.md rule 1) and anyone can check owners on
+  chain, so the count is computed instead: distinct owners of Position accounts that are not a project wallet
+  (`server/wallets.ts`, from `deployments/devnet.json`), and the positions they own. Home shows it in the live
+  numbers; /proof lists every outside wallet with a link to its positions.
+- Found while building it: the 11 fresh wallets created by the project's own end-to-end runs
+  (docs/E2E_REPORT.md, docs/e2e/*.jsonl) were not in the deployment record, so they were shown as "user wallet"
+  and the first count read 10 outside wallets. They are project wallets: now `e2e_test_wallets`, labelled
+  "E2E test wallet (project)". The true count on 2026-12-08 09:11 UTC: 0 outside wallets, 209 positions.
+- Rule from now on: any wallet the project creates must be added to `deployments/devnet.json` before it buys,
+  or it would be counted as an outside wallet (RUNBOOK).
+- Commit 8b500b8; VERIFY OK (79 Rust tests passed, 0 failed); live counter read from the deployed site.

@@ -1,79 +1,71 @@
-# Submission draft: Tripwire
+# Submission: Tripwire
 
-Track: Perps and Prediction Markets. Every fact below is backed by a file, a test or a devnet signature in this
-repo.
+Track: Perps and Prediction Markets. This is the text submitted on hackathons.solana.com (2026-12-08). Every fact
+is backed by a file, a test, a devnet signature or a live chain read in this repo. Numbers that grow (shields
+bought, outside wallets) are stated as minimums or point to the live count, so they stay true during judging.
 
-**Links:** live app https://tripwire-devnet.vercel.app · repo https://github.com/Anish2804/tripwire · demo video (3:34) https://drive.google.com/file/d/1xfjMDROtHjneqQOc7jdFLupRDAGiuQaG/view · technical video (4:19) https://drive.google.com/file/d/1Umw2VkR-3vz7sV2IyVaT6QF93bYXOnS4/view · program on Solscan https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet
+**Project name:** Tripwire
 
-## Name and tagline
+## Short description (280/280)
 
-**Tripwire.** Wick protection for SOL perp traders: a fixed USDC payout if SOL/USD touches your level.
+A wick can take your perp. Tripwire pays you back: pick a SOL level and expiry, pay once, and if a verified Pyth price touches it, claim a fixed USDC payout. Priced, collateralised and settled by a Solana program. Live on devnet. Compensates a wick-out; does not stop liquidation.
 
-## Problem
+## Full description (Markdown, 4375/5000)
 
-A leveraged perp position can be liquidated by a short wick, even when the price recovers a minute later. A
-stop-loss fills at the bottom of the wick, and nothing pays out when the wick happens.
+## A wick can take your perp. Tripwire pays you back.
 
-## What it does
+**One-touch wick protection for SOL perp traders.** Pick a SOL/USD level and an expiry, pay a premium once. If a verified Pyth price touches that level before expiry, you claim a **fixed USDC payout**. Your worst case is known before you sign: the premium.
 
-Tripwire sells one-touch protection on SOL/USD. A trader picks a direction (Drop hedges a long, Rise hedges a
-short), an expiry (1 hour, 8 hours, 24 hours, 7 days), a strike from a ladder, and a payout of 1 to 1,000 TEST USDC (devnet).
-They pay a premium now. If a verified Pyth SOL/USD price published after the purchase and before expiry touches
-the strike, anyone can submit that proof, and the trader claims the fixed payout. Maximum loss is the premium.
-It compensates a wick-out with fixed USDC; it does not stop liquidation on the perp venue.
+> Compensates a wick-out with fixed USDC; does not stop liquidation on your perp venue.
 
-Autopilot (optional): the trader types their perp's liquidation price (or reads it from their Phoenix SOL position) and signs one rule plus a capped SPL
-approval. When SOL nears that price, the keeper buys one shield for them, paid from the approval and owned by
-them. Revoke is one transaction from the wallet and works without our servers.
+**▶ [Try it live](https://tripwire-devnet.vercel.app)** · [Proof explorer](https://tripwire-devnet.vercel.app/proof) · [Demo (3:34)](https://drive.google.com/file/d/1xfjMDROtHjneqQOc7jdFLupRDAGiuQaG/view) · [Technical walkthrough (4:19)](https://drive.google.com/file/d/1Umw2VkR-3vz7sV2IyVaT6QF93bYXOnS4/view) · [GitHub (MIT)](https://github.com/Anish2804/tripwire) · [Program on Solscan](https://solscan.io/account/TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif?cluster=devnet)
 
-## How it works on Solana
+### At a glance
+| | |
+|---|---|
+| Shields bought on devnet | **200+**, 90+ touched and paid out, the rest expired (live count on the site) |
+| Rust tests against the compiled program | **79 passed, 0 failed** + 300 fuzz sequences |
+| Pricing parity vs Python/scipy reference | **1,213 / 1,213** vectors, Rust and TypeScript |
+| Cost of a buy | **1 transaction**, ~41,000 CU, 5,000-lamport fee |
 
-- An Anchor program (15 instructions) prices each shield on chain with integer math (u128, 1e6 fixed point):
-  driftless one-touch probability `2·Φ(−x)`, a utilisation multiplier, and an 80% vault cap. It locks the full
-  payout in the vault.
-- Buys and triggers read a Full-verified Pyth `PriceUpdateV2` account. The program checks the owner, feed id,
-  confidence and publish time.
-- Every position stores its purchase time, so the "wait for a wick, then buy and prove it" attack is refused
-  (`ProofBeforePurchase`, refused on devnet, in the proof table).
-- `trigger_position` is permissionless until expiry + 1 hour. `claim_payout` reads no oracle account.
-- A buy is one transaction: 5,000 lamports network fee and about 41,000 compute units, measured on devnet.
+*Most shields were bought by the project's own test wallets; no outside users are claimed.*
 
-## What's real (verifiable)
+### The problem
+A leveraged position only has to touch its liquidation level once. The price can be back a minute later; the position is not. A stop-loss sells at the bottom of the wick, and nobody watches the chart at 3 a.m. Nothing today pays you *because* the wick happened.
 
-- Program `TuCr65jAbv2Jnxtw6C9WnP4ZUvoshZ1iaz25DAvtFif` on devnet. The proof table has 13 real signatures, from
-  create_series through buy, a refused attack, trigger, claim, expire, Autopilot arm, auto_buy and revoke.
-- 79 Rust tests (LiteSVM, against the compiled program), including the refusal tests and 300 random fuzz
-  sequences with the invariants checked after every step, plus 13 TypeScript test scripts.
-  `npm run verify` needs no keys, funds or RPC.
-- Pricing matches a Python/scipy reference on all 1,213 vectors, in Rust and TypeScript.
-- Fresh-wallet end-to-end runs through the live app: 6 of 7 runs completed faucet → buy → trigger → claim on
-  2026-12-05 (docs/E2E_REPORT.md).
-- A live app with a proof explorer for every position: the oracle evidence, the window check and the signatures.
+### The product
+A new market design for the Perps & Prediction Markets track: **a prediction market on a single event, "SOL touches X before T", resolved on chain by an oracle**, built around a perp trader's real risk.
+- **Drop** shields hedge a long, **Rise** shields hedge a short; 1h, 8h, 24h or 7d; 1 to 1,000 TEST USDC payout.
+- **Autopilot:** read your Phoenix SOL position (or type your liquidation price), sign one rule plus a capped SPL approval, and the keeper buys a shield for you when SOL gets close. Non-custodial: the shield is always yours, and revoke is one transaction that works without our servers.
+- **Proof explorer:** every position shows its oracle evidence, the time-window check and every signature.
 
-## What's not real
+### Why it has to be on Solana
+- **The rules live in the program, not on our server.** An Anchor program (15 instructions) prices each shield with integer math (u128, no floats), locks the full payout in the vault before you sign, and caps the vault at 80% use.
+- **The oracle is checked on chain.** Buys and triggers read a Full-verified Pyth `PriceUpdateV2` account (owner, feed id, confidence, publish time).
+- **The classic attack is refused by design.** "Wait for a wick, then buy and prove it" fails with `ProofBeforePurchase`; we sent that attack to devnet, and the refusal is on /proof.
+- **Nobody has to trust us to get paid.** Triggering is permissionless until expiry + 1 h, and claiming reads no oracle account, so an outage cannot block a payout.
+- **Cheap enough for small protection:** one transaction, about 41,000 compute units, 5,000-lamport fee.
 
-TEST USDC on devnet (no value); the vault is admin-funded; volatility is a fixed 80% default set by the admin (not measured; one admin key; program upgrades need a 2-of-2 Squads multisig whose two keys are both held by the author); triggers in the proof
-table come from our keeper test wallet and project test wallet, not independent users; not audited. It pays on a
-Pyth SOL/USD touch, not on a venue's liquidation event (basis risk; for Phoenix positions the app converts
-Phoenix's own liquidation price into a Pyth strike with a 0.3% buffer, which reduces the gap but cannot remove it). Protection bought close to the level is
-expensive.
+### Execution
+- 79 Rust tests in LiteSVM against the real compiled program, including every refusal path and a fuzz test (300 random sequences × 40 steps) that checks solvency invariants after every step. GitHub CI runs them on every push and is green on the submitted commit.
+- `npm run verify` reproduces everything with no keys, funds or RPC. The deployed program matches the repo build (hash check in PROOFS.md).
+- Keeper with no always-on server: a once-a-minute scheduled pass, with a 4-second wick scan near strikes. If it stops, anyone can still trigger.
+- 4 solvency checks read live from chain on the site, all holding.
 
-## Built during the hackathon
+### Honest limits
+Devnet with TEST USDC (no value); admin-funded vault; volatility is a fixed 80% default, not measured; upgrades need a 2-of-2 Squads multisig, but both keys are the author's; not audited. Pays on a Pyth touch, not on your venue's liquidation (basis risk; for Phoenix, the strike is converted with a 0.3% buffer, which narrows the gap but cannot close it).
 
-Everything in the repo was built from scratch between Dec 2 and Dec 8, 2026: the program, tests, keeper, app and
-docs. The mandate idea behind Autopilot follows the builder's earlier EVM project, MandateGuard; no code was reused.
-One developer. MIT licensed.
+### Built during the hackathon
+From scratch, Dec 2–8, 2026, by one developer: program, tests, keeper, app and docs. MIT licensed.
 
 ---
-
-## Short version (≤ 500 characters)
-
-Tripwire: wick protection for SOL perp traders. Pick a SOL/USD level and expiry, pay a premium, and if a verified
-Pyth price touches the level before expiry, claim a fixed USDC payout. Max loss = premium. An Anchor program prices
-it with integer math, checks Pyth on chain, refuses proofs published before purchase, and lets anyone trigger.
-Claims read no oracle. 79 Rust tests + fuzz, live devnet app. Compensates a wick-out; does not stop liquidation.
 
 ## Tweet (one line)
 
 Tripwire: a fixed USDC payout if SOL wicks to your level. Priced and settled by a Solana program against Pyth,
 live on devnet. Compensates the wick; doesn't stop liquidation. https://tripwire-devnet.vercel.app
+
+## User numbers
+
+No outside users are claimed. The live counter (home page and /proof, D121) read 0 outside wallets on
+2026-12-08 09:11 UTC. If people try the app later, quote only the number the counter shows at that moment.

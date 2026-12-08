@@ -108,6 +108,10 @@ curl -s localhost:8787/health                     # heartbeat within ~10 s
   instruction data), and changes to the transaction builders the submitted demo used. Don't do these during
   judging. The deployed binary's sha256 is recorded in `docs/PROOFS.md`.
 - **Never:** commit `.env` or key files, or move to mainnet.
+- **New test wallets:** any wallet the project creates (a script run, a demo, a second browser wallet) must be
+  added to `deployments/devnet.json` (`e2e_test_wallets`, or its own key) **before** it buys a shield. Otherwise the
+  site labels it "user wallet" and counts it as an outside wallet on the home page and /proof (D121). Friends'
+  own wallets are outside wallets and need no entry.
 
 ## Uptime monitoring (set up by hand)
 

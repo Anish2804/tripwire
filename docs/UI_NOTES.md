@@ -70,6 +70,13 @@ CSS variables in `app/src/app/globals.css`, stored as RGB triplets and mapped to
 - **Layout by width (Phase 5):** `/positions` shows one column of cards on phones, two columns from 640 px, and the
   table from 1024 px. Columns of the `/proof` tables stack on phones. `perf/responsive.mjs` checks 36 views; the
   screenshots are in `docs/screens/`.
+- **One time format, UTC (D120).** `utcTime` in `shared/format.ts` ("Dec 8, 15:15:39 UTC") on every page, so a
+  judge in any time zone reads the same time as Solscan, and server and browser render the same text.
+- **One name per side (D120).** Drop / Rise in every label (`sideName`); `Down` / `Up` stay only in code and on chain.
+- **Links carry the choice (D119).** A home "Live terms" row opens `/trade?series=<address>` on that exact shield.
+- **Who owns what is always labelled (D121).** Project wallets carry their label; any other owner is a "user wallet"
+  and counted as an outside wallet. The outside-wallets tiles come last in the live numbers, after the ones that
+  show the program working.
 
 ## Trade-offs and known limits
 

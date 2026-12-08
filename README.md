@@ -39,11 +39,16 @@ collateral and settles it; anyone can submit the touch proof.
 | One key cannot upgrade the program: upgrades need a 2-of-2 Squads v4 multisig | [authority transfer](https://solscan.io/tx/5kPMQuhVBWjmhwSPexxGQZStPpTvEVHL22MUGSJ1gxEH91hfQ9w9v3iXHdrRzpQhagCf6AewqUHGwwA1yniQ6Ay4?cluster=devnet) · both members are the author's keys (D118) |
 | Tests | 79 Rust tests (LiteSVM, incl. 300 fuzz sequences) + 13 TypeScript scripts, `npm run verify` |
 
-**Not claimed:** mainnet, real money, outside users (checked on chain 2026-12-07 05:20 UTC: all 132 positions belonged to project wallets: the touch-farm bot, the UI test wallet, the author's Phantom and the `judge_e2e.ts` script wallets; wallets that buy after that are not counted as users either), an audit.
+**Not claimed:** mainnet, real money, outside users, an audit. A live **outside wallets** counter on the home page
+and on [/proof](https://tripwire-devnet.vercel.app/proof) counts, from chain, the owners of positions that are not
+one of the project's wallets listed in `deployments/devnet.json` (admin, keeper, touch-farm bot, faucet, UI test
+wallet, the author's wallet and the 11 end-to-end test wallets); /proof links each one. It read **0 outside
+wallets** (209 positions in total) on 2026-12-08 09:11 UTC (D121).
 
 ## Judge path (90 seconds, no wallet needed)
 
 1. Open **https://tripwire-devnet.vercel.app/trade**. It opens on a Sleep 8h Drop shield (or the nearest expiry that can be bought) with a strike picked for you.
+   Or pick any row under **Live terms** on the home page: it opens that exact shield on /trade (D119).
    Read the cost, the "If SOL touches … you can claim …" line and **What you are signing**.
 2. Open **[a shield that paid out](https://tripwire-devnet.vercel.app/positions/C3ccd8fSW2yQi2DSEWY1Bv6eKC5FtuW2mj9YUivK3HRp)**.
    The timeline shows the Pyth price used, published inside the window (purchase_ts < publish_time ≤ expiry_ts),
@@ -457,6 +462,12 @@ Test counts from the last run (`scripts/record_tests.sh`, also shown on `/proof`
   scenario table's perp P&L).
 - **Manual:** typed by you (perp entry, leverage, liquidation price). Badged MANUAL.
 - **From Phoenix:** read from your Phoenix SOL perp position (mainnet, read-only, public API). Badged FROM PHOENIX.
+- **Times** are shown in UTC everywhere ("Dec 8, 15:15:39 UTC"), the same for every visitor and as on Solscan (D120).
+- **Wallets:** "keeper wallet" (the keeper and Autopilot agent), "keeper test wallet" (the touch-farm bot),
+  "UI test wallet (project)", "author's wallet (project)" and "E2E test wallet (project)" are all ours. Any other
+  owner is shown as "user wallet" and counted as an outside wallet (D121).
+- **Drop / Rise:** a Drop shield (on chain `Down`) pays if SOL falls to the strike and hedges a long; a Rise
+  shield (`Up`) pays if SOL rises to it and hedges a short.
 
 ## What's real
 

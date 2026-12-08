@@ -1,5 +1,9 @@
 # Tripwire: 2-minute demo video plan
 
+> **Recorded (2026-12-08).** The final cuts differ from this early plan: [demo video (3:34)](https://drive.google.com/file/d/1xfjMDROtHjneqQOc7jdFLupRDAGiuQaG/view),
+> recorded from the live site only, and [technical walkthrough (4:19)](https://drive.google.com/file/d/1Umw2VkR-3vz7sV2IyVaT6QF93bYXOnS4/view),
+> narrated over a 14-slide deck. Both recorded on Loom and edited (silences trimmed, stutters cut, captions).
+
 Record on devnet with the keeper running, at 1440 × 900 (or 1280 × 720), browser zoom 100%, light theme. Every
 number spoken must be on screen at that moment; read it off the screen and don't type it into the script in advance.
 

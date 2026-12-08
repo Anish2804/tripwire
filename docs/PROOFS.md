@@ -2,7 +2,8 @@
 
 Every line here comes from a command that was actually run. Devnet only. **TEST USDC is a token we minted
 ourselves on devnet. It is not real USDC and has no value.** Wallets marked "keeper test wallet" are ours and
-are not users.
+are not users; so are "keeper wallet", "UI test wallet (project)", "author's wallet (project)" and
+"E2E test wallet (project)" (all listed in `deployments/devnet.json`; D119, D121).
 
 Tripwire compensates a wick-out with fixed USDC; it does not stop liquidation on your perp venue.
 

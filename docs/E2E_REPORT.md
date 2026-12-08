@@ -13,6 +13,10 @@ watches every position, so if it triggered first, the run records "keeper watche
 [docs/e2e/judge_e2e.jsonl](e2e/judge_e2e.jsonl). Command:
 `APP_URL=https://tripwire-devnet.vercel.app npx tsx scripts/judge_e2e.ts 120 <label>`.
 
+The wallets these runs created are the project's own. Since 2026-12-08 they are listed in
+`deployments/devnet.json` (`e2e_test_wallets`, 11 wallets including the Hermes-trigger run), labelled
+"E2E test wallet (project)" in the app and never counted as outside wallets (D121).
+
 ## Summary
 
 | Runs | Deploy | Result | Step times | Flagged |
