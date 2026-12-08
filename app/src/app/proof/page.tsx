@@ -22,6 +22,18 @@ interface Rows {
   rows: { action: string; signature: string; block_time: number | null; signer: string; signer_label: string; position: string | null }[];
 }
 
+/** One transaction can emit several events of the same kind (the keeper creates a ladder of series, or expires two
+ *  positions, in one transaction). Show it as one row with a count, keeping every position's proof link. */
+function groupRows(rows: Rows["rows"]) {
+  const out: (Rows["rows"][number] & { n: number; positions: string[] })[] = [];
+  for (const r of rows) {
+    const g = out.find((x) => x.signature === r.signature && x.action === r.action);
+    if (g) { g.n += 1; if (r.position && !g.positions.includes(r.position)) g.positions.push(r.position); }
+    else out.push({ ...r, n: 1, positions: r.position ? [r.position] : [] });
+  }
+  return out;
+}
+
 const REAL = [
   "The Tripwire program on Solana devnet; every buy, trigger, claim and expiry on this site is a real devnet transaction.",
   "Prices: the Pyth SOL/USD PriceUpdateV2 account on devnet (Full verification), checked on chain at buy and trigger.",
@@ -206,14 +218,14 @@ export default function ProofPage() {
             <table className="w-full text-sm">
               <thead><tr className="text-left text-sub"><th className="py-1 pr-2">Action</th><th className="hidden pr-2 sm:table-cell">Signed by</th><th className="hidden pr-2 sm:table-cell">Time</th><th className="pr-2">Signature</th><th /></tr></thead>
               <tbody>
-                {rw.rows.map((r) => (
+                {groupRows(rw.rows).map((r) => (
                   <tr key={r.signature + r.action} className="border-t border-line">
-                    <td className="py-2 pr-2"><span className="font-mono text-xs">{r.action}</span>
+                    <td className="py-2 pr-2"><span className="font-mono text-xs">{r.action}</span>{r.n > 1 ? <span className="ml-1 text-xs text-sub" title={`${r.n} ${r.action} events in one transaction`}>×{r.n}</span> : null}
                       <div className="text-xs text-sub sm:hidden">{r.signer_label}{r.signer_label === "user wallet" ? ` ${short(r.signer)}` : ""} · <span className="num">{r.block_time ? new Date(r.block_time * 1000).toLocaleString() : "–"}</span></div></td>
                     <td className="hidden pr-2 sm:table-cell">{r.signer_label}{r.signer_label === "user wallet" ? ` ${short(r.signer)}` : ""}</td>
                     <td className="hidden pr-2 num text-sub sm:table-cell">{r.block_time ? new Date(r.block_time * 1000).toLocaleString() : "–"}</td>
                     <td className="pr-2"><a href={solscanTx(r.signature)} target="_blank" rel="noreferrer">{short(r.signature, 6)}</a></td>
-                    <td>{r.position ? <Link href={`/positions/${r.position}`}>proof</Link> : null}</td>
+                    <td>{r.positions.map((p, i) => <span key={p}>{i ? " · " : ""}<Link href={`/positions/${p}`}>{r.positions.length > 1 ? `proof ${i + 1}` : "proof"}</Link></span>)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -124,8 +124,13 @@ export default function TradePage() {
   const [autoNote, setAutoNote] = useState<string | null>(null);
   if (m && m.mode === "LIVE" && !picked) {
     setPicked(true);
+    // a row picked on the home page arrives as /trade?series=<address>: open on that exact shield if it is still listed
+    const want = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("series") : null;
+    const hit = want ? m.tiers.flatMap((x) => x.series.map((s) => ({ t: x.tier as Tier, s }))).find((x) => x.s.address === want) : undefined;
+    if (hit) { setTier(hit.t); setKind(hit.s.kind as "Down" | "Up"); setSel(hit.s.address); }
+    else if (want) setAutoNote("The shield you picked is no longer listed (its expiry may have rolled over), so the page opened on the default strike.");
     const ok = (t: Tier, k: "Down" | "Up") => !!m.tiers.find((x) => x.tier === t)?.series.some((s) => s.kind === k && s.indicative.buyable);
-    if (!ok(tier, kind)) {
+    if (!hit && !ok(tier, kind)) {
       outer: for (const k of [kind, kind === "Down" ? "Up" : "Down"] as const) for (const [t, label] of PRESETS) if (ok(t, k)) {
         setTier(t); setKind(k); setSel(null);
         setAutoNote(`No ${tier} ${kind === "Down" ? "drop" : "rise"} strike could be bought when the page opened, so it opened on ${label} ${k === "Down" ? "drop" : "rise"}.`);

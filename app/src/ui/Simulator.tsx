@@ -91,7 +91,7 @@ export function Simulator({ rows, spot }: { rows: SimRow[]; spot: string }) {
         {touched
           ? <>If SOL {down ? "drops" : "rises"} to ${fmt6(strike, 2)} even once before expiry, you claim 100 TEST USDC. It does not matter where SOL ends.</>
           : <>SOL never reaches ${fmt6(strike, 2)} in this what-if: the shield expires and you lose {fmt6Up(cost, 2)} TEST USDC, nothing more.</>}{" "}
-        <Link href="/trade" className="font-semibold">Buy it on /trade <span className="nudge">→</span></Link>
+        <Link href={`/trade?series=${row.id}`} className="font-semibold">Buy it on /trade <span className="nudge">→</span></Link>
       </p>
     </div>
   );

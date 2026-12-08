@@ -27,6 +27,7 @@ function hermesNote(h: TriggerResp["attempts"][number] | undefined): string {
 /** The project's own wallets (public keys from the deployment record), labelled wherever their positions are shown. */
 const PROJECT_WALLETS: Record<string, string> = {
   [dep.farm_keeper_test_wallet]: "keeper test wallet", [dep.ui_test_wallet]: "UI test wallet (project)",
+  [dep.author_wallet]: "author's wallet (project)",
 };
 
 const STATUS_CLS: Record<string, string> = {

@@ -210,7 +210,7 @@ export default async function Home() {
                         const side = r.kind === "Down" ? "drop" : "rise", sign = r.kind === "Down" ? "−" : "+";
                         return (
                           <li key={r.address} className="border-b border-line last:border-0">
-                            <Link href="/trade" className="trow">
+                            <Link href={`/trade?series=${r.address}`} className="trow">
                               <span>
                                 <b className="tnum">${fmt6(BigInt(r.strike.value_1e6), 2)}</b> <span className={r.kind === "Down" ? "tdown" : "tup"}>{side}<i className="tm"> {sign}{r.distance_from_spot}</i></span>
                                 <i className="tsub tm">odds {q.touch_probability}</i>
