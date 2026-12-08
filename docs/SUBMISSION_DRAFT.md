@@ -10,7 +10,7 @@ bought, outside wallets) are stated as minimums or point to the live count, so t
 
 A wick can take your perp. Tripwire pays you back: pick a SOL level and expiry, pay once, and if a verified Pyth price touches it, claim a fixed USDC payout. Priced, collateralised and settled by a Solana program. Live on devnet. Compensates a wick-out; does not stop liquidation.
 
-## Full description (Markdown, 4375/5000)
+## Full description (Markdown, 4529/5000)
 
 ## A wick can take your perp. Tripwire pays you back.
 
@@ -27,8 +27,9 @@ A wick can take your perp. Tripwire pays you back: pick a SOL level and expiry, 
 | Rust tests against the compiled program | **79 passed, 0 failed** + 300 fuzz sequences |
 | Pricing parity vs Python/scipy reference | **1,213 / 1,213** vectors, Rust and TypeScript |
 | Cost of a buy | **1 transaction**, ~41,000 CU, 5,000-lamport fee |
+| Outside wallets (not ours) | **10+** wallets bought **23+** shields on Dec 8 (live count from chain, each linked on /proof) |
 
-*Most shields were bought by the project's own test wallets; no outside users are claimed.*
+*The other shields were bought by the project's own wallets (test wallets and a touch-farm bot), labelled on /proof.*
 
 ### The problem
 A leveraged position only has to touch its liquidation level once. The price can be back a minute later; the position is not. A stop-loss sells at the bottom of the wick, and nobody watches the chart at 3 a.m. Nothing today pays you *because* the wick happened.
@@ -67,5 +68,7 @@ live on devnet. Compensates the wick; doesn't stop liquidation. https://tripwire
 
 ## User numbers
 
-No outside users are claimed. The live counter (home page and /proof, D121) read 0 outside wallets on
-2026-12-08 09:11 UTC. If people try the app later, quote only the number the counter shows at that moment.
+The live counter (home page and /proof, D121) read 0 outside wallets on 2026-12-08 09:11 UTC and **10 outside
+wallets with 23 shields** on 2026-12-08 11:04 UTC (D123). The 10 wallets first appeared between 10:23 and 10:54 UTC,
+each funded by the site's faucet; the author confirmed they belong to 10 different people (friends sent the link).
+Only the counter's live number is quoted, as a minimum ("10+"), since it can grow during judging.

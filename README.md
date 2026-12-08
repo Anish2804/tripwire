@@ -39,11 +39,13 @@ collateral and settles it; anyone can submit the touch proof.
 | One key cannot upgrade the program: upgrades need a 2-of-2 Squads v4 multisig | [authority transfer](https://solscan.io/tx/5kPMQuhVBWjmhwSPexxGQZStPpTvEVHL22MUGSJ1gxEH91hfQ9w9v3iXHdrRzpQhagCf6AewqUHGwwA1yniQ6Ay4?cluster=devnet) · both members are the author's keys (D118) |
 | Tests | 79 Rust tests (LiteSVM, incl. 300 fuzz sequences) + 13 TypeScript scripts, `npm run verify` |
 
-**Not claimed:** mainnet, real money, outside users, an audit. A live **outside wallets** counter on the home page
+**Not claimed:** mainnet, real money, an audit. A live **outside wallets** counter on the home page
 and on [/proof](https://tripwire-devnet.vercel.app/proof) counts, from chain, the owners of positions that are not
 one of the project's wallets listed in `deployments/devnet.json` (admin, keeper, touch-farm bot, faucet, UI test
 wallet, the author's wallet and the 11 end-to-end test wallets); /proof links each one. It read **0 outside
-wallets** (209 positions in total) on 2026-12-08 09:11 UTC (D121).
+wallets** (209 positions in total) on 2026-12-08 09:11 UTC (D121) and **10 outside wallets with 23 shields** (236
+positions in total) on 2026-12-08 11:04 UTC (D123): people the author sent the link to, each funded by the site's
+faucet. The rest are the project's own wallets.
 
 ## Judge path (90 seconds, no wallet needed)
 

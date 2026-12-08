@@ -731,3 +731,10 @@ docs/PERF_REPORT.md.
   two reads differ).
 - During the audit one real custom strike was created on devnet by the keeper wallet (Drop $58.50, 8h) to test the
   custom-strike flow end to end; no purchase, no change to the outside-wallets count.
+
+## D123: first outside wallets (2026-12-08)
+- The live counter (D121) went from 0 to **10 outside wallets with 23 shields** (read 2026-12-08 11:04 UTC from
+  /api/activity?part=ledger; 236 positions in total). Each wallet is new, got its first SOL from the site's faucet
+  (2jBUoPYa…), and first appeared between 10:23 and 10:54 UTC. None of their keys exist on the project machine.
+  Chain data cannot show who holds a wallet; the author confirmed the 10 wallets belong to 10 different people the
+  author sent the link to. README and the submission text quote the counter's number as a minimum ("10+", "23+").
