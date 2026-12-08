@@ -17,6 +17,8 @@ import results from "../../data/test-results.json";
 export const revalidate = 60;
 
 const REPO = "https://github.com/Anish2804/tripwire";
+// Real, uploaded video URLs only. Empty = the Videos cell is not shown (no placeholder links).
+const VIDEOS: ReadonlyArray<readonly [string, string]> = [];
 const opt = async <T,>(p: Promise<T>): Promise<T | null> => { try { return await p; } catch { return null; } };
 
 async function load() {
@@ -474,6 +476,25 @@ export default async function Home() {
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">{q}<span aria-hidden="true" className="font-mono text-sub group-open:rotate-45">+</span></summary>
               <p className="mt-2 text-sm leading-relaxed text-sub">{a}</p>
             </details>
+          ))}
+        </div>
+      </Row>
+
+      {/* Hackathon submission: what the brief asks a submission to state (wedge, what is new, open-source parts, videos) */}
+      <Row id="submission" kicker="Hackathon submission" lead="One wedge," tail="built during the hackathon." side
+        lede="Solana Perps and Prediction Markets hackathon. A new project: nothing here existed before Dec 2, 2026.">
+        <div className="stagger grid overflow-hidden rounded-md border border-line bg-paper sm:grid-cols-2">
+          {([
+            ["The wedge", <>Prediction markets: a <b>new market design</b> (one-touch SOL/USD shields with a fixed USDC payout) with <b>on-chain oracle resolution</b> (a verified Pyth price, checked by the program), built for perp traders&apos; liquidation risk. Supported by a keeper and Autopilot, a rule-based buying bot.</>],
+            ["Built during the hackathon", <>Everything, from scratch, Dec 2–8, 2026: the Solana program, {results.total_passed} Rust tests, the keeper, this app and the docs. The idea of an agent that spends only within a user-set rule follows the author&apos;s earlier EVM project MandateGuard; no code was reused.</>],
+            ["Open-source components", <>Anchor, the Pyth Solana receiver SDK and Hermes client, @solana/web3.js, @solana/spl-token, the Solana wallet adapter, Next.js, React and Tailwind CSS, used under their own licences (Apache-2.0, MIT and others). <a href={`${REPO}#open-source-components`} target="_blank" rel="noreferrer">Full list with versions ↗</a></>],
+            ["Source and proof", <>MIT licensed on <a href={REPO} target="_blank" rel="noreferrer">GitHub ↗</a>. The deployed program matches the repo build (<a href={`${REPO}/blob/main/docs/PROOFS.md`} target="_blank" rel="noreferrer">hash check ↗</a>); every claim above has a devnet signature on <Link href="/proof">/proof</Link>.</>],
+            ...(VIDEOS.length ? [["Videos", <>{VIDEOS.map(([label, url], i) => <span key={url}>{i ? " · " : ""}<a href={url} target="_blank" rel="noreferrer">{label} ↗</a></span>)}</>] as const] : []),
+          ] as const).map(([h, body]) => (
+            <div key={h} className="border-b border-line p-5 last:border-0 sm:[&:nth-child(odd)]:border-r">
+              <p className="font-semibold">{h}</p>
+              <p className="mt-2 text-sm leading-relaxed text-sub">{body}</p>
+            </div>
           ))}
         </div>
       </Row>

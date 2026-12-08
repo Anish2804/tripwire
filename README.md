@@ -6,6 +6,8 @@
 **Wick protection for SOL perp traders: a fixed USDC payout if SOL/USD touches your level.**
 Compensates a wick-out with fixed USDC; does not stop liquidation on your perp venue.
 
+**Wedge:** prediction markets, a new market design (one-touch shields) with on-chain oracle resolution, built for perp traders' liquidation risk. A new project, built from scratch during the hackathon ([what was built](#what-i-built-during-the-hackathon)).
+
 **[Open the live app →](https://tripwire-devnet.vercel.app)** · **[Proof explorer →](https://tripwire-devnet.vercel.app/proof)** · Submission for the Solana "Perps and Prediction Markets" hackathon.
 
 | 🎬 Pitch video (2 min) | 🛠 Technical walkthrough |

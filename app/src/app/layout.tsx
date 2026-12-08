@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </div>
               {([
                 ["Product", [["/trade", "Trade"], ["/positions", "Positions"], ["/guard", "Autopilot"], ["/proof", "Proof"]]],
-                ["Read", [[`${REPO}#readme`, "README"], [`${REPO}/blob/main/docs/DECISIONS.md`, "Decisions"], [`${REPO}/blob/main/docs/PROOFS.md`, "Deploy proofs"]]],
+                ["Read", [[`${REPO}#readme`, "README"], [`${REPO}/blob/main/docs/DECISIONS.md`, "Decisions"], [`${REPO}/blob/main/docs/PROOFS.md`, "Deploy proofs"], ["/#submission", "Hackathon submission"]]],
                 ["Source", [[REPO, "GitHub"], [`https://solscan.io/account/${PROGRAM_ID}?cluster=devnet`, "Program on Solscan"], [`${REPO}/blob/main/LICENSE`, "MIT licence"]]],
               ] as const).map(([h, links]) => (
                 <div key={h}>
