@@ -2,12 +2,12 @@
  "note": "Real devnet transactions recorded in docs/PROOFS.md (checked with scripts/show_tx.ts).",
  "rows": [
   {
-   "what": "First buy_shield against the live Pyth feed (24h Down 5%)",
+   "what": "First buy_shield against the live Pyth feed (24h Drop 5%)",
    "signature": "5FrFLNHDqGHDxxpTeFPFKeTdnkvwparwbAjkV5qDkEZrXt9rQbzXf2N6HDcfrTL5ER3BCG3WZ9nBN48UBE32AxiJ",
    "signer": "keeper test wallet"
   },
   {
-   "what": "Touch farm buy, 1h Down 0.6% ($63.52)",
+   "what": "Touch farm buy, 1h Drop 0.6% ($63.52)",
    "signature": "33D57ZycWMa76wbjpPL5F8LcaJ1GeuXcQXthXdpNzyK43qpEwGtETUmKHr8X7JhfNe22KRMzpd3rArd22bBWHYYF",
    "signer": "keeper test wallet",
    "position": "A2prt6oxerVG4ZnxVETBq25m2J3oEx8hZnAigfVAKLBG"

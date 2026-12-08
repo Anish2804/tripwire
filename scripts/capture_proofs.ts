@@ -16,8 +16,8 @@ const LABELS: Record<string, string> = {
 
 // One canonical signature per required action (all recorded earlier in docs/PROOFS.md and deployments/devnet.json).
 const ROWS: { step: string; signature: string; expect: "ok" | string; note: string }[] = [
-  { step: "create_series", signature: dep.series[0].signature, expect: "ok", note: "seed ladder: 1h Down 0.6%" },
-  { step: "buy_shield", signature: dep.first_buy.signature, expect: "ok", note: "first live buy, 24h Down 5%, priced on the Pyth push feed" },
+  { step: "create_series", signature: dep.series[0].signature, expect: "ok", note: "seed ladder: 1h Drop 0.6%" },
+  { step: "buy_shield", signature: dep.first_buy.signature, expect: "ok", note: "first live buy, 24h Drop 5%, priced on the Pyth push feed" },
   { step: "refused attack: trigger_position", signature: dep.attack_tx.signature, expect: "ProofBeforePurchase", note: "retroactive proof: price update published before the purchase (SPEC test 6)" },
   { step: "trigger_position (touch farm)", signature: "2gwnBrKi4nu2LLhQ2bBBZDfbqnvt17pQnLLkTG8HUhP1zVeLkijP9AwtPHLv69LuTajxgdzNWeVoPxDz3Sr7yyms", expect: "ok", note: "real SOL/USD touch of a farm shield, sent by the keeper" },
   { step: "claim_payout (touch farm)", signature: "5Qjf7NtGC9UdezzxuxtNjNdgMJtZtzKPYrRozNHKRjsZDeLik4GNX5AHKsDXhc3MB1sQUU3yzQa4CBFsffhjU5mZ", expect: "ok", note: "claim of the farm shield above" },

@@ -6,7 +6,7 @@
  "rows": [
   {
    "step": "create_series",
-   "note": "seed ladder: 1h Down 0.6%",
+   "note": "seed ladder: 1h Drop 0.6%",
    "signature": "3zbBBLxD7GvJiQrdman7Q3b8DsGg3tMbW8ohxdZPeeyYDSBYT6nfhcYT3YaodFW7GXDUzAbgg29C7wxrV2ZEYYSY",
    "explorer": "https://solscan.io/tx/3zbBBLxD7GvJiQrdman7Q3b8DsGg3tMbW8ohxdZPeeyYDSBYT6nfhcYT3YaodFW7GXDUzAbgg29C7wxrV2ZEYYSY?cluster=devnet",
    "slot": 529460699,
@@ -26,7 +26,7 @@
   },
   {
    "step": "buy_shield",
-   "note": "first live buy, 24h Down 5%, priced on the Pyth push feed",
+   "note": "first live buy, 24h Drop 5%, priced on the Pyth push feed",
    "signature": "5FrFLNHDqGHDxxpTeFPFKeTdnkvwparwbAjkV5qDkEZrXt9rQbzXf2N6HDcfrTL5ER3BCG3WZ9nBN48UBE32AxiJ",
    "explorer": "https://solscan.io/tx/5FrFLNHDqGHDxxpTeFPFKeTdnkvwparwbAjkV5qDkEZrXt9rQbzXf2N6HDcfrTL5ER3BCG3WZ9nBN48UBE32AxiJ?cluster=devnet",
    "slot": 529461220,

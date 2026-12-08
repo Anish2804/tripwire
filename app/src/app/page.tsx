@@ -317,12 +317,12 @@ export default async function Home() {
                     <li><span className="mr-2 inline-block h-2 w-2 border border-line bg-wash align-middle" aria-hidden="true" />Vault: {fmt6(bal, 2)} TEST USDC</li>
                     <li><span className="mr-2 inline-block h-2 w-px bg-warn align-middle" aria-hidden="true" />Cap: buying stops at {m.vault.max_utilisation} locked</li>
                   </ul>
-                  <p className="mt-3 text-xs text-sub">Admin-funded devnet vault; TEST USDC has no value. Read {readAt} UTC.</p>
+                  <p className="mt-3 text-xs text-sub">Admin-funded devnet vault; TEST USDC has no value.</p>
                 </div>
               </div>
             );
           })() : null}
-          <p className="px-4 py-4 text-center text-xs text-sub sm:px-8">Read {led.as_of.slice(11, 16)} UTC. {led.outside.wallets === 0
+          <p className="px-4 py-4 text-center text-xs text-sub sm:px-8">Read {led.as_of.slice(11, 16) === readAt ? readAt : `${[led.as_of.slice(11, 16), readAt].sort().join("–")}`} UTC. {led.outside.wallets === 0
             ? "Every shield so far was bought by the project's own wallets (the touch-farm bot alone bought over 100); no outside wallets yet."
             : `Outside wallets are owners of shields that are not one of the project's own wallets, counted from chain (list on /proof). The rest were bought by the project's own wallets, mostly the touch-farm bot.`} The checks: vault ≥ locked collateral, locked = sum of open payouts, open count matches, Autopilot agent holds nothing (<Link href="/proof">details</Link>).</p>
         </Row>

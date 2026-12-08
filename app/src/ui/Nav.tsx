@@ -29,14 +29,14 @@ export function Nav() {
   });
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper">
-      <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5">
+      <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
         <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-ink no-underline hover:no-underline" aria-label="Tripwire home">
-          <Mark /><span>Tripwire</span>
+          <Mark /><span className="max-[359px]:hidden">Tripwire</span>
         </Link>
         <nav className="hidden gap-1 text-sm font-semibold md:flex" aria-label="Main">{links}</nav>
         <span className="pill hidden border-ink bg-ink text-paper sm:inline-flex">DEVNET · TEST USDC</span>
         <span className="pill border-ink bg-ink text-paper sm:hidden">DEVNET</span>
-        <div className="ml-auto flex items-center gap-2"><ThemeToggle /><WalletButton /></div>
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2"><ThemeToggle /><WalletButton /></div>
       </div>
       {/* phones: one scrollable row under the bar instead of three wrapped rows */}
       <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2 text-sm font-semibold md:hidden" aria-label="Main (mobile)">{links}</nav>

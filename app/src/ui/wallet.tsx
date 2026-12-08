@@ -106,7 +106,7 @@ export function WalletButton() {
   const w = rt?.wallet;
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const base = "btn-primary min-w-[6.5rem] px-3 sm:min-w-[9.5rem]"; // the minimum keeps the swap to an address from shifting the bar
+  const base = "btn-primary px-2.5 sm:min-w-[9.5rem] sm:px-3"; // the sm minimum keeps the swap to an address from shifting the bar; phones get no minimum so the bar fits 320 px
   if (!w?.connected || !w.publicKey) {
     const busy = status === "loading" || w?.connecting;
     return (

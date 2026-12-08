@@ -719,3 +719,15 @@ docs/PERF_REPORT.md.
 - Rule from now on: any wallet the project creates must be added to `deployments/devnet.json` before it buys,
   or it would be counted as an outside wallet (RUNBOOK).
 - Commit 8b500b8; VERIFY OK (79 Rust tests passed, 0 failed); live counter read from the deployed site.
+
+## D122: final live-site audit fixes (2026-12-08)
+- Phones: the header's Connect button (min width 6.5rem) pushed the page 5-60 px wider than 320-375 px screens.
+  Below `sm` the button has no minimum width, the header gaps/padding are tighter, and under 360 px only the logo
+  mark shows (the link keeps aria-label "Tripwire home"). Checked locally: no horizontal overflow on /, /trade,
+  /proof, /guard, /positions at 320, 360 and 375 px.
+- /proof notes and milestones said "Down" for Drop shields; the text now says "Drop" (display text only; the
+  on-chain kind is still `Down`).
+- Home live stats showed two read times a minute apart; it now shows one ("Read HH:MM UTC", or a range when the
+  two reads differ).
+- During the audit one real custom strike was created on devnet by the keeper wallet (Drop $58.50, 8h) to test the
+  custom-strike flow end to end; no purchase, no change to the outside-wallets count.
